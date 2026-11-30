@@ -589,7 +589,7 @@ function indicadorProgSinCodigo(actividad, clase) {
 /* ---------- Indicadores automáticos de Programa y Robótica ----------
    Mismo reparto que js/indicadores.js (INDICADOR_PROGRAMACION e INDICADOR_ROBOTICA). Cada indicador vale la suma
    de la mejor nota de cada pantalla o reto que le corresponde, dividida entre cuántas son (las no hechas cuentan 0),
-   redondeada a un número entero. En Robótica se toma la modalidad (Robot, Essential o Prime) en la que mejor va.
+   sin redondear (2 decimales como mucho, desde el 30-nov). En Robótica se toma la modalidad (Robot, Essential o Prime) en la que mejor va.
    Con adaptación curricular, Programa son solo las 10 primeras pantallas y Robótica solo el Robot. */
 const PROG_ORDEN = ["Madrid", "Lisboa", "París", "Roma", "Berlín", "Ámsterdam", "Bruselas", "Londres", "Zúrich", "Luxemburgo",
   "Dublín", "Copenhague", "Estocolmo", "Oslo", "Helsinki", "Reikiavik", "Tallin", "Riga", "Vilna", "Edimburgo",
@@ -609,17 +609,19 @@ const IND_ROB = {
    Robot bien hecho = 2,5 (un 5 sobre 10), SPIKE Essential = 4 (un 8), SPIKE Prime = 5 (un 10). Vale la modalidad
    que mejor nota dé (no hace falta hacerlas seguidas). La adaptación curricular no tiene techo.
    Igual que window.TECHO_ROBOTICA de js/indicadores.js. */
+// 30-nov (pedido del profe): las notas del Excel NO se redondean a enteros; van tal cual, con 2 decimales como mucho.
+const dos = (x) => Math.round(Number(x) * 100) / 100;
 const TECHO_ROB = { "Robot": 2.5, "SPIKE Essential": 4, "SPIKE Prime": 5 };
 function indicadoresAuto(curso, mejor, adaptado) {
   const out = { prog: {}, rob: {} };
   const reparte = (lista, nota) => { const t = {}; lista.forEach((cod, i) => { const x = t[cod] = t[cod] || { s: 0, n: 0, hechas: 0 }; const v = nota(i); x.n++; if (v != null) { x.s += v; x.hechas++; } }); return t; };
   const nProg = adaptado ? 10 : 30;
   const tp = reparte(IND_PROG_TODAS[curso].slice(0, nProg), (i) => mejor["Programación|" + PROG_ORDEN[i]]);
-  Object.keys(tp).forEach((cod) => { if (tp[cod].hechas) out.prog[cod] = Math.round(tp[cod].s / tp[cod].n); });
+  Object.keys(tp).forEach((cod) => { if (tp[cod].hechas) out.prog[cod] = dos(tp[cod].s / tp[cod].n); });
   Object.keys(IND_ROB[curso]).filter((m) => !adaptado || m === "Robot" || m === "SPIKE Essential").forEach((m) => {
     const tr = reparte(IND_ROB[curso][m], (i) => mejor["Robótica|" + m + "|" + (i + 1)]);
     const f = adaptado ? 1 : (TECHO_ROB[m] || 5) / 5;   // nota máxima de la modalidad (30-nov)
-    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = Math.round(tr[cod].s / tr[cod].n * f); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });
+    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = dos(tr[cod].s / tr[cod].n * f); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });
   });
   return out;
 }
@@ -700,7 +702,7 @@ function prepararExcel(libro) {
     if (!en(tri)) { const otro = [tri + 1, tri + 2, tri - 1, tri - 2].find((t) => t >= 0 && t < 3 && en(t)); if (otro != null) tri = otro; }
     const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]));
   });
-  const notaDe = (id, tri, cod) => { const l = suma[id + "#" + tri + "#" + cod]; return l ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : ""; };   // redondeada a un número entero
+  const notaDe = (id, tri, cod) => { const l = suma[id + "#" + tri + "#" + cod]; return l ? dos(l.reduce((a, b) => a + b, 0) / l.length) : ""; };   // tal cual sale, con 2 decimales como mucho (30-nov)
   // 3) Una pestaña por grupo.
   const alumnado = filasAlumnado(libro), hechos = [];
   GRUPOS_EXCEL.forEach((g) => {

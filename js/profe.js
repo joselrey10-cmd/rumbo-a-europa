@@ -720,7 +720,7 @@ window.Profe = (function () {
     return out;
   }
   /* Indicadores automáticos de Programa y Robótica (lo mismo que hace el script al preparar «Notas para el Excel»):
-     suma de la mejor nota de cada pantalla o reto del indicador ÷ cuántas son (las no hechas cuentan 0), redondeada.
+     suma de la mejor nota de cada pantalla o reto del indicador ÷ cuántas son (las no hechas cuentan 0), sin redondear.
      Si el profe ha puesto nota a una pantalla, vale su última nota. En Robótica, la modalidad en la que mejor va. */
   function indicadoresAuto(a, c, filas) {
     const notaDe = (rs) => {
@@ -733,7 +733,7 @@ window.Profe = (function () {
     const reparte = (items, filasDe, f) => {
       const t = {};
       items.forEach((x) => (x.inds || []).slice(0, 1).forEach((cod) => { const o = t[cod] = t[cod] || { s: 0, n: 0, h: 0 }, v = notaDe(filasDe(x)); o.n++; if (v != null) { o.s += v; o.h++; } }));
-      const out = {}; Object.keys(t).forEach((cod) => { if (t[cod].h) out[cod] = { nota: f ? Math.round(t[cod].s / t[cod].n * f * 10) / 10 : Math.round(t[cod].s / t[cod].n), hechas: t[cod].h, de: t[cod].n }; });
+      const out = {}; Object.keys(t).forEach((cod) => { if (t[cod].h) out[cod] = { nota: Math.round(t[cod].s / t[cod].n * (f || 1) * 100) / 100, hechas: t[cod].h, de: t[cod].n }; });
       return out;
     };
     const cat = catalogo(c, a);
@@ -753,7 +753,7 @@ window.Profe = (function () {
     const ind = indicadoresAuto(a, c, filas), L = [];
     [["prog", "Programa"], ["rob", "Robótica"]].forEach(([k, nom]) => Object.keys(ind[k]).sort().forEach((cod) => L.push(`<tr><td>${nom}${ind[k][cod].modo ? " · " + esc(ind[k][cod].modo) : ""}</td><td><span class="cod-p">${esc(cod)}</span> ${esc(textoInd(c, cod, a))}</td><td>${ind[k][cod].hechas} de ${ind[k][cod].de}</td><td><b>${String(ind[k][cod].nota).replace(".", ",")}</b>${ind[k][cod].techo ? `<small> (máx. ${String(ind[k][cod].techo).replace(".", ",")})</small>` : ""}</td></tr>`)));
     return `<details class="p-rincon" open><summary style="color:#14225a">Indicadores de Programa y Robótica (automáticos)</summary>
-      ${L.length ? `<p class="intro">Se calculan solos con su trabajo y van redondeados a «Notas para el Excel»: mejor nota de cada pantalla o reto, sumadas y divididas entre todas las del indicador (las que no ha hecho cuentan 0). En Robótica vale la modalidad que mejor nota dé, y cada una tiene su nota máxima: Robot 2,5, SPIKE Essential 4 y SPIKE Prime 5. Si corriges la nota de una pantalla en «Notas y datos», vale la tuya.</p>
+      ${L.length ? `<p class="intro">Se calculan solos con su trabajo y van tal cual (sin redondear) a «Notas para el Excel»: mejor nota de cada pantalla o reto, sumadas y divididas entre todas las del indicador (las que no ha hecho cuentan 0). En Robótica vale la modalidad que mejor nota dé, y cada una tiene su nota máxima: Robot 2,5, SPIKE Essential 4 y SPIKE Prime 5. Si corriges la nota de una pantalla en «Notas y datos», vale la tuya.</p>
       <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Rincón</th><th>Indicador</th><th>Hechas</th><th>Nota</th></tr></thead><tbody>${L.join("")}</tbody></table></div>` : `<p class="intro">Todavía no tiene pantallas ni retos hechos.</p>`}</details>`;
   }
   // PiniCraft (pantallas con su programa) y retos Scratch (terminado, ruta, billete de salida y enlace).

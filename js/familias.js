@@ -215,7 +215,7 @@ window.Familias = (function () {
       let s = 0, h = 0;
       items.forEach((x) => { const v = notaInd(d.a, x, x.inds[0], d.c); if (v !== null) { s += v; h++; } });
       if (!h) return null;
-      return techo ? Math.round(s / items.length * techo / 5 * 10) / 10 : Math.round(s / items.length);
+      return Math.round(s / items.length * (techo || 5) / 5 * 100) / 100;
     };
     const techoRob = (k) => (d.a && d.a.adaptado ? 5 : ((window.TECHO_ROBOTICA || {})[k] || 5));
     return Object.keys(por).sort((x, y) => x.localeCompare(y, "es", { numeric: true })).map((cod) => {
@@ -232,7 +232,7 @@ window.Familias = (function () {
       if (o.prog) {
         const it = o.prog.items, n = reparto(it), ok = it.filter((x) => hecho(x.est)).length;
         if (n !== null) vals.push(n);
-        partes.push(`<li class="${ok === it.length ? "ok" : ok ? "mejorar" : "falta"}">💻 Programa · ${it.length} pantallas (${esc(it[0].ciudad)}…${esc(it[it.length - 1].ciudad)}) · ${ok} superadas${n !== null ? ` · <b>${n}</b>` : ""}</li>`);
+        partes.push(`<li class="${ok === it.length ? "ok" : ok ? "mejorar" : "falta"}">💻 Programa · ${it.length} pantallas (${esc(it[0].ciudad)}…${esc(it[it.length - 1].ciudad)}) · ${ok} superadas${n !== null ? ` · <b>${fmt(n)}</b>` : ""}</li>`);
         const f = it.filter((x) => x.est !== "ok");
         if (f.length) falta.push(`💻 Programa: ${f.map((x) => esc(x.ciudad)).join(", ")}`);
       }
