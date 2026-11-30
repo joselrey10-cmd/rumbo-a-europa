@@ -799,3 +799,14 @@ html.adaptado #texto-objetivo, html.adaptado #rb-texto-reto { font-size: 22px; }
 .fa-partes { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
 .fa-partes li { margin: 2px 0; }
 .fa-partes li.falta { color: var(--ink-soft); }
+
+/* Robótica: pistas al fallar y nota máxima de cada modalidad (30-nov) */
+.rb-pista { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff8d6; color: #3d3000; border: 2px solid #f0c400; font-size: 1rem; line-height: 1.45; }
+.rb-pista p { margin: 0 0 6px; }
+.rb-pista ol, .rb-pista ul { margin: 4px 0 8px; padding-left: 22px; }
+.rb-pista li { margin: 2px 0; }
+#rb-pista-btn.parpadea { animation: rb-parpadeo 1s ease-in-out infinite; background: #ffd400; color: #14225a; }
+@keyframes rb-parpadeo { 50% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(255, 212, 0, .45); } }
+@media (prefers-reduced-motion: reduce) { #rb-pista-btn.parpadea { animation: none; } }
+.rb-techo { margin: 4px 0 8px; font-size: .95rem; color: var(--ink); }
+@media (prefers-color-scheme: dark) { .rb-pista { background: #3a3000; color: #fff3b0; } }

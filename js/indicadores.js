@@ -148,6 +148,12 @@ window.INDICADOR_PROGRAMACION = {
   }
 };
 
+/* NOTA MÁXIMA DEL INDICADOR SEGÚN LA MODALIDAD DE ROBÓTICA (30-nov, pedido del profe; sobre 5):
+   hacer bien los 10 retos del Robot da como mucho 2,5 (un 5 sobre 10), SPIKE Essential 4 (un 8) y SPIKE Prime 5 (un 10).
+   Las modalidades no van seguidas: vale la que mejor nota dé. La adaptación curricular no tiene techo.
+   Si cambias estos números, cámbialos también en TECHO_ROB del script de la hoja. */
+window.TECHO_ROBOTICA = { robot: 2.5, essential: 4, prime: 5 };
+
 window.INDICADOR_ROBOTICA = {
   "5º": {
     // Robot básico: secuencias y planificación de rutas (indicadores 3.2.3 y 3.2.6).

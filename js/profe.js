@@ -729,10 +729,11 @@ window.Profe = (function () {
       const v = rs.filter((r) => sinProfe(r) && r.val != null).map((r) => r.val);
       return v.length ? Math.max(...v) : null;
     };
-    const reparte = (items, filasDe) => {
+    // f = techo de la modalidad de Robótica ÷ 5 (window.TECHO_ROBOTICA); en Robótica se deja un decimal (2,5).
+    const reparte = (items, filasDe, f) => {
       const t = {};
       items.forEach((x) => (x.inds || []).slice(0, 1).forEach((cod) => { const o = t[cod] = t[cod] || { s: 0, n: 0, h: 0 }, v = notaDe(filasDe(x)); o.n++; if (v != null) { o.s += v; o.h++; } }));
-      const out = {}; Object.keys(t).forEach((cod) => { if (t[cod].h) out[cod] = { nota: Math.round(t[cod].s / t[cod].n), hechas: t[cod].h, de: t[cod].n }; });
+      const out = {}; Object.keys(t).forEach((cod) => { if (t[cod].h) out[cod] = { nota: f ? Math.round(t[cod].s / t[cod].n * f * 10) / 10 : Math.round(t[cod].s / t[cod].n), hechas: t[cod].h, de: t[cod].n }; });
       return out;
     };
     const cat = catalogo(c, a);
@@ -741,16 +742,18 @@ window.Profe = (function () {
     Object.keys((window.Robotica || {}).MODOS || {}).forEach((k) => {
       const nombre = window.Robotica.MODOS[k].nombre, items = cat.filter((x) => x.rincon === "rob" && x.destino.indexOf(`Robótica · ${nombre} ·`) === 0);
       if (!items.length) return;
-      const r = reparte(items, (x) => filas.filter((f) => f.act === x.destino));
+      const techo = esAC(a) ? 5 : ((window.TECHO_ROBOTICA || {})[k] || 5);
+      const r = reparte(items, (x) => filas.filter((f) => f.act === x.destino), techo / 5);
+      Object.keys(r).forEach((cod) => (r[cod].techo = techo));
       Object.keys(r).forEach((cod) => { if (!rob[cod] || r[cod].nota > rob[cod].nota) rob[cod] = Object.assign({ modo: nombre }, r[cod]); });
     });
     return { prog, rob };
   }
   function autoIndHTML(a, c, filas) {
     const ind = indicadoresAuto(a, c, filas), L = [];
-    [["prog", "Programa"], ["rob", "Robótica"]].forEach(([k, nom]) => Object.keys(ind[k]).sort().forEach((cod) => L.push(`<tr><td>${nom}${ind[k][cod].modo ? " · " + esc(ind[k][cod].modo) : ""}</td><td><span class="cod-p">${esc(cod)}</span> ${esc(textoInd(c, cod, a))}</td><td>${ind[k][cod].hechas} de ${ind[k][cod].de}</td><td><b>${ind[k][cod].nota}</b></td></tr>`)));
+    [["prog", "Programa"], ["rob", "Robótica"]].forEach(([k, nom]) => Object.keys(ind[k]).sort().forEach((cod) => L.push(`<tr><td>${nom}${ind[k][cod].modo ? " · " + esc(ind[k][cod].modo) : ""}</td><td><span class="cod-p">${esc(cod)}</span> ${esc(textoInd(c, cod, a))}</td><td>${ind[k][cod].hechas} de ${ind[k][cod].de}</td><td><b>${String(ind[k][cod].nota).replace(".", ",")}</b>${ind[k][cod].techo ? `<small> (máx. ${String(ind[k][cod].techo).replace(".", ",")})</small>` : ""}</td></tr>`)));
     return `<details class="p-rincon" open><summary style="color:#14225a">Indicadores de Programa y Robótica (automáticos)</summary>
-      ${L.length ? `<p class="intro">Se calculan solos con su trabajo y van redondeados a «Notas para el Excel»: mejor nota de cada pantalla o reto, sumadas y divididas entre todas las del indicador (las que no ha hecho cuentan 0). Si corriges la nota de una pantalla en «Notas y datos», vale la tuya.</p>
+      ${L.length ? `<p class="intro">Se calculan solos con su trabajo y van redondeados a «Notas para el Excel»: mejor nota de cada pantalla o reto, sumadas y divididas entre todas las del indicador (las que no ha hecho cuentan 0). En Robótica vale la modalidad que mejor nota dé, y cada una tiene su nota máxima: Robot 2,5, SPIKE Essential 4 y SPIKE Prime 5. Si corriges la nota de una pantalla en «Notas y datos», vale la tuya.</p>
       <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Rincón</th><th>Indicador</th><th>Hechas</th><th>Nota</th></tr></thead><tbody>${L.join("")}</tbody></table></div>` : `<p class="intro">Todavía no tiene pantallas ni retos hechos.</p>`}</details>`;
   }
   // PiniCraft (pantallas con su programa) y retos Scratch (terminado, ruta, billete de salida y enlace).

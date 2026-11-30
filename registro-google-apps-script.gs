@@ -605,6 +605,11 @@ const IND_ROB = {
     "SPIKE Prime": Array(5).fill("3.2.5").concat(Array(5).fill("3.2.6")) }
 };
 // mejor: { "Programación|Madrid": 5, "Robótica|Robot|3": 4, … } (mejor nota de cada pantalla o reto de un alumno).
+/* 30-nov (pedido del profe): nota MÁXIMA del indicador de Robótica según la modalidad, sobre 5.
+   Robot bien hecho = 2,5 (un 5 sobre 10), SPIKE Essential = 4 (un 8), SPIKE Prime = 5 (un 10). Vale la modalidad
+   que mejor nota dé (no hace falta hacerlas seguidas). La adaptación curricular no tiene techo.
+   Igual que window.TECHO_ROBOTICA de js/indicadores.js. */
+const TECHO_ROB = { "Robot": 2.5, "SPIKE Essential": 4, "SPIKE Prime": 5 };
 function indicadoresAuto(curso, mejor, adaptado) {
   const out = { prog: {}, rob: {} };
   const reparte = (lista, nota) => { const t = {}; lista.forEach((cod, i) => { const x = t[cod] = t[cod] || { s: 0, n: 0, hechas: 0 }; const v = nota(i); x.n++; if (v != null) { x.s += v; x.hechas++; } }); return t; };
@@ -613,7 +618,8 @@ function indicadoresAuto(curso, mejor, adaptado) {
   Object.keys(tp).forEach((cod) => { if (tp[cod].hechas) out.prog[cod] = Math.round(tp[cod].s / tp[cod].n); });
   Object.keys(IND_ROB[curso]).filter((m) => !adaptado || m === "Robot" || m === "SPIKE Essential").forEach((m) => {
     const tr = reparte(IND_ROB[curso][m], (i) => mejor["Robótica|" + m + "|" + (i + 1)]);
-    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = Math.round(tr[cod].s / tr[cod].n); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });
+    const f = adaptado ? 1 : (TECHO_ROB[m] || 5) / 5;   // nota máxima de la modalidad (30-nov)
+    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = Math.round(tr[cod].s / tr[cod].n * f); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });
   });
   return out;
 }
@@ -1065,7 +1071,7 @@ function alumnoDirecto(libro, d) {
 
 /* ---------- Valoración proporcional de Programa y Robótica ----------
    Una pestaña de resumen por alumno. Cada pantalla superada aporta la misma fracción
-   del máximo de su ruta: Programa 5/30; Robot 2,5/10; Essential 3,5/10; Prime 5/10.
+   del máximo de su ruta: Programa 5/30; Robot 2,5/10; Essential 4/10 (30-nov); Prime 5/10.
    La adaptación curricular mantiene el máximo de 2,5 puntos en Robot con 10 pantallas adaptadas. */
 /* 19-nov · Adaptación curricular: Programa son las 10 pantallas de la primera aventura (Madrid … Luxemburgo) y se superan
    con nota 3 o más. Se guardan las ciudades superadas en ScriptProperties («acprog_» + base64 usuario). */
@@ -1107,7 +1113,7 @@ function actualizarResumenRutas(libro, alumno, programaAC) {
   const rutas = [
     { id: "programa", maximo: 5, total: 30, clave: "programa" },
     { id: "robot-robot", maximo: 2.5, total: 10, clave: "robot" },
-    { id: "robot-essential", maximo: 3.5, total: 10, clave: "essential" },
+    { id: "robot-essential", maximo: 4, total: 10, clave: "essential" },
     { id: "robot-prime", maximo: 5, total: 10, clave: "prime" }
   ];
   const salida = {};
@@ -1135,7 +1141,7 @@ function actualizarResumenRutas(libro, alumno, programaAC) {
   const cab = ["Última actualización", "Nombre", "Usuario Educacyl", "Clase",
     "Programa pantallas", "Programa total", "Nota Programa /5",
     "Robot pantallas", "Robot total", "Nota Robot /2,5",
-    "SPIKE Essential pantallas", "SPIKE Essential total", "Nota Essential /3,5",
+    "SPIKE Essential pantallas", "SPIKE Essential total", "Nota Essential /4",
     "SPIKE Prime pantallas", "SPIKE Prime total", "Nota Prime /5"];
   if (hoja.getLastRow() === 0) { hoja.appendRow(cab); hoja.setFrozenRows(1); hoja.getRange(1, 1, 1, cab.length).setFontWeight("bold"); }
   else if (hoja.getRange(1, 1).getValue() !== cab[0]) { hoja.clearContents(); hoja.appendRow(cab); hoja.setFrozenRows(1); hoja.getRange(1, 1, 1, cab.length).setFontWeight("bold"); }

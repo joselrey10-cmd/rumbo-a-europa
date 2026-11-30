@@ -210,11 +210,14 @@ window.Familias = (function () {
         x.inds.slice(0, 1).forEach((cod) => { const o = de(cod); (o.rob[x.grupo] = o.rob[x.grupo] || []).push(x); });
       } else x.inds.forEach((cod) => de(cod).acts.push(x));
     });
-    const reparto = (items) => {
+    // Robótica: cada modalidad tiene su nota máxima (window.TECHO_ROBOTICA: Robot 2,5, Essential 4, Prime 5).
+    const reparto = (items, techo) => {
       let s = 0, h = 0;
       items.forEach((x) => { const v = notaInd(d.a, x, x.inds[0], d.c); if (v !== null) { s += v; h++; } });
-      return h ? Math.round(s / items.length) : null;
+      if (!h) return null;
+      return techo ? Math.round(s / items.length * techo / 5 * 10) / 10 : Math.round(s / items.length);
     };
+    const techoRob = (k) => (d.a && d.a.adaptado ? 5 : ((window.TECHO_ROBOTICA || {})[k] || 5));
     return Object.keys(por).sort((x, y) => x.localeCompare(y, "es", { numeric: true })).map((cod) => {
       const o = por[cod], partes = [], falta = [], vals = [];
       o.acts.forEach((x) => {
@@ -237,11 +240,11 @@ window.Familias = (function () {
       if (mods.length) {
         const nombre = (k) => ((((window.Robotica || {}).MODOS || {})[k]) || {}).nombre || k;
         let mejor = null, km = null;
-        mods.forEach((k) => { const n = reparto(o.rob[k]); if (n !== null && (mejor === null || n > mejor)) { mejor = n; km = k; } });
+        mods.forEach((k) => { const n = reparto(o.rob[k], techoRob(k)); if (n !== null && (mejor === null || n > mejor)) { mejor = n; km = k; } });
         if (mejor !== null) vals.push(mejor);
         if (km) {
           const it = o.rob[km], ok = it.filter((x) => hecho(x.est)).length;
-          partes.push(`<li class="${ok === it.length ? "ok" : "mejorar"}">🤖 Robótica · ${esc(nombre(km))} · ${ok} de ${it.length} retos · <b>${mejor}</b></li>`);
+          partes.push(`<li class="${ok === it.length ? "ok" : "mejorar"}">🤖 Robótica · ${esc(nombre(km))} · ${ok} de ${it.length} retos · <b>${fmt(mejor)}</b> <small>(máximo ${fmt(techoRob(km))} en ${esc(nombre(km))})</small></li>`);
           const f = it.filter((x) => x.est !== "ok");
           if (f.length) falta.push(`🤖 Robótica ${esc(nombre(km))}: retos ${f.map((x) => x.n).join(", ")}`);
         } else {

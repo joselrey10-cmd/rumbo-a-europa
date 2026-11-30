@@ -400,6 +400,120 @@
   }
   function botones() { $("#rb-ejecutar").disabled = corriendo; }
 
+  /* ---------- Pistas (30-nov, pedido del profe) ----------
+     Al fallar: dónde está el robot, hacia dónde mira y qué le falta para el siguiente destino, con los bloques de su modalidad.
+     Botón «💡 Pista»: 1.º la ruta en casillas, 2.º cómo se hace con los bloques, 3.º «🎬 Ver el recorrido» (animación en el tapete).
+     A partir del 2.º fallo, el botón parpadea para que la lean. */
+  let fallos = 0, nivelPista = 0;
+  const DIRS = [[1, 0, "la derecha", "→"], [0, 1, "abajo", "↓"], [-1, 0, "la izquierda", "←"], [0, -1, "arriba", "↑"]];   // E, S, O, N
+  const celdaDe = (x, y) => [Math.floor(x / CASILLA), Math.floor(y / CASILLA)];
+  const celdaCas = (cas) => [LETRAS.indexOf(cas[0]), +cas.slice(1) - 1];
+  const nomCelda = (c) => LETRAS[c[0]] + (c[1] + 1);
+  const dirDe = (h) => ((Math.round((((h % 360) + 360) % 360) / 90) % 4) + 4) % 4;
+  const fmtN = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  // Tramos [dirección, casillas] de una casilla a otra: primero en horizontal y después en vertical.
+  function tramos(de, a) {
+    const t = [], dx = a[0] - de[0], dy = a[1] - de[1];
+    if (dx) t.push([dx > 0 ? 0 : 2, Math.abs(dx)]);
+    if (dy) t.push([dy > 0 ? 1 : 3, Math.abs(dy)]);
+    return t;
+  }
+  function bloqueGiro(desde, hacia) {
+    const d = (hacia - desde + 4) % 4;
+    if (!d) return "";
+    const der = d === 1, vuelta = d === 2;
+    if (modo === "robot") return vuelta ? "«↻ Girar a la derecha» dos veces (media vuelta)" : der ? "«↻ Girar a la derecha»" : "«↺ Girar a la izquierda»";
+    if (AC) return vuelta ? "«girar 180°»" : `«girar ${der ? "a la derecha" : "a la izquierda"} 90°»`;
+    return vuelta ? "«mover derecha: 100 durante 360 grados» (media vuelta)" : `«mover ${der ? "derecha" : "izquierda"}: 100 durante 180 grados» (un cuarto de vuelta)`;
+  }
+  function bloqueAvance(n) {
+    if (modo === "robot") return n === 1 ? "«↑ Avanzar» una vez" : `«↑ Avanzar» ${n} veces (o un «Repetir ${n}» con «Avanzar» dentro)`;
+    const cm = 15 * n;
+    if (modo === "essential" && AC) return `«adelante ${cm} cm»`;
+    return `«mover ↑ durante ${cm} cm»${modo === "essential" ? ` (o ${fmtN(cm / 13.5)} rotaciones: cada rotación de rueda son 13,5 cm)` : ""}`;
+  }
+  // Pasos para ir desde (celda, dirección) hasta la casilla destino.
+  function pasos(cel, dir, destino) {
+    const out = []; let d = dir;
+    tramos(cel, destino).forEach(([nd, n]) => {
+      const g = bloqueGiro(d, nd); if (g) out.push(`gira hacia ${DIRS[nd][2]}: ${g}`);
+      out.push(`avanza ${n} ${n === 1 ? "casilla" : "casillas"} ${DIRS[nd][3]}: ${bloqueAvance(n)}`);
+      d = nd;
+    });
+    return { lista: out, dir: d };
+  }
+  function cajaPista(html, nivel) {
+    const p = $("#rb-pista"); if (!p) return;
+    p.hidden = !html; p.innerHTML = html || ""; p.dataset.nivel = nivel || "";
+    const v = $("#rb-ver-demo"); if (v) v.onclick = verRecorrido;
+  }
+  // Tras un fallo: dónde está, hacia dónde mira y el siguiente paso concreto.
+  function consejoFallo() {
+    fallos++;
+    const fuera = rb.x < 0 || rb.x > 600 || rb.y < 0 || rb.y > 600;
+    const cel = celdaDe(Math.min(599, Math.max(0, rb.x)), Math.min(599, Math.max(0, rb.y))), dir = dirDe(rb.h);
+    const meta = reto.metas[Math.min(metaI, reto.metas.length - 1)];
+    let html = "";
+    if (fuera) {
+      const ini = celdaCas(reto.inicio[0]), p = pasos(ini, DIR_GRADOS[reto.inicio[1]] / 90, celdaCas(reto.metas[0][0]));
+      html = `<p><b>🔎 Lee esto:</b> el robot se ha salido por ${DIRS[dir][2]}. Recuerda que sale de <b>${reto.inicio[0]}</b> mirando hacia ${DIRS[DIR_GRADOS[reto.inicio[1]] / 90][2]}. Para llegar a ${reto.metas[0][1]} (${reto.metas[0][0]}):</p><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol>`;
+    } else {
+      const p = pasos(cel, dir, celdaCas(meta[0]));
+      const yaEsta = !p.lista.length;
+      html = `<p><b>🔎 Lee esto:</b> tu robot ha terminado en <b>${nomCelda(cel)}</b> mirando hacia ${DIRS[dir][2]} ${DIRS[dir][3]}. `
+        + (yaEsta ? `Está en la casilla de ${meta[1]}, pero no en el centro: revisa los centímetros (una casilla son 15 cm${modo === "robot" ? "" : " y un cuarto de vuelta, 180 grados con el volante a 100"}).</p>`
+          : `Ahora le toca ir a <b>${meta[1]} (${meta[0]})</b>. Añade al final de tu programa:</p><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol>`);
+    }
+    if (fallos >= 2) html += `<p>💡 ¿Te atascas? Pulsa <b>Pista</b> para ver la ruta entera${fallos >= 3 ? " o <b>🎬 Ver el recorrido</b>" : ""}.</p>`;
+    cajaPista(html, "fallo");
+    const b = $("#rb-pista-btn"); if (b) b.classList.toggle("parpadea", fallos >= 2);
+  }
+  // Botón «Pista»: cada pulsación da un poco más de ayuda.
+  function darPista() {
+    nivelPista = Math.min(3, nivelPista + 1);
+    const b = $("#rb-pista-btn"); if (b) b.classList.remove("parpadea");
+    const ini = celdaCas(reto.inicio[0]);
+    let d = DIR_GRADOS[reto.inicio[1]] / 90, c = ini;
+    const ruta = [], bloques = [];
+    reto.metas.forEach(([cas, pais]) => {
+      const dest = celdaCas(cas), p = pasos(c, d, dest);
+      ruta.push(`De ${nomCelda(c)} a <b>${pais} (${cas})</b>: ${tramos(c, dest).map(([nd, n]) => `${n} ${DIRS[nd][3]}`).join(" y ") || "ya estás"}`);
+      bloques.push(`<li><b>Hasta ${pais}:</b><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol></li>`);
+      c = dest; d = p.dir;
+    });
+    const como = modo === "robot" ? "Cada «Avanzar» es una casilla. Los giros no mueven el robot de casilla: solo cambian hacia dónde mira."
+      : AC ? "Una casilla son 15 cm. Para doblar una esquina, gira 90°."
+      : `Una casilla son 15 cm. Para girar sin moverte de la casilla: «mover» con el volante en derecha: 100 (o izquierda: 100) durante 180 grados.${modo === "essential" ? " El motor A es la rueda izquierda y el B la derecha." : " En Prime fija antes A+B como motores en movimiento."}`;
+    let html = `<p><b>💡 Pista 1 · La ruta.</b> Sales de <b>${reto.inicio[0]}</b> mirando hacia ${DIRS[DIR_GRADOS[reto.inicio[1]] / 90][2]}. Cuenta las casillas en el tapete:</p><ul>${ruta.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+    if (nivelPista >= 2) html += `<p><b>💡 Pista 2 · Con tus bloques.</b> ${como}</p><ol>${bloques.join("")}</ol>`;
+    if (nivelPista >= 3 || fallos >= 3) html += `<p><b>🎬 Pista 3.</b> <button type="button" class="btn sec" id="rb-ver-demo">🎬 Ver el recorrido en el tapete</button></p>`;
+    const exige = (reto.exige && reto.exige[modo]) || [];
+    if (exige.length) html += `<p>⚠️ Este reto pide además incluir ${exige.map((x) => NOMBRES_CARACTERISTICA[x] || x).join(" y ")}.</p>`;
+    if (nivelPista < 3) html += `<p><small>Pulsa otra vez «Pista» para más ayuda.</small></p>`;
+    cajaPista(html, "pista");
+  }
+  // «Vídeo» del recorrido: una línea que se dibuja casilla a casilla sobre el tapete y una flecha que la recorre.
+  function verRecorrido() {
+    const svg = $("#rb-demo"); if (!svg) return;
+    let c = celdaCas(reto.inicio[0]); const pts = [c];
+    reto.metas.forEach(([cas]) => { const dest = celdaCas(cas); tramos(c, dest).forEach(([nd, n]) => { c = [c[0] + DIRS[nd][0] * n, c[1] + DIRS[nd][1] * n]; pts.push(c); }); });
+    const xy = pts.map((p) => [p[0] * CASILLA + CASILLA / 2, p[1] * CASILLA + CASILLA / 2]);
+    const linea = svg.querySelector("polyline"), punta = svg.querySelector("circle");
+    linea.setAttribute("points", xy.map((p) => p.join(",")).join(" "));
+    let largo = 0; for (let k = 1; k < xy.length; k++) largo += Math.abs(xy[k][0] - xy[k - 1][0]) + Math.abs(xy[k][1] - xy[k - 1][1]);
+    linea.style.strokeDasharray = largo; linea.style.strokeDashoffset = largo; svg.style.display = "";
+    const ms = Math.max(2500, largo * 9), t0 = performance.now(), yo = ++verRecorrido.n;
+    (function paso(t) {
+      if (yo !== verRecorrido.n) return;
+      const k = Math.min(1, (t - t0) / ms); let r = k * largo, p = xy[0];
+      linea.style.strokeDashoffset = largo - r;
+      for (let i = 1; i < xy.length; i++) { const s = Math.abs(xy[i][0] - xy[i - 1][0]) + Math.abs(xy[i][1] - xy[i - 1][1]); if (r <= s) { const f = s ? r / s : 0; p = [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f]; break; } r -= s; p = xy[i]; }
+      punta.setAttribute("cx", p[0]); punta.setAttribute("cy", p[1]);
+      if (k < 1) requestAnimationFrame(paso); else setTimeout(() => { if (yo === verRecorrido.n) svg.style.display = "none"; }, 4000);
+    })(t0);
+  }
+  verRecorrido.n = 0;
+
   /* ---------- Simulación ---------- */
   class Fin { constructor(tipo, txt) { this.tipo = tipo; this.txt = txt; } }
   const factor = () => +$("#rb-rapidez").value;           // 1 = tiempo real
@@ -692,14 +806,16 @@
       await correr(prog, ctx);
       corriendo = false; botones(); ws.highlightBlock(null);
       valorar(false, prog);
+      setTimeout(consejoFallo, 0);
       aviso(metaI ? `Has visitado ${metaI} de ${reto.metas.length}. Te falta llegar a ${reto.metas[metaI][1]} (${reto.metas[metaI][0]}).` : `Todavía no has llegado a ${reto.metas[0][1]} (${reto.metas[0][0]}).`, "info");
     } catch (e) {
       if (!(e instanceof Fin)) throw e;
       if (e.tipo === "cancelado") return;
       corriendo = false; botones(); ws.highlightBlock(null);
-      if (e.tipo === "victoria") return victoria(prog);
+      if (e.tipo === "victoria") { cajaPista(""); return victoria(prog); }
       valorar(false, prog);
       aviso(e.txt);
+      consejoFallo();
     }
   }
 
@@ -714,7 +830,7 @@
     if (!AC && window.Autoeval && RETOS.every((r, k) => hechos[modo][k] || (window.RetosCadena && window.RetosCadena.hecho && window.RetosCadena.hecho(`robot-${modo}`, k))))
       setTimeout(() => window.Autoeval.asegurar(window.Autoeval.etapaRobotica(modo)), 1200);
     $("#rb-ventana").innerHTML = `<h2>¡Reto conseguido!</h2><p>${reto.titulo}: el robot ha visitado ${reto.metas.map((m) => m[1]).join(", ")}.</p>
-      ${val && val.codigo ? `<p class="val-ind">Indicador ${val.codigo}: <b>${val.nota} de 5</b></p>` : ""}
+      ${val && val.codigo ? `<p class="val-ind">Nota de este reto: <b>${val.nota} de 5</b> (indicador ${val.codigo})${!AC && window.TECHO_ROBOTICA && window.TECHO_ROBOTICA[modo] < 5 ? `<br><small>Con ${MODOS[modo].nombre} tu nota del indicador llega como mucho a ${fmtN(window.TECHO_ROBOTICA[modo])} de 5. ${modo === "robot" ? "Con SPIKE Essential puedes llegar a 4 y con SPIKE Prime a 5." : "Con SPIKE Prime puedes llegar a 5."}</small>` : ""}</p>` : ""}
       ${cadena && cadena.ok && Number.isFinite(cadena.nota) ? `<p class="val-ind">Valoración de ${MODOS[modo].nombre}: <b>${cadena.completados} de ${cadena.total} pantallas · ${cadena.nota} de ${cadena.maximo}</b></p>` : ""}
       ${cadena && cadena.ok && cadena.codigo && !sig ? `<div class="codigo-desbloqueo"><p>🔐 <b>Código final de ${MODOS[modo].nombre}</b></p><strong>${cadena.codigo}</strong><p>Guárdalo: acredita que has terminado los ${RETOS.length} retos de ${MODOS[modo].nombre}.</p></div>` : cadena && !cadena.ok ? `<p class="aviso">${cadena.error || "No se ha podido generar el código."}</p>` : ""}
       <p class="pista">Ahora prueba el mismo programa con el robot de verdad sobre el tapete.</p>
@@ -735,7 +851,7 @@
       const n = RETOS.filter((_, i) => hecho(k, i)).length;
       return `<div class="modo" style="--modo:${m.color}">
         <div class="modo-cab"><h3>${m.nombre}</h3><span>${m.sub}</span></div>
-        <p>${m.texto}</p>
+        <p>${m.texto}</p>${!AC && window.TECHO_ROBOTICA ? `<p class="rb-techo">🎯 Nota máxima: <b>${fmtN(window.TECHO_ROBOTICA[k] || 5)} de 5</b></p>` : ""}
         <ol class="retos">${RETOS.map((r, i) => window.SA && !window.SA.robotica(k, i) ? `<li><span class="rb-cerrado" title="${window.SA.aviso(window.SA.saRobotica(k, i))}"><b>${i + 1}</b>🔒 ${r.titulo}${hecho(k, i) ? " ✓" : ""}<span class="ind-mini">SA${window.SA.saRobotica(k, i)}</span></span></li>` : `<li><a href="#robotica-${k}-${i + 1}" class="${hecho(k, i) ? "ok" : ""}"><b>${i + 1}</b>${r.titulo}${hecho(k, i) ? " ✓" : ""}${indicadorReto(k, i) ? `<span class="ind-mini">Ind. ${indicadorReto(k, i).codigo}</span>` : ""}</a></li>`).join("")}</ol>
         <small>${n} de ${RETOS.length} retos</small></div>`;
     }).join("");
@@ -746,7 +862,7 @@
     if (!AC && window.RetosCadena && !(await window.RetosCadena.entrar(`robot-${m}`, i, RETOS.length))) { location.hash = "robotica"; return; }
     // Para empezar otra modalidad hay que autoevaluar antes las modalidades terminadas.
     if (!AC && i === 0 && window.Autoeval && !(await window.Autoeval.revisar((x) => x.id === "rob" && x.modo !== m))) { location.hash = "robotica"; return; }
-    modo = m; retoI = i; reto = RETOS[i]; intentos = 0;
+    modo = m; retoI = i; reto = RETOS[i]; intentos = 0; fallos = 0; nivelPista = 0; cajaPista(""); verRecorrido.n++; { const d = $("#rb-demo"); if (d) d.style.display = "none"; const pb = $("#rb-pista-btn"); if (pb) pb.classList.remove("parpadea"); }
     $("#rb-menu").hidden = true; $("#rb-juego").hidden = false;
     $("#rb-titulo").textContent = reto.titulo;
     $("#rb-modo").textContent = `${MODOS[m].nombre} · Reto ${i + 1} de ${RETOS.length}`;
@@ -800,6 +916,7 @@
     $("#rb-mapa").src = MAPA_URL;
     $("#rb-ejecutar").onclick = ejecutar;
     $("#rb-reiniciar").onclick = reiniciar;
+    { const pb = $("#rb-pista-btn"); if (pb) pb.onclick = darPista; }
     $("#rb-borrar").onclick = () => {
       if (!ws) return;
       ws.getTopBlocks(false).forEach((b) => { if (b.type !== INICIO[modo]) b.dispose(false); });
