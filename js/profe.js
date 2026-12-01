@@ -280,11 +280,10 @@ window.Profe = (function () {
         <div class="p-barra"><input type="file" id="p-notas-csv" accept=".csv,text/csv,text/plain"></div>
         <div id="p-notas-vista"></div>
       </details>
-      <details class="p-import"><summary>Importar la nota de un Microsoft Forms (evaluación de Piensa)</summary>
-        <p class="intro">En el Forms, ve a <b>Respuestas → Abrir en Excel</b> (o «Descargar»), y sube aquí ese archivo. Se busca a cada alumno por su correo (usuario@educa.jcyl.es) y su nota se pasa a 0-5 (puntos ÷ puntuación máxima × 5). Va a la hoja como «Nota del profe» de la evaluación, en todos los indicadores de la actividad de Piensa que elijas según el curso del alumno, y sale en «📊 Notas para el Excel» junto con el resto de notas de esos indicadores. Si alguien respondió dos veces, cuenta la última respuesta. Verás una vista previa antes de guardar.</p>
+      <details class="p-import"><summary>Importar las notas de un Microsoft Forms (evaluación de Piensa)</summary>
+        <p class="intro">En el Forms, ve a <b>Respuestas → Abrir en Excel</b> y sube aquí ese archivo. Después dices a qué indicador corresponde cada pregunta (en 5º y en 6º) y cuántos puntos vale. Cada indicador saca su propia nota: los puntos del alumno en las preguntas de ese indicador ÷ los puntos máximos de esas preguntas × 5. Se busca a cada alumno por su correo (usuario@educa.jcyl.es); si respondió dos veces, cuenta la última. Va a la hoja como «Nota del profe» y sale en «📊 Notas para el Excel» junto con el resto de notas de cada indicador. La asignación de preguntas se recuerda en este ordenador.</p>
         <div class="p-barra">
           <label>Actividad de Piensa <select id="p-forms-act">${(window.PIENSA || []).map((p) => `<option value="${esc(p.titulo)}"${p.slug === "itv" ? " selected" : ""}>${esc(p.titulo)}</option>`).join("")}</select></label>
-          <label>Puntuación máxima del Forms <input type="number" id="p-forms-max" min="1" step="any" style="width:6em" placeholder="p. ej. 10"></label>
           <input type="file" id="p-forms-xlsx" accept=".xlsx,.xls,.csv,text/csv">
         </div>
         <div id="p-forms-vista"></div>
@@ -362,7 +361,7 @@ window.Profe = (function () {
     $("#p-csv").onchange = (e) => leerCSV(e.target.files[0]);
     $("#p-notas-csv").onchange = (e) => leerNotasCSV(e.target.files[0]);
     const forms = () => leerForms($("#p-forms-xlsx").files[0]);
-    $("#p-forms-xlsx").onchange = forms; $("#p-forms-max").onchange = forms; $("#p-forms-act").onchange = forms;
+    $("#p-forms-xlsx").onchange = forms; $("#p-forms-act").onchange = forms;
   }
 
   /* ---------- Importar notas y comentarios del profe (CSV de correcciones) ---------- */
@@ -417,53 +416,77 @@ window.Profe = (function () {
     };
   }
 
-  /* ---------- Importar la nota de un Microsoft Forms (Respuestas → Abrir en Excel) ----------
-     Cada respuesta se une al alumno por el correo de Educacyl (o, si no, por el nombre). La nota (puntos ÷ máximo × 5)
-     se guarda con notasLote como «Nota del profe» en la actividad «Piensa · <título> · Evaluación Forms», en todos los
-     indicadores de esa actividad para el curso del alumno. Al ser otra actividad, en el Excel se promedia con la
-     nota de la llave de Piensa y las demás de cada indicador (no la sustituye). */
+  /* ---------- Importar las notas de un Microsoft Forms (Respuestas → Abrir en Excel) ----------
+     El Excel de Forms trae una columna «Puntos: <pregunta>» por pregunta (en inglés «Points - …»). El profe dice a qué
+     indicador va cada pregunta (uno para 5º y otro para 6º) y cuánto vale; cada indicador saca su nota con sus preguntas:
+     puntos del alumno ÷ puntos máximos × 5. Se guarda con notasLote como «Nota del profe» en la actividad
+     «Piensa · <título> · Evaluación Forms». Al ser otra actividad, en el Excel se promedia con la nota de la llave
+     de Piensa y las demás de ese indicador (no la sustituye). La asignación se guarda en localStorage. */
+  const FORMS_LS = "rumbo-forms-asignacion";
   async function leerForms(archivo) {
     const vista = $("#p-forms-vista"); if (!archivo) return;
-    const max = Number(String($("#p-forms-max").value || "").replace(",", "."));
     const p = (window.PIENSA || []).find((x) => x.titulo === $("#p-forms-act").value);
-    if (!p) { vista.innerHTML = `<p class="estado" data-tipo="error">Elige la actividad de Piensa.</p>`; return; }
-    if (!(max > 0)) { vista.innerHTML = `<p class="estado" data-tipo="error">Escribe la puntuación máxima del Forms (la suma de los puntos de todas las preguntas).</p>`; return; }
-    if (!window.XLSX) { vista.innerHTML = `<p class="estado" data-tipo="error">No se ha podido cargar el lector de Excel. Recarga la página.</p>`; return; }
+    const error = (t) => { vista.innerHTML = `<p class="estado" data-tipo="error">${t}</p>`; };
+    if (!p) return error("Elige la actividad de Piensa.");
+    if (!window.XLSX) return error("No se ha podido cargar el lector de Excel. Recarga la página.");
     let filas;
     try { const libro = XLSX.read(await archivo.arrayBuffer(), { type: "array" }); filas = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: "" }); }
-    catch (e) { vista.innerHTML = `<p class="estado" data-tipo="error">No se ha podido leer el archivo.</p>`; return; }
-    if (!filas || filas.length < 2) { vista.innerHTML = `<p class="estado" data-tipo="error">El archivo no tiene respuestas.</p>`; return; }
-    const cab = filas[0].map(normal), col = (...q) => cab.findIndex((c) => q.some((x) => c.includes(x)));
-    const iP = col("puntos totales", "total points", "puntuacion total", "total de puntos"), iM = col("correo", "email", "e-mail"), iN = cab.findIndex((c) => c === "nombre" || c === "name");
-    if (iP < 0) { vista.innerHTML = `<p class="estado" data-tipo="error">No encuentro la columna «Puntos totales». Comprueba que el Forms es un cuestionario (con puntos) y que subes el Excel de respuestas.</p>`; return; }
-    const todos = alumnos(), ultimo = {};
-    const lista = filas.slice(1).filter((f) => f.some((v) => String(v).trim())).map((f) => {
-      const correo = iM >= 0 ? String(f[iM] || "").trim() : "", nom = iN >= 0 ? String(f[iN] || "").trim() : "";
-      const a = buscarAlumno(todos, "", correo.indexOf("@") > 0 ? correo : "", nom);
-      const pts = Number(String(f[iP]).replace(",", ".")), nota = isFinite(pts) && String(f[iP]).trim() !== "" ? Math.round(Math.min(5, Math.max(0, pts / max * 5)) * 100) / 100 : "";
-      const inds = a ? ((cursoDe(a.clase) === "6º" ? p.i6 : p.i5) || []).map((x) => x[0]) : [];
-      const err = !a ? "alumno no encontrado" : nota === "" ? "sin puntos" : !inds.length ? "la actividad no tiene indicadores" : pts > max ? "más puntos que el máximo" : "";
-      const r = { a, nota, pts, inds, err, txt: correo || nom };
-      if (a && !err) ultimo[a.usuario] = r;
-      return r;
+    catch (e) { return error("No se ha podido leer el archivo."); }
+    if (!filas || filas.length < 2) return error("El archivo no tiene respuestas.");
+    const cab0 = filas[0].map((t) => String(t).trim()), cab = cab0.map(normal);
+    const iM = cab.findIndex((c) => /correo|e-?mail/.test(c)), iN = cab.findIndex((c) => c === "nombre" || c === "name");
+    const preg = [];
+    cab.forEach((c, i) => { const m = /^(puntos|points|puntuacion)\s*[:\-–]\s*(.+)$/.exec(c); if (m) preg.push({ i, t: cab0[i].replace(/^[^:\-–]*[:\-–]\s*/, "") }); });
+    if (!preg.length) return error("No encuentro las columnas de puntos de cada pregunta («Puntos: …»). Comprueba que el Forms es un cuestionario con puntos y que subes el Excel de respuestas.");
+    const num = (v) => { const n = Number(String(v).replace(",", ".")); return String(v).trim() !== "" && isFinite(n) ? n : null; };
+    const resp = filas.slice(1).filter((f) => f.some((v) => String(v).trim()));
+    let guardado = {}; try { guardado = (JSON.parse(localStorage.getItem(FORMS_LS) || "{}") || {})[p.slug] || {}; } catch (e) {}
+    preg.forEach((q) => {
+      const g = guardado[q.t] || {}, obs = Math.max(0, ...resp.map((f) => num(f[q.i]) || 0));
+      q.max = g.max > 0 ? g.max : obs || 1;
+      q.i5 = g.i5 != null ? g.i5 : (p.i5.length === 1 ? p.i5[0][0] : "");
+      q.i6 = g.i6 != null ? g.i6 : (p.i6.length === 1 ? p.i6[0][0] : "");
     });
-    lista.forEach((r) => { if (r.a && !r.err && ultimo[r.a.usuario] !== r) r.err = "repetida (cuenta la última)"; });
-    const buenas = lista.filter((r) => !r.err);
-    vista.innerHTML = `<p><b>${buenas.length}</b> alumnos listos${lista.length - buenas.length ? ` · <b>${lista.length - buenas.length}</b> filas con problemas (no se guardan)` : ""}.</p>
-      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Alumno</th><th>Puntos</th><th>Nota 0-5</th><th>Indicadores</th></tr></thead><tbody>
-      ${lista.map((r) => `<tr${r.err ? ' style="background:#fde8e8"' : ""}><td>${r.a ? esc(verNombre(r.a)) + " · " + esc(r.a.clase) : esc(r.txt)}${r.err ? ` <small>(${esc(r.err)})</small>` : ""}</td><td>${isFinite(r.pts) ? r.pts : "–"} / ${max}</td><td><b>${r.nota === "" ? "–" : r.nota}</b></td><td><small>${esc(r.inds.join(", "))}</small></td></tr>`).join("")}
+    const opc = (lista, sel) => `<option value="">— no cuenta —</option>` + lista.map(([cod, txt]) => `<option value="${esc(cod)}"${cod === sel ? " selected" : ""} title="${esc(txt)}">${esc(cod)} · ${esc(String(txt).slice(0, 60))}…</option>`).join("");
+    vista.innerHTML = `<p><b>${resp.length}</b> respuestas y <b>${preg.length}</b> preguntas con puntos. Asigna cada pregunta a su indicador:</p>
+      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Pregunta</th><th>Vale (puntos)</th><th>Indicador 5º</th><th>Indicador 6º</th></tr></thead><tbody>
+      ${preg.map((q, k) => `<tr><td>${esc(q.t)}</td><td><input type="number" min="0" step="any" style="width:5em" data-q="${k}" data-c="max" value="${q.max}"></td><td><select data-q="${k}" data-c="i5">${opc(p.i5, q.i5)}</select></td><td><select data-q="${k}" data-c="i6">${opc(p.i6, q.i6)}</select></td></tr>`).join("")}
       </tbody></table></div>
-      <div class="enviar-fila" style="margin-top:10px"><button type="button" class="btn" id="p-forms-guardar"${buenas.length ? "" : " disabled"}>Guardar ${buenas.length} notas</button><span class="estado" id="p-forms-est" aria-live="polite"></span></div>`;
-    const b = $("#p-forms-guardar");
-    if (b) b.onclick = async () => {
-      const est = $("#p-forms-est"); b.disabled = true; est.textContent = "Guardando en la hoja… (puede tardar un poco)"; est.dataset.tipo = "";
-      const destino = `Piensa · ${p.titulo} · Evaluación Forms`, notas = [];
-      buenas.forEach((r) => r.inds.forEach((cod) => notas.push({ nombre: r.a.nombre, usuario: r.a.usuario, clase: r.a.clase, destino, ciudad: p.titulo, indicador: cod, valoracion: r.nota })));
-      const j = await llamar({ accion: "notasLote", notas }).catch(() => ({ ok: false, error: "No se ha podido conectar con la hoja." }));
-      if (!j.ok) { est.textContent = j.error || "No se ha podido guardar."; est.dataset.tipo = "error"; b.disabled = false; return; }
-      est.textContent = `✓ Guardadas las notas de ${buenas.length} alumnos. Pulsa «📊 Notas para el Excel» para verlas en las pestañas del Excel.`; est.dataset.tipo = "ok";
-      const d = await llamar({ accion: "datos" }).catch(() => null);
-      if (d && d.ok) { datos = d; cambios = {}; cambiosCom = {}; }
+      <div class="enviar-fila" style="margin-top:10px"><button type="button" class="btn sec" id="p-forms-calc">Calcular las notas por indicador</button></div>
+      <div id="p-forms-res"></div>`;
+    vista.querySelectorAll("[data-q]").forEach((el) => (el.onchange = () => { const q = preg[+el.dataset.q]; q[el.dataset.c] = el.dataset.c === "max" ? Number(String(el.value).replace(",", ".")) : el.value; }));
+    $("#p-forms-calc").onclick = () => {
+      try { const t = JSON.parse(localStorage.getItem(FORMS_LS) || "{}") || {}; t[p.slug] = {}; preg.forEach((q) => (t[p.slug][q.t] = { max: q.max, i5: q.i5, i6: q.i6 })); localStorage.setItem(FORMS_LS, JSON.stringify(t)); } catch (e) {}
+      const todos = alumnos(), ultimo = {};
+      const lista = resp.map((f) => {
+        const correo = iM >= 0 ? String(f[iM] || "").trim() : "", nom = iN >= 0 ? String(f[iN] || "").trim() : "";
+        const a = buscarAlumno(todos, "", correo.indexOf("@") > 0 ? correo : "", nom);
+        const campo = a && cursoDe(a.clase) === "6º" ? "i6" : "i5", suma = {};
+        if (a) preg.forEach((q) => { if (!q[campo] || !(q.max > 0)) return; const s0 = suma[q[campo]] = suma[q[campo]] || { pts: 0, max: 0 }; s0.pts += num(f[q.i]) || 0; s0.max += q.max; });
+        const notas = {}; Object.keys(suma).forEach((cod) => (notas[cod] = Math.round(Math.min(5, Math.max(0, suma[cod].pts / suma[cod].max * 5)) * 100) / 100));
+        const err = !a ? "alumno no encontrado" : !Object.keys(notas).length ? `ninguna pregunta asignada a indicadores de ${campo === "i6" ? "6º" : "5º"}` : "";
+        const r = { a, notas, err, txt: correo || nom };
+        if (a && !err) ultimo[a.usuario] = r;
+        return r;
+      });
+      lista.forEach((r) => { if (r.a && !r.err && ultimo[r.a.usuario] !== r) r.err = "repetida (cuenta la última)"; });
+      const buenas = lista.filter((r) => !r.err), nNotas = buenas.reduce((n, r) => n + Object.keys(r.notas).length, 0);
+      $("#p-forms-res").innerHTML = `<p style="margin-top:10px"><b>${buenas.length}</b> alumnos listos${lista.length - buenas.length ? ` · <b>${lista.length - buenas.length}</b> filas con problemas (no se guardan)` : ""}.</p>
+        <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Alumno</th><th>Nota de cada indicador (0-5)</th></tr></thead><tbody>
+        ${lista.map((r) => `<tr${r.err ? ' style="background:#fde8e8"' : ""}><td>${r.a ? esc(verNombre(r.a)) + " · " + esc(r.a.clase) : esc(r.txt)}${r.err ? ` <small>(${esc(r.err)})</small>` : ""}</td><td>${Object.keys(r.notas).sort().map((cod) => `${esc(cod)}: <b>${r.notas[cod]}</b>`).join(" · ") || "–"}</td></tr>`).join("")}
+        </tbody></table></div>
+        <div class="enviar-fila" style="margin-top:10px"><button type="button" class="btn" id="p-forms-guardar"${nNotas ? "" : " disabled"}>Guardar ${nNotas} notas de ${buenas.length} alumnos</button><span class="estado" id="p-forms-est" aria-live="polite"></span></div>`;
+      const b = $("#p-forms-guardar");
+      b.onclick = async () => {
+        const est = $("#p-forms-est"); b.disabled = true; est.textContent = "Guardando en la hoja… (puede tardar un poco)"; est.dataset.tipo = "";
+        const destino = `Piensa · ${p.titulo} · Evaluación Forms`, notas = [];
+        buenas.forEach((r) => Object.keys(r.notas).forEach((cod) => notas.push({ nombre: r.a.nombre, usuario: r.a.usuario, clase: r.a.clase, destino, ciudad: p.titulo, indicador: cod, valoracion: r.notas[cod] })));
+        const j = await llamar({ accion: "notasLote", notas }).catch(() => ({ ok: false, error: "No se ha podido conectar con la hoja." }));
+        if (!j.ok) { est.textContent = j.error || "No se ha podido guardar."; est.dataset.tipo = "error"; b.disabled = false; return; }
+        est.textContent = `✓ Guardadas ${j.notas} notas. Pulsa «📊 Notas para el Excel» para verlas en las pestañas del Excel.`; est.dataset.tipo = "ok";
+        const d = await llamar({ accion: "datos" }).catch(() => null);
+        if (d && d.ok) { datos = d; cambios = {}; cambiosCom = {}; }
+      };
     };
   }
 
