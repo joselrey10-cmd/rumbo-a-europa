@@ -280,6 +280,15 @@ window.Profe = (function () {
         <div class="p-barra"><input type="file" id="p-notas-csv" accept=".csv,text/csv,text/plain"></div>
         <div id="p-notas-vista"></div>
       </details>
+      <details class="p-import"><summary>Importar la nota de un Microsoft Forms (evaluación de Piensa)</summary>
+        <p class="intro">En el Forms, ve a <b>Respuestas → Abrir en Excel</b> (o «Descargar»), y sube aquí ese archivo. Se busca a cada alumno por su correo (usuario@educa.jcyl.es) y su nota se pasa a 0-5 (puntos ÷ puntuación máxima × 5). Va a la hoja como «Nota del profe» de la evaluación, en todos los indicadores de la actividad de Piensa que elijas según el curso del alumno, y sale en «📊 Notas para el Excel» junto con el resto de notas de esos indicadores. Si alguien respondió dos veces, cuenta la última respuesta. Verás una vista previa antes de guardar.</p>
+        <div class="p-barra">
+          <label>Actividad de Piensa <select id="p-forms-act">${(window.PIENSA || []).map((p) => `<option value="${esc(p.titulo)}"${p.slug === "itv" ? " selected" : ""}>${esc(p.titulo)}</option>`).join("")}</select></label>
+          <label>Puntuación máxima del Forms <input type="number" id="p-forms-max" min="1" step="any" style="width:6em" placeholder="p. ej. 10"></label>
+          <input type="file" id="p-forms-xlsx" accept=".xlsx,.xls,.csv,text/csv">
+        </div>
+        <div id="p-forms-vista"></div>
+      </details>
       <form class="alumno p-nuevo" id="p-nuevo" autocomplete="off">
         <label>Añadir alumno a ${grupo}<input id="p-n-nombre" maxlength="30" placeholder="Nombre y apellido"></label>
         <label>Usuario Educacyl<input id="p-n-usuario" maxlength="60" placeholder="nombre.apellido"></label>
@@ -352,6 +361,8 @@ window.Profe = (function () {
     $("#p-plantilla").onclick = () => descargar("plantilla_alumnado.csv", "nombre;apellidos;usuario;curso;correo tutor 1;correo tutor 2\nLucía;Martín Pérez;lucia.martper;P5A;madre.martin@ejemplo.com;padre.martin@ejemplo.com\n");
     $("#p-csv").onchange = (e) => leerCSV(e.target.files[0]);
     $("#p-notas-csv").onchange = (e) => leerNotasCSV(e.target.files[0]);
+    const forms = () => leerForms($("#p-forms-xlsx").files[0]);
+    $("#p-forms-xlsx").onchange = forms; $("#p-forms-max").onchange = forms; $("#p-forms-act").onchange = forms;
   }
 
   /* ---------- Importar notas y comentarios del profe (CSV de correcciones) ---------- */
@@ -403,6 +414,56 @@ window.Profe = (function () {
       const d = await llamar({ accion: "datos" }).catch(() => null);
       if (d && d.ok) { datos = d; cambios = {}; cambiosCom = {}; }
       est.textContent = `✓ Guardadas ${j.notas} notas y ${j.comentarios} comentarios en la hoja.`;
+    };
+  }
+
+  /* ---------- Importar la nota de un Microsoft Forms (Respuestas → Abrir en Excel) ----------
+     Cada respuesta se une al alumno por el correo de Educacyl (o, si no, por el nombre). La nota (puntos ÷ máximo × 5)
+     se guarda con notasLote como «Nota del profe» en la actividad «Piensa · <título> · Evaluación Forms», en todos los
+     indicadores de esa actividad para el curso del alumno. Al ser otra actividad, en el Excel se promedia con la
+     nota de la llave de Piensa y las demás de cada indicador (no la sustituye). */
+  async function leerForms(archivo) {
+    const vista = $("#p-forms-vista"); if (!archivo) return;
+    const max = Number(String($("#p-forms-max").value || "").replace(",", "."));
+    const p = (window.PIENSA || []).find((x) => x.titulo === $("#p-forms-act").value);
+    if (!p) { vista.innerHTML = `<p class="estado" data-tipo="error">Elige la actividad de Piensa.</p>`; return; }
+    if (!(max > 0)) { vista.innerHTML = `<p class="estado" data-tipo="error">Escribe la puntuación máxima del Forms (la suma de los puntos de todas las preguntas).</p>`; return; }
+    if (!window.XLSX) { vista.innerHTML = `<p class="estado" data-tipo="error">No se ha podido cargar el lector de Excel. Recarga la página.</p>`; return; }
+    let filas;
+    try { const libro = XLSX.read(await archivo.arrayBuffer(), { type: "array" }); filas = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { header: 1, defval: "" }); }
+    catch (e) { vista.innerHTML = `<p class="estado" data-tipo="error">No se ha podido leer el archivo.</p>`; return; }
+    if (!filas || filas.length < 2) { vista.innerHTML = `<p class="estado" data-tipo="error">El archivo no tiene respuestas.</p>`; return; }
+    const cab = filas[0].map(normal), col = (...q) => cab.findIndex((c) => q.some((x) => c.includes(x)));
+    const iP = col("puntos totales", "total points", "puntuacion total", "total de puntos"), iM = col("correo", "email", "e-mail"), iN = cab.findIndex((c) => c === "nombre" || c === "name");
+    if (iP < 0) { vista.innerHTML = `<p class="estado" data-tipo="error">No encuentro la columna «Puntos totales». Comprueba que el Forms es un cuestionario (con puntos) y que subes el Excel de respuestas.</p>`; return; }
+    const todos = alumnos(), ultimo = {};
+    const lista = filas.slice(1).filter((f) => f.some((v) => String(v).trim())).map((f) => {
+      const correo = iM >= 0 ? String(f[iM] || "").trim() : "", nom = iN >= 0 ? String(f[iN] || "").trim() : "";
+      const a = buscarAlumno(todos, "", correo.indexOf("@") > 0 ? correo : "", nom);
+      const pts = Number(String(f[iP]).replace(",", ".")), nota = isFinite(pts) && String(f[iP]).trim() !== "" ? Math.round(Math.min(5, Math.max(0, pts / max * 5)) * 100) / 100 : "";
+      const inds = a ? ((cursoDe(a.clase) === "6º" ? p.i6 : p.i5) || []).map((x) => x[0]) : [];
+      const err = !a ? "alumno no encontrado" : nota === "" ? "sin puntos" : !inds.length ? "la actividad no tiene indicadores" : pts > max ? "más puntos que el máximo" : "";
+      const r = { a, nota, pts, inds, err, txt: correo || nom };
+      if (a && !err) ultimo[a.usuario] = r;
+      return r;
+    });
+    lista.forEach((r) => { if (r.a && !r.err && ultimo[r.a.usuario] !== r) r.err = "repetida (cuenta la última)"; });
+    const buenas = lista.filter((r) => !r.err);
+    vista.innerHTML = `<p><b>${buenas.length}</b> alumnos listos${lista.length - buenas.length ? ` · <b>${lista.length - buenas.length}</b> filas con problemas (no se guardan)` : ""}.</p>
+      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Alumno</th><th>Puntos</th><th>Nota 0-5</th><th>Indicadores</th></tr></thead><tbody>
+      ${lista.map((r) => `<tr${r.err ? ' style="background:#fde8e8"' : ""}><td>${r.a ? esc(verNombre(r.a)) + " · " + esc(r.a.clase) : esc(r.txt)}${r.err ? ` <small>(${esc(r.err)})</small>` : ""}</td><td>${isFinite(r.pts) ? r.pts : "–"} / ${max}</td><td><b>${r.nota === "" ? "–" : r.nota}</b></td><td><small>${esc(r.inds.join(", "))}</small></td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="enviar-fila" style="margin-top:10px"><button type="button" class="btn" id="p-forms-guardar"${buenas.length ? "" : " disabled"}>Guardar ${buenas.length} notas</button><span class="estado" id="p-forms-est" aria-live="polite"></span></div>`;
+    const b = $("#p-forms-guardar");
+    if (b) b.onclick = async () => {
+      const est = $("#p-forms-est"); b.disabled = true; est.textContent = "Guardando en la hoja… (puede tardar un poco)"; est.dataset.tipo = "";
+      const destino = `Piensa · ${p.titulo} · Evaluación Forms`, notas = [];
+      buenas.forEach((r) => r.inds.forEach((cod) => notas.push({ nombre: r.a.nombre, usuario: r.a.usuario, clase: r.a.clase, destino, ciudad: p.titulo, indicador: cod, valoracion: r.nota })));
+      const j = await llamar({ accion: "notasLote", notas }).catch(() => ({ ok: false, error: "No se ha podido conectar con la hoja." }));
+      if (!j.ok) { est.textContent = j.error || "No se ha podido guardar."; est.dataset.tipo = "error"; b.disabled = false; return; }
+      est.textContent = `✓ Guardadas las notas de ${buenas.length} alumnos. Pulsa «📊 Notas para el Excel» para verlas en las pestañas del Excel.`; est.dataset.tipo = "ok";
+      const d = await llamar({ accion: "datos" }).catch(() => null);
+      if (d && d.ok) { datos = d; cambios = {}; cambiosCom = {}; }
     };
   }
 
