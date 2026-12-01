@@ -288,12 +288,23 @@ window.Rincones = (function () {
           <p class="aviso-bloq">${esc(avisoPiensa(p))}</p>
         </article>`;
   }
+  // Parada que espera a que se supere la anterior (js/piensa-orden.js, 1-dic).
+  const ordenPiensa = (p) => (window.PiensaOrden ? window.PiensaOrden.estado(p) : { abierta: true });
+  function tarjetaPiensaEspera(p, i, ac, ant) {
+    const titAnt = ac && window.PIENSA_AC[ant.slug] && window.PIENSA_AC[ant.slug].titulo || ant.titulo;
+    const m = String(window.PiensaOrden.MEDIA_MINIMA).replace(".", ",");
+    return `<article class="reto-r bloqueado${ac ? " ac-reto" : ""}" data-i="${i}">
+          <div class="reto-r-cab"><span class="ses">${ac ? i + 1 : `Parada ${i + 1} · ${esc(sesPiensa(p))}`}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
+          <p class="aviso-bloq">${ac ? `Se abre cuando termines y envíes «${esc(titAnt)}».` : `Se abre cuando superes «${esc(titAnt)}»: envía su llave con ${m} de media o más.`}</p>
+        </article>`;
+  }
   function pintarPiensa() {
     const r = RINCONES[3], L = llaves();
     if (window.ADAPTADO && window.PIENSA_AC) return pintarPiensaAC(r, L);
-    raiz.innerHTML = cabecera(r, "Piensa · Pasaporte TIC", `Diez paradas de ciudadanía digital. Abre la actividad, termínala y vuelve aquí: la llave se rellena sola (o pégala). Pulsa «Enviar mi llave» y tu profe verá tu resultado.`) +
+    raiz.innerHTML = cabecera(r, "Piensa · Pasaporte TIC", `Diez paradas de ciudadanía digital. Abre la actividad, termínala y vuelve aquí: la llave se rellena sola (o pégala). Pulsa «Enviar mi llave» y tu profe verá tu resultado. Las paradas se abren una a una: para abrir la siguiente, supera la anterior (llave enviada con ${String(window.PiensaOrden ? window.PiensaOrden.MEDIA_MINIMA : 2.5).replace(".", ",")} de media o más).`) +
       `<div class="envoltura seccion"><div class="retos-r">${(window.PIENSA || []).map((p, i) => {
         if (piensaCerrada(p)) return tarjetaPiensaCerrada(p, i, false);
+        const ord = ordenPiensa(p); if (!ord.abierta && ord.anterior) return tarjetaPiensaEspera(p, i, false, ord.anterior);
         const g = L[p.pre], auto = g ? leerLlave(g.llave, p) : {};
         return `<article class="reto-r" data-tipo="piensa" data-i="${i}">
           <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc((cursoN() === "6" ? p.sa6 : p.sa5) || "")}</span><h3>${esc(p.titulo)}</h3></div>
@@ -314,6 +325,7 @@ window.Rincones = (function () {
       `<div class="envoltura seccion"><div class="retos-r ac-piensa">${(window.PIENSA || []).map((p, i) => {
         const A = window.PIENSA_AC[p.slug]; if (!A) return "";
         if (piensaCerrada(p)) return tarjetaPiensaCerrada(p, i, true);
+        const ord = ordenPiensa(p); if (!ord.abierta && ord.anterior) return tarjetaPiensaEspera(p, i, true, ord.anterior);
         const g = L[p.pre], hecha = enviada(p);
         return `<article class="reto-r ac-reto" data-tipo="piensa" data-i="${i}">
           <div class="reto-r-cab"><span class="ses">${i + 1}</span><h3><span aria-hidden="true">${A.juego[0][0]}</span> ${esc(p.titulo)}</h3></div>
@@ -399,8 +411,9 @@ window.Rincones = (function () {
     if (el) {
       const caja = el.closest(".reto-r"), p = window.PIENSA[+caja.dataset.i];
       if (faltanDatos()) { estado(caja, avisoDatos, "error"); return; }
-      const indiceCadena = +caja.dataset.i, totalCadena = (window.PIENSA || []).length;
-      if (window.RetosCadena && !(await window.RetosCadena.entrar("piensa", indiceCadena, totalCadena))) { estado(caja, "Necesitas el código de la parada anterior para continuar.", "error"); return; }
+      // 1-dic: ya no hay códigos entre paradas; se abren una a una al superar la anterior (js/piensa-orden.js).
+      const ord = ordenPiensa(p);
+      if (!ord.abierta) { estado(caja, ord.anterior ? `Esta parada se abre cuando superes «${esc(ord.anterior.titulo)}».` : "Esta parada todavía no está abierta.", "error"); return; }
       const texto = $(".llave", caja).value.trim();
       if (!texto) { estado(caja, "Termina la actividad para conseguir la llave (o pégala aquí).", "error"); return; }
       const res = leerLlave(texto, p);
@@ -413,11 +426,13 @@ window.Rincones = (function () {
       const ok = await V().enviarVarias(filas);
       el.disabled = false;
       if (ok) {
-        const indice = +caja.dataset.i, total = (window.PIENSA || []).length;
-        const cadena = window.RetosCadena ? await window.RetosCadena.completar("piensa", indice, total) : null;
+        const indice = +caja.dataset.i, PO = window.PiensaOrden;
+        const sig = PO ? PO.siguiente(p) : null, sup = PO ? PO.superada(p) : true;
         pintarPiensa(); const c2 = raiz.querySelector(`.reto-r[data-i="${indice}"]`);
         if (c2) {
-          estado(c2, cadena && cadena.ok && cadena.codigo ? `✓ Enviada. Código para la siguiente parada: <b>${esc(cadena.codigo)}</b>. Guárdalo.` : cadena && !cadena.ok ? `✓ Enviada, pero no se pudo generar el código: ${esc(cadena.error || "error de conexión")}` : "✓ Enviada.", cadena && !cadena.ok ? "error" : "ok");
+          const m = PO ? String(PO.MEDIA_MINIMA).replace(".", ",") : "2,5";
+          estado(c2, !sig ? "✓ Enviada." : sup ? `✓ Enviada. ¡Se ha abierto la parada siguiente: «${esc(sig.titulo)}»!`
+            : `✓ Enviada, pero para abrir la parada siguiente necesitas ${m} de media o más. Repite la actividad para mejorar tu llave y vuelve a enviarla.`, sup || !sig ? "ok" : "error");
           c2.scrollIntoView({ block: "center" });
         }
       }
@@ -622,6 +637,7 @@ window.Rincones = (function () {
       }
     } catch (e) {}
     if (location.hash === "#crea") pintarCrea();
+    if (location.hash === "#piensa") pintarPiensa();
   }
 
   /* ---------- Consulta de notas del propio alumno (datos protegidos por sesión) ---------- */
@@ -812,7 +828,7 @@ window.Rincones = (function () {
     let hecho = true;
     if (h === "" || h === "#" || h === "#inicio") pintarPortada();
     else if (h === "#crea") { recuperarProgresoNube(); }
-    else if (h === "#piensa") pintarPiensa();
+    else if (h === "#piensa") { pintarPiensa(); recuperarProgresoNube(); }
     else if (h === "#notas-prog") pintarNotas("prog");
     else if (h === "#notas-rob") pintarNotas("rob");
     else if (h === "#insignias") { pintarInsignias(); Promise.all([recuperarProgresoNube(), Autoeval.sincronizar(), window.RetosCadena && window.RetosCadena.sincronizar ? window.RetosCadena.sincronizar(true) : null]).then(() => { if (location.hash === "#insignias") pintarInsignias(); }); }
@@ -827,7 +843,7 @@ window.Rincones = (function () {
 
   definir();
   // Si la actividad de Piensa está abierta en otra pestaña, al volver se ve la llave nueva.
-  window.addEventListener("storage", (e) => { if (e.key === LLAVES && location.hash === "#piensa") pintarPiensa(); });
+  window.addEventListener("storage", (e) => { if ((e.key === LLAVES || e.key === "rumbo-valoraciones-v1") && location.hash === "#piensa") pintarPiensa(); });
   window.addEventListener("focus", () => { if (location.hash === "#piensa") pintarPiensa(); });
   return { ruta, leerLlave };
 })();

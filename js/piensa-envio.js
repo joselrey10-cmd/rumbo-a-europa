@@ -50,6 +50,7 @@
     const yaKey = (a.usuario || a.nombre || "") + "|" + llave;
     const env = leerJSON(ENVIADAS, {});
     if (!llave || env[yaKey] || enCurso === yaKey) return;
+    if (window.PiensaOrden && !window.PiensaOrden.estado(P).abierta) return;   // parada cerrada (1-dic)
     const notas = notasDe(llave); if (!notas) return;
     // Ya enviada antes desde el rincón Piensa (mismas notas en este ordenador): no se repite.
     const cursoN = sexto() ? "6" : "5", previas = leerJSON("rumbo-valoraciones-v1", {});
@@ -78,13 +79,11 @@
     notas.forEach(([cod, nota]) => { v[`piensa-${curso}-${P.pre}|${cod}`] = { nota, codigo: cod, pantalla: "Piensa", actividad: P.titulo, intentos: 0, fecha: new Date().toISOString() }; });
     ponerJSON("rumbo-valoraciones-v1", v);
     env[yaKey] = new Date().toISOString(); ponerJSON(ENVIADAS, env);
-    // Código de la parada siguiente (retos encadenados), si el servidor lo da.
-    let codigo = "";
-    try {
-      const r = await fetch(R.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ accion: "retoCadena", op: "completar", secuencia: "piensa", indice: idx, total }, ses)) });
-      const j = await r.json(); if (j && j.ok && j.codigo) codigo = String(j.codigo);
-    } catch (e) {}
-    aviso(`✓ Tus notas de «${P.titulo}» ya están en la hoja de tu profe.${codigo ? ` Código para la siguiente parada: <b>${codigo.replace(/[<>&]/g, "")}</b>` : ""} No olvides enviarle también tu informe por correo.`, "ok");
+    // 1-dic: sin códigos entre paradas; la siguiente se abre sola si esta queda superada (js/piensa-orden.js).
+    const PO = window.PiensaOrden, sig = PO ? PO.siguiente(P) : null;
+    const extra = !sig ? "" : PO.superada(P) ? ` ¡Ya tienes abierta la parada siguiente: «${sig.titulo.replace(/[<>&]/g, "")}»!`
+      : ` Para abrir la parada siguiente necesitas ${String(PO.MEDIA_MINIMA).replace(".", ",")} de media o más: repite la actividad para mejorar tu llave.`;
+    aviso(`✓ Tus notas de «${P.titulo}» ya están en la hoja de tu profe.${extra} No olvides enviarle también tu informe por correo.`, "ok");
   }
 
   // La llave completa se calcula en valKey (también lo guarda el rincón): se envía en cuanto aparece.
