@@ -281,7 +281,7 @@ window.Profe = (function () {
         <div id="p-notas-vista"></div>
       </details>
       <details class="p-import"><summary>Importar las notas de un Microsoft Forms (evaluación de Piensa)</summary>
-        <p class="intro">En el Forms, ve a <b>Respuestas → Abrir en Excel</b> y sube aquí ese archivo. Después dices a qué indicador corresponde cada pregunta (en 5º y en 6º) y cuántos puntos vale. Cada indicador saca su propia nota: los puntos del alumno en las preguntas de ese indicador ÷ los puntos máximos de esas preguntas × 5. Se busca a cada alumno por su correo (usuario@educa.jcyl.es); si respondió dos veces, cuenta la última. Va a la hoja como «Nota del profe» y sale en «📊 Notas para el Excel» junto con el resto de notas de cada indicador. La asignación de preguntas se recuerda en este ordenador.</p>
+        <p class="intro">En el Forms, ve a <b>Respuestas → Abrir en Excel</b> y sube aquí ese archivo. Después dices a qué indicador o indicadores (uno o dos) corresponde cada pregunta, en 5º y en 6º, y cuántos puntos vale (en la evaluación de la ITV ya viene puesto). Cada indicador saca su propia nota: los puntos del alumno en las preguntas de ese indicador ÷ los puntos máximos de esas preguntas × 5. Se busca a cada alumno por su correo (usuario@educa.jcyl.es); si respondió dos veces, cuenta la última. Va a la hoja como «Nota del profe» y sale en «📊 Notas para el Excel» junto con el resto de notas de cada indicador. La asignación de preguntas se recuerda en este ordenador.</p>
         <div class="p-barra">
           <label>Actividad de Piensa <select id="p-forms-act">${(window.PIENSA || []).map((p) => `<option value="${esc(p.titulo)}"${p.slug === "itv" ? " selected" : ""}>${esc(p.titulo)}</option>`).join("")}</select></label>
           <input type="file" id="p-forms-xlsx" accept=".xlsx,.xls,.csv,text/csv">
@@ -423,6 +423,8 @@ window.Profe = (function () {
      «Piensa · <título> · Evaluación Forms». Al ser otra actividad, en el Excel se promedia con la nota de la llave
      de Piensa y las demás de ese indicador (no la sustituye). La asignación se guarda en localStorage. */
   const FORMS_LS = "rumbo-forms-asignacion";
+  // Asignación ya hecha para los Forms que preparó Claude (por el texto de la pregunta). i5/i5b = 1 o 2 indicadores de 5º; i6/i6b de 6º.
+  const FORMS_PRESET = { itv: {"¿Qué es la barra de tareas?": {"max": 1, "i5": "4.3.1", "i5b": "1.2.2", "i6": "4.3.1", "i6b": "1.2.3"}, "Quieres llevar un archivo a otra carpeta sin que se quede en la primera. ¿Qué usas?": {"max": 1, "i5": "1.2.2", "i5b": "", "i6": "1.2.3", "i6b": ""}, "¿Qué atajo de teclado sirve para COPIAR?": {"max": 1, "i5": "1.2.2", "i5b": "", "i6": "1.2.3", "i6b": ""}, "Has borrado un archivo sin querer. ¿Qué haces?": {"max": 1, "i5": "1.2.2", "i5b": "5.2.2", "i6": "1.2.3", "i6b": "5.2.1"}, "¿Cuál es el mejor nombre para una carpeta de un trabajo de Ciencias sobre volcanes?": {"max": 1, "i5": "1.2.2", "i5b": "", "i6": "1.2.3", "i6b": ""}, "¿Para qué sirve OneDrive?": {"max": 1, "i5": "1.2.2", "i5b": "", "i6": "1.2.3", "i6b": ""}, "¿Por qué es mejor entregar un trabajo en PDF que en .docx?": {"max": 1, "i5": "1.2.2", "i5b": "", "i6": "1.2.3", "i6b": ""}, "¿Cómo cambias el fondo de pantalla del escritorio?": {"max": 1, "i5": "4.3.1", "i5b": "", "i6": "4.3.1", "i6b": ""}, "¿Cuál es la postura correcta delante del ordenador?": {"max": 1, "i5": "4.3.1", "i5b": "", "i6": "4.3.1", "i6b": ""}, "Algo falla en el ordenador (sin sonido, sin wifi, una aplicación bloqueada). ¿Qué haces?": {"max": 1, "i5": "5.2.2", "i5b": "4.3.1", "i6": "5.2.1", "i6b": "4.3.1"}} };
   async function leerForms(archivo) {
     const vista = $("#p-forms-vista"); if (!archivo) return;
     const p = (window.PIENSA || []).find((x) => x.titulo === $("#p-forms-act").value);
@@ -444,25 +446,27 @@ window.Profe = (function () {
     preg.forEach((q) => {
       const g = guardado[q.t] || {}, obs = Math.max(0, ...resp.map((f) => num(f[q.i]) || 0));
       q.max = g.max > 0 ? g.max : obs || 1;
-      q.i5 = g.i5 != null ? g.i5 : (p.i5.length === 1 ? p.i5[0][0] : "");
-      q.i6 = g.i6 != null ? g.i6 : (p.i6.length === 1 ? p.i6[0][0] : "");
+      const pr = Object.entries(FORMS_PRESET[p.slug] || {}).find(([t]) => normal(t).trim() === normal(q.t).trim());
+      const base = g.i5 != null ? g : pr ? pr[1] : { i5: p.i5.length === 1 ? p.i5[0][0] : "", i6: p.i6.length === 1 ? p.i6[0][0] : "" };
+      if (!(g.max > 0) && pr) q.max = pr[1].max;
+      ["i5", "i5b", "i6", "i6b"].forEach((c) => (q[c] = base[c] || ""));
     });
     const opc = (lista, sel) => `<option value="">— no cuenta —</option>` + lista.map(([cod, txt]) => `<option value="${esc(cod)}"${cod === sel ? " selected" : ""} title="${esc(txt)}">${esc(cod)} · ${esc(String(txt).slice(0, 60))}…</option>`).join("");
     vista.innerHTML = `<p><b>${resp.length}</b> respuestas y <b>${preg.length}</b> preguntas con puntos. Asigna cada pregunta a su indicador:</p>
-      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Pregunta</th><th>Vale (puntos)</th><th>Indicador 5º</th><th>Indicador 6º</th></tr></thead><tbody>
-      ${preg.map((q, k) => `<tr><td>${esc(q.t)}</td><td><input type="number" min="0" step="any" style="width:5em" data-q="${k}" data-c="max" value="${q.max}"></td><td><select data-q="${k}" data-c="i5">${opc(p.i5, q.i5)}</select></td><td><select data-q="${k}" data-c="i6">${opc(p.i6, q.i6)}</select></td></tr>`).join("")}
+      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Pregunta</th><th>Vale (puntos)</th><th>Indicadores 5º (1 o 2)</th><th>Indicadores 6º (1 o 2)</th></tr></thead><tbody>
+      ${preg.map((q, k) => `<tr><td>${esc(q.t)}</td><td><input type="number" min="0" step="any" style="width:5em" data-q="${k}" data-c="max" value="${q.max}"></td><td><select data-q="${k}" data-c="i5">${opc(p.i5, q.i5)}</select><br><select data-q="${k}" data-c="i5b">${opc(p.i5, q.i5b)}</select></td><td><select data-q="${k}" data-c="i6">${opc(p.i6, q.i6)}</select><br><select data-q="${k}" data-c="i6b">${opc(p.i6, q.i6b)}</select></td></tr>`).join("")}
       </tbody></table></div>
       <div class="enviar-fila" style="margin-top:10px"><button type="button" class="btn sec" id="p-forms-calc">Calcular las notas por indicador</button></div>
       <div id="p-forms-res"></div>`;
     vista.querySelectorAll("[data-q]").forEach((el) => (el.onchange = () => { const q = preg[+el.dataset.q]; q[el.dataset.c] = el.dataset.c === "max" ? Number(String(el.value).replace(",", ".")) : el.value; }));
     $("#p-forms-calc").onclick = () => {
-      try { const t = JSON.parse(localStorage.getItem(FORMS_LS) || "{}") || {}; t[p.slug] = {}; preg.forEach((q) => (t[p.slug][q.t] = { max: q.max, i5: q.i5, i6: q.i6 })); localStorage.setItem(FORMS_LS, JSON.stringify(t)); } catch (e) {}
+      try { const t = JSON.parse(localStorage.getItem(FORMS_LS) || "{}") || {}; t[p.slug] = {}; preg.forEach((q) => (t[p.slug][q.t] = { max: q.max, i5: q.i5, i5b: q.i5b, i6: q.i6, i6b: q.i6b })); localStorage.setItem(FORMS_LS, JSON.stringify(t)); } catch (e) {}
       const todos = alumnos(), ultimo = {};
       const lista = resp.map((f) => {
         const correo = iM >= 0 ? String(f[iM] || "").trim() : "", nom = iN >= 0 ? String(f[iN] || "").trim() : "";
         const a = buscarAlumno(todos, "", correo.indexOf("@") > 0 ? correo : "", nom);
         const campo = a && cursoDe(a.clase) === "6º" ? "i6" : "i5", suma = {};
-        if (a) preg.forEach((q) => { if (!q[campo] || !(q.max > 0)) return; const s0 = suma[q[campo]] = suma[q[campo]] || { pts: 0, max: 0 }; s0.pts += num(f[q.i]) || 0; s0.max += q.max; });
+        if (a) preg.forEach((q) => { if (!(q.max > 0)) return; [...new Set([q[campo], q[campo + "b"]].filter(Boolean))].forEach((cod) => { const s0 = suma[cod] = suma[cod] || { pts: 0, max: 0 }; s0.pts += num(f[q.i]) || 0; s0.max += q.max; }); });
         const notas = {}; Object.keys(suma).forEach((cod) => (notas[cod] = Math.round(Math.min(5, Math.max(0, suma[cod].pts / suma[cod].max * 5)) * 100) / 100));
         const err = !a ? "alumno no encontrado" : !Object.keys(notas).length ? `ninguna pregunta asignada a indicadores de ${campo === "i6" ? "6º" : "5º"}` : "";
         const r = { a, notas, err, txt: correo || nom };
