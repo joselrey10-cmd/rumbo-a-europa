@@ -590,7 +590,8 @@ function indicadorProgSinCodigo(actividad, clase) {
    Mismo reparto que js/indicadores.js (INDICADOR_PROGRAMACION e INDICADOR_ROBOTICA). Cada indicador vale la suma
    de la mejor nota de cada pantalla o reto que le corresponde, dividida entre cuántas son (las no hechas cuentan 0),
    sin redondear (2 decimales como mucho, desde el 30-nov). En Robótica se toma la modalidad (Robot, Essential o Prime) en la que mejor va.
-   Con adaptación curricular, Programa son solo las 10 primeras pantallas y Robótica solo el Robot. */
+   Con adaptación curricular, Programa son solo las 10 primeras pantallas; en Robótica cuentan Robot, Essential y Prime
+   (los 10 retos adaptados, sin techo; Prime adaptado desde el 2-dic). */
 const PROG_ORDEN = ["Madrid", "Lisboa", "París", "Roma", "Berlín", "Ámsterdam", "Bruselas", "Londres", "Zúrich", "Luxemburgo",
   "Dublín", "Copenhague", "Estocolmo", "Oslo", "Helsinki", "Reikiavik", "Tallin", "Riga", "Vilna", "Edimburgo",
   "Praga", "Viena", "Varsovia", "Budapest", "Bucarest", "Bratislava", "Liubliana", "Zagreb", "Sofía", "Belgrado"];
@@ -618,7 +619,7 @@ function indicadoresAuto(curso, mejor, adaptado) {
   const nProg = adaptado ? 10 : 30;
   const tp = reparte(IND_PROG_TODAS[curso].slice(0, nProg), (i) => mejor["Programación|" + PROG_ORDEN[i]]);
   Object.keys(tp).forEach((cod) => { if (tp[cod].hechas) out.prog[cod] = dos(tp[cod].s / tp[cod].n); });
-  Object.keys(IND_ROB[curso]).filter((m) => !adaptado || m === "Robot" || m === "SPIKE Essential").forEach((m) => {
+  Object.keys(IND_ROB[curso]).filter((m) => !adaptado || m === "Robot" || m === "SPIKE Essential" || m === "SPIKE Prime").forEach((m) => {
     const tr = reparte(IND_ROB[curso][m], (i) => mejor["Robótica|" + m + "|" + (i + 1)]);
     const f = adaptado ? 1 : (TECHO_ROB[m] || 5) / 5;   // nota máxima de la modalidad (30-nov)
     Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = dos(tr[cod].s / tr[cod].n * f); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });

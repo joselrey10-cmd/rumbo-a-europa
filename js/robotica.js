@@ -2,7 +2,8 @@
   ROBÓTICA: practicar con un robot sobre el tapete de Europa (6 x 6 casillas de 15 x 15 cm).
   Tres niveles: Robot (avanzar y girar), SPIKE Essential y SPIKE Prime. Essential y Prime usan los mismos bloques de
   palabras que la app de SPIKE (Eventos, Control, Motores, Movimiento…). La adaptación curricular usa en Essential
-  los bloques de iconos (más sencillos).
+  y en Prime los bloques de iconos (más sencillos); Prime adaptado lleva el coche de cuatro ruedas, el sensor del tapete
+  y algunos retos piden un Repetir (2-dic, pedido del profe).
   LEGO y SPIKE son marcas de LEGO Group. Esta web no está relacionada con LEGO:
   los bloques están dibujados de nuevo para practicar su forma de programar.
 */
@@ -52,7 +53,11 @@
       texto: "Los bloques de la app de SPIKE: eventos, control, motores A y B y movimiento. Una casilla son 15 cm y una rotación de rueda, 13,5 cm.",
       color: "#e8489b"
     },
-    prime: AC ? undefined : {
+    prime: AC ? {
+      nombre: "SPIKE Prime", sub: "Bloques de iconos · coche",
+      texto: "El coche de cuatro ruedas con bloques de dibujos: adelante, atrás, girar, repetir y el sensor del tapete. Una casilla son 15 cm.",
+      color: "#14225a"
+    } : {
       nombre: "SPIKE Prime", sub: "Bloques de la app SPIKE",
       texto: "Los bloques de la app de SPIKE con el coche de cuatro ruedas: motores A a F, movimiento, sensor virtual, condiciones y variables.",
       color: "#14225a"
@@ -252,9 +257,9 @@
   const CAJAS = {
     robot: { kind: "flyoutToolbox", contents: (AC ? ["rob_avanzar", "rob_atras", "rob_der", "rob_izq"] : ["rob_avanzar", "rob_der", "rob_izq"]).map((t) => ({ kind: "block", type: t })) },
     essential: AC ? { kind: "flyoutToolbox", contents: ["ess_adelante", "ess_atras", "ess_derecha", "ess_izquierda", "ess_repetir", "ess_esperar", "ess_luz", "ess_sonido"].map((t) => ({ kind: "block", type: t })) } : cajaSpike("essential"),
-    prime: cajaSpike("prime")
+    prime: AC ? { kind: "flyoutToolbox", contents: ["ess_adelante", "ess_atras", "ess_derecha", "ess_izquierda", "ess_repetir", "ess_si_pais", "ess_esperar", "ess_luz", "ess_sonido"].map((t) => ({ kind: "block", type: t })) } : cajaSpike("prime")
   };
-  const INICIO = { robot: "rob_inicio", essential: AC ? "ess_inicio" : "spk_inicio", prime: "spk_inicio" };
+  const INICIO = { robot: "rob_inicio", essential: AC ? "ess_inicio" : "spk_inicio", prime: AC ? "ess_inicio" : "spk_inicio" };
 
   /* ---------- Leer el programa ---------- */
   function valorDe(b) {
@@ -429,7 +434,7 @@
   function bloqueAvance(n) {
     if (modo === "robot") return n === 1 ? "«↑ Avanzar» una vez" : `«↑ Avanzar» ${n} veces (o un «Repetir ${n}» con «Avanzar» dentro)`;
     const cm = 15 * n;
-    if (modo === "essential" && AC) return `«adelante ${cm} cm»`;
+    if (AC) return `«adelante ${cm} cm»`;
     return `«mover ↑ durante ${cm} cm»${modo === "essential" ? ` (o ${fmtN(cm / 13.5)} rotaciones: cada rotación de rueda son 13,5 cm)` : ""}`;
   }
   // Pasos para ir desde (celda, dirección) hasta la casilla destino.
@@ -759,7 +764,7 @@
       return propio || (b.cuerpo && tieneCaracteristica(b.cuerpo, tipo)) || (b.sino && tieneCaracteristica(b.sino, tipo));
     });
   }
-  const NOMBRES_CARACTERISTICA = { repetir: "un bucle Repetir", siPais: "una condición con el sensor del tapete", variable: "una variable", siVariable: "una condición que compare una variable" };
+  const NOMBRES_CARACTERISTICA = { repetir: AC ? "un bloque 🔁 Repetir" : "un bucle Repetir", siPais: "una condición con el sensor del tapete", variable: "una variable", siVariable: "una condición que compare una variable" };
   const VAL = () => window.Valoraciones;
   const indicadorReto = (m, i) => (VAL() ? VAL().indicador("rob", [m, i]) : null);
   function valorar(completado, prog, notaRuta) {
@@ -871,7 +876,7 @@
     $("#rb-texto-reto").textContent = reto.texto + ayudaModalidad + ` Sale de ${reto.inicio[0]} mirando hacia ${{ E: "la derecha", O: "la izquierda", N: "arriba", S: "abajo" }[reto.inicio[1]]}.`;
     const ind = indicadorReto(m, i), el = $("#rb-indicador");
     el.hidden = !ind; if (ind) el.innerHTML = `<b>Indicador ${ind.codigo}</b> ${ind.texto}`;
-    $("#rb-ayuda").textContent = m === "robot" ? "Cada Avanzar es una casilla (15 cm)." : m === "essential" ? (AC ? "Una casilla mide 15 × 15 cm. Para girar una esquina, 90 grados." : "Una casilla son 15 cm y una rotación, 13,5 cm. El motor A es la rueda izquierda y el B la derecha: hacia delante, A gira ↺ y B gira ↻. Para girar 90° sin avanzar: mover derecha: 100 durante 180 grados.") : "Una casilla son 15 cm. Para girar 90° sin avanzar: mover derecha: 100 durante 180 grados. Las ruedas del coche son A y B (detrás) y C y D (delante): las de la izquierda van hacia delante girando ↺ y las de la derecha ↻.";
+    $("#rb-ayuda").textContent = m === "robot" ? "Cada Avanzar es una casilla (15 cm)." : AC ? (m === "prime" ? "Una casilla mide 15 × 15 cm. Para girar una esquina, 90 grados. El bloque 🔁 repite lo que pongas dentro." : "Una casilla mide 15 × 15 cm. Para girar una esquina, 90 grados.") : m === "essential" ? "Una casilla son 15 cm y una rotación, 13,5 cm. El motor A es la rueda izquierda y el B la derecha: hacia delante, A gira ↺ y B gira ↻. Para girar 90° sin avanzar: mover derecha: 100 durante 180 grados." : "Una casilla son 15 cm. Para girar 90° sin avanzar: mover derecha: 100 durante 180 grados. Las ruedas del coche son A y B (detrás) y C y D (delante): las de la izquierda van hacia delante girando ↺ y las de la derecha ↻.";
     if (ws) { ws.dispose(); ws = null; }
     if (B) {
       ws = B.inject($("#rb-blockly"), {

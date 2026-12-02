@@ -737,6 +737,7 @@
       for (let i = 0; i < 10; i++) {
         if (tiene(`Robótica · Robot · reto ${i + 1} · Ind. `)) H.rob["robot-" + i] = true;
         if (tiene(`Robótica · SPIKE Essential · reto ${i + 1} · Ind. `)) H.rob["essential-" + i] = true;
+        if (tiene(`Robótica · SPIKE Prime · reto ${i + 1} · Ind. `)) H.rob["prime-" + i] = true;
       }
       window.HOJA_AC = H;
       // Las notas de la hoja también vuelven a «Mis notas» de este ordenador.
