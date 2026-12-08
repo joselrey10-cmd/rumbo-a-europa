@@ -697,6 +697,34 @@ function prepararExcel(libro) {
       if (r0 === "rob" && ORDEN_EXCEL[x.curso][tri].split(" ").indexOf(cod) < 0) { const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(ind[r0][cod]); }
     }));
   });
+  // 8-dic (pedido del profe): indicadores de 5.º que no tenían ninguna actividad en la app y se sacan de lo que el alumno hace en ella.
+  //   4.1.2 = ha entrado en Rumbo a Europa con sus datos (usuario y contraseña propios) → 5.
+  //   5.2.1 = depurar cuando Pini o el robot no llegan: media de la mejor nota de cada pantalla de Programa y reto de Robótica hechos.
+  //   5.1.1 = herramientas usadas: rincones (Crea, Programa, Robótica, Piensa) en los que tiene trabajo ÷ 4 × 5.
+  //   5.3.2 = revisa su pasaporte y decide qué mejorar: ha hecho alguna autoevaluación → 5.
+  // Van al trimestre de hoy y se promedian con las notas que ya haya de ese indicador (p. ej. la llave de Contraseñas en el 4.1.2).
+  (function derivados5() {
+    const triHoy = trimestreDe("", new Date()), info = {};
+    const de = (id, clase) => { const g = normGrupo(clase); if (!/^P5/.test(g)) return null; return (info[id] = info[id] || { rincones: {}, entra: false, auto: false }); };
+    r.slice(1).forEach((f) => {
+      if (!f[iA]) return; const x = de(idDe(f[iU], f[iN], f[iC]), f[iC]); if (!x) return;
+      x.entra = x.entra || !!f[iU];
+      const rin = String(f[iA]).split(" · ")[0];
+      const k = /^Crea/.test(rin) ? "crea" : /^(Programación|PiniCraft|Scratch|Pinicratch)/.test(rin) ? "prog" : /^Robótica/.test(rin) ? "rob" : /^Piensa/.test(rin) ? "piensa" : "";
+      if (k) x.rincones[k] = 1;
+    });
+    const acc = libro.getSheetByName("Accesos alumnado");
+    if (acc && acc.getLastRow() > 1) acc.getRange(2, 1, acc.getLastRow() - 1, 4).getValues().forEach((f) => { if (!f[1] || !String(f[3] || "").trim()) return; const x = de(idDe(f[1], f[0], f[2]), f[2]); if (x) x.entra = true; });
+    const au = libro.getSheetByName("Autoevaluación");
+    if (au && au.getLastRow() > 1) au.getDataRange().getValues().slice(1).forEach((f) => { if (!f.slice(4).some((v) => v !== "" && v != null)) return; const x = de(idDe(f[2], f[1], f[3]), f[3]); if (x) x.auto = true; });
+    Object.keys(info).forEach((id) => {
+      const x = info[id], m = auto[id] ? Object.keys(auto[id].mejor).map((k) => Number(auto[id].mejor[k])).filter((v) => !isNaN(v)) : [];
+      if (x.entra) meter(id, "5º", triHoy, "4.1.2", 5);
+      if (m.length) meter(id, "5º", triHoy, "5.2.1", dos(m.reduce((a, b) => a + b, 0) / m.length));
+      const n = Object.keys(x.rincones).length; if (n) meter(id, "5º", triHoy, "5.1.1", dos(n / 4 * 5));
+      if (x.auto) meter(id, "5º", triHoy, "5.3.2", 5);
+    });
+  })();
   Object.keys(ultima).forEach((k) => {
     if (claveAuto(ultima[k].f[iA])) return;
     const f = ultima[k].f, id = idDe(f[iU], f[iN], f[iC]), curso = /6/.test(normGrupo(f[iC])) ? "6º" : "5º";
