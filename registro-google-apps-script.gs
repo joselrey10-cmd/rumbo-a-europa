@@ -689,7 +689,13 @@ function prepararExcel(libro) {
   Object.keys(auto).forEach((id) => {
     const x = auto[id]; Object.keys(x.profe).forEach((k) => (x.mejor[k] = x.profe[k].v));
     const ind = indicadoresAuto(x.curso, x.mejor, x.adaptado);
-    ["prog", "rob"].forEach((r0) => Object.keys(ind[r0]).forEach((cod) => meter(id, x.curso, trimestreDe("", x.fecha[r0] || new Date()), cod, ind[r0][cod])));
+    ["prog", "rob"].forEach((r0) => Object.keys(ind[r0]).forEach((cod) => {
+      const tri = trimestreDe("", x.fecha[r0] || new Date());
+      meter(id, x.curso, tri, cod, ind[r0][cod]);
+      // 8-dic (pedido del profe): los indicadores de Robótica (Robot, SPIKE Essential y Prime) salen TAMBIÉN en el trimestre
+      // en que se han trabajado aunque el Excel del cole no los tenga en ese trimestre (columnas aparte, al final del bloque).
+      if (r0 === "rob" && ORDEN_EXCEL[x.curso][tri].split(" ").indexOf(cod) < 0) { const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(ind[r0][cod]); }
+    }));
   });
   Object.keys(ultima).forEach((k) => {
     if (claveAuto(ultima[k].f[iA])) return;
@@ -722,7 +728,7 @@ function prepararExcel(libro) {
       otros.sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
       const ini = filas.length + 1;
       filas.push([`${tri + 1}.º TRIMESTRE · copia las notas (desde la columna B, sin la fila de los números) y pégalas en la pestaña TIAC${tri + 1} del Excel de ${g.charAt(1)}º${g.charAt(2)}, en la celda D9`]);
-      const extra = otros.length ? ["", "NO ESTÁN EN EL EXCEL →"].concat(otros) : [];
+      const extra = otros.length ? ["", "NO ESTÁN EN ESTE TRIMESTRE DEL EXCEL (añade la columna a mano) →"].concat(otros) : [];
       filas.push(["Alumno/a"].concat(cods, extra)); negritas.push(ini, ini + 1);
       lista.forEach((a) => filas.push([a.nombre].concat(cods.map((cod) => notaDe(a.id, tri, cod)), otros.length ? ["", ""].concat(otros.map((cod) => notaDe(a.id, tri, cod))) : [])));
       filas.push([""]);
