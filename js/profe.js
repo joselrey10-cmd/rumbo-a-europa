@@ -604,18 +604,51 @@ window.Profe = (function () {
     if (!a.usuario) { est.textContent = "Este alumno no tiene usuario de Educacyl: no se puede guardar el comentario."; est.dataset.tipo = "error"; return; }
     est.textContent = "Guardando…"; est.dataset.tipo = "";
     const j = await llamar({ accion: "comentario", usuario: a.usuario, nombre: a.nombre, clase: a.clase, columna: col, comentario: t }).catch(() => ({ ok: false, error: "No se ha podido conectar con la hoja." }));
-    if (!j.ok) { est.textContent = j.error || "No se ha podido guardar."; est.dataset.tipo = "error"; return; }
+    if (!j.ok) { est.textContent = j.error || "No se ha podido guardar."; est.dataset.tipo = "error"; if (alumnoSel !== a) avisoNoGuardado(`⚠️ No se ha podido guardar un comentario de ${verNombre(a)}. Vuelve a ese alumno y escríbelo otra vez.`); return; }
     (a.comentarios = a.comentarios || {})[col] = t; (cambiosCom[idDe(a)] = cambiosCom[idDe(a)] || {})[col] = t;
     est.textContent = t ? "✓ Comentario guardado" : "✓ Comentario borrado"; est.dataset.tipo = "ok";
   }
-  function pintarAlumno(a) {
+  /* Pasar de un alumno a otro del mismo grupo sin volver a la lista (◀ Anterior · desplegable · Siguiente ▶).
+     Se queda en la misma pestaña, con los mismos rincones abiertos y, en «Notas y datos», a la misma altura. */
+  function companeros(a) {
+    const g = G(a.clase), l = alumnos().filter((x) => igual(G(x.clase), g)).sort((x, y) => {
+      const p = partes(x), q = partes(y); return p[0].localeCompare(q[0], "es", { sensitivity: "base" }) || p[1].localeCompare(q[1], "es", { sensitivity: "base" });
+    });
+    return { lista: l, i: l.findIndex((x) => idDe(x) === idDe(a)) };
+  }
+  function navAlumnos(a) {
+    const { lista, i } = companeros(a);
+    if (lista.length < 2 || i < 0) return "";
+    const ant = lista[i - 1], sig = lista[i + 1];
+    return `<nav class="p-nav-al" aria-label="Pasar a otro alumno de ${esc(G(a.clase))}">
+      <button type="button" class="btn sec p-nav-ant"${ant ? ` title="${esc(verNombre(ant))}"` : " disabled"}>◀ Anterior</button>
+      <label><span class="vh">Ir a otro alumno</span><select class="p-nav-sel">${lista.map((x, k) => `<option value="${k}"${k === i ? " selected" : ""}>${k + 1}. ${esc(verNombre(x))}${esAdaptado(x) ? " (AC)" : ""}</option>`).join("")}</select></label>
+      <span class="p-nav-pos">${i + 1} de ${lista.length}</span>
+      <button type="button" class="btn sec p-nav-sig"${sig ? ` title="${esc(verNombre(sig))}"` : " disabled"}>Siguiente ▶</button>
+    </nav>`;
+  }
+  function irAAlumno(b) {
+    if (!b) return;
+    const act = document.activeElement; if (act && act.tagName === "TEXTAREA") act.blur();   // guarda el comentario que se estaba escribiendo
+    const abiertos = [...raiz.querySelectorAll("#p-notas details")].map((d) => d.open), y = window.scrollY;
+    pintarAlumno(b, { abiertos, y: vista === "notas" ? y : 0 });
+  }
+  function enlazarNav(a) {
+    const { lista, i } = companeros(a);
+    raiz.querySelectorAll(".p-nav-ant").forEach((b) => (b.onclick = () => irAAlumno(lista[i - 1])));
+    raiz.querySelectorAll(".p-nav-sig").forEach((b) => (b.onclick = () => irAAlumno(lista[i + 1])));
+    raiz.querySelectorAll(".p-nav-sel").forEach((s) => (s.onchange = () => irAAlumno(lista[+s.value])));
+  }
+  function pintarAlumno(a, estado) {
     alumnoSel = a;
+    if (GRUPOS.indexOf(G(a.clase)) >= 0) grupo = G(a.clase);
     const c = cursoDe(a.clase), cat = catalogo(c, a), res = resumen(a, c);
     raiz.innerHTML = cab(`${esc(verNombre(a))} · ${esc(a.clase)}${a.usuario ? " · " + esc(a.usuario) : ""} · indicadores de ${c}`) +
       `<div class="envoltura seccion">
       <p class="p-barra"><button type="button" class="btn sec" id="p-volver">← Volver a ${esc(a.clase)}</button>
         <button type="button" class="btn sec" id="p-avisar-uno"${a.usuario ? "" : " disabled"}>📣 Avisar de lo pendiente</button>
         <button type="button" class="btn sec p-borrar" id="p-borrar">🗑️ Dar de baja</button><span class="estado" id="p-borrar-est" aria-live="polite"></span></p>
+      ${navAlumnos(a)}
       <div class="rutas p-vistas" role="tablist" aria-label="Qué quieres ver">
         <button type="button" role="tab" class="ruta p-vista" data-v="trabajo" aria-selected="${vista === "trabajo"}"><b>📂 Su trabajo</b><span>Lo que ha hecho en cada rincón</span></button>
         <button type="button" role="tab" class="ruta p-vista" data-v="notas" aria-selected="${vista === "notas"}"><b>📝 Notas y datos</b><span>Notas por indicador, correos de la familia y adaptación</span></button>
@@ -642,8 +675,10 @@ window.Profe = (function () {
             <div class="inds">${indsAl(x, a).map((cod) => { const col = columna(x.destino, cod), viejo = x.inds.indexOf(cod) < 0; return `<div class="fila-ind"><div class="fila-ind-t"><span class="cod">Ind. ${cod}</span> ${esc(textoInd(c, cod, a))}${viejo ? " <small>(indicador anterior: nota ya puesta)</small>" : ""}</div>${chips(col, a.notas[col])}${x.rincon === "crea" || x.terminable ? cajaComentario(col, (a.comentarios || {})[col]) : ""}</div>`; }).join("")}</div>
             <div class="enviar-fila"><button type="button" class="btn sec enviar-p">Volver a enviar</button><span class="estado" aria-live="polite"></span></div>
           </article>`).join("")}</div></details>`).join("")}
-      </div></div>`;
+      </div>${navAlumnos(a).replace('class="p-nav-al"', 'class="p-nav-al abajo"')}</div>`;
     $("#p-volver").onclick = pintarGrupo;
+    enlazarNav(a);
+    if (estado && estado.abiertos) raiz.querySelectorAll("#p-notas details").forEach((d, k) => { if (k < estado.abiertos.length) d.open = estado.abiertos[k]; });
     raiz.querySelectorAll(".p-com textarea").forEach((ta) => ta.addEventListener("change", () => guardarComentario(ta)));
     raiz.querySelectorAll(".p-vista").forEach((b) => b.onclick = () => {
       vista = b.dataset.v;
@@ -671,7 +706,7 @@ window.Profe = (function () {
       const j = await llamar({ accion: "guardarCorreosFamilia", usuario: a.usuario, correo }).catch(() => ({ ok: false, error: "No se ha podido conectar con la hoja." }));
       if (j.ok) { a.correo = j.correo == null ? correo : j.correo; a.registrado = true; $("#p-cod-uno").disabled = !correo; est.textContent = correo ? "✓ Correos guardados." : "✓ Correos borrados."; est.dataset.tipo = "ok"; } else { est.textContent = j.error; est.dataset.tipo = "error"; }
     });
-    window.scrollTo(0, 0);
+    window.scrollTo(0, estado && estado.y ? estado.y : 0);
   }
 
   /* ---------- Su trabajo: lo que ha hecho el alumno en cada rincón (filas de «Resultados») ---------- */
@@ -1117,6 +1152,13 @@ window.Profe = (function () {
     if (ok) filas.forEach((f) => { a.notas[f.col] = f.nota; (cambios[idDe(a)] = cambios[idDe(a)] || {})[f.col] = f.nota; });
     est.textContent = ok ? `✓ Guardada${filas.length > 1 ? "s " + filas.length + " notas" : ""} en la hoja · ${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}` : "No se ha podido guardar. Revisa la conexión y pulsa «Volver a enviar».";
     est.dataset.tipo = ok ? "ok" : "error";
+    if (!ok && alumnoSel !== a) avisoNoGuardado(`⚠️ No se ha podido guardar una nota de ${verNombre(a)} (${x.titulo}). Vuelve a ese alumno y pulsa «Volver a enviar».`);
+  }
+  // Si el profe ya ha pasado a otro alumno cuando falla un guardado, se avisa arriba de la ficha que está viendo.
+  function avisoNoGuardado(t) {
+    const nav = raiz && raiz.querySelector(".p-nav-al"); if (!nav) return;
+    const p = document.createElement("p"); p.className = "estado"; p.dataset.tipo = "error"; p.setAttribute("role", "alert"); p.textContent = t;
+    nav.parentNode.insertBefore(p, nav);
   }
 
   function pintar(r) {
