@@ -707,7 +707,8 @@ function prepararExcel(libro) {
   // Van al trimestre de hoy y se promedian con las notas que ya haya de ese indicador (p. ej. la llave de Contraseñas en el 4.1.2).
   (function derivados5() {
     const triHoy = trimestreDe("", new Date()), info = {};
-    const de = (id, clase) => { const g = normGrupo(clase); if (!/^P5/.test(g)) return null; return (info[id] = info[id] || { rincones: {}, entra: false, auto: false }); };
+    // 8-dic: en 6.º solo el 4.1.2 (entrar en Rumbo a Europa con sus datos), pedido del profe.
+    const de = (id, clase) => { const g = normGrupo(clase); if (!/^P[56]/.test(g)) return null; return (info[id] = info[id] || { curso: /^P6/.test(g) ? "6º" : "5º", rincones: {}, entra: false, auto: false }); };
     r.slice(1).forEach((f) => {
       if (!f[iA]) return; const x = de(idDe(f[iU], f[iN], f[iC]), f[iC]); if (!x) return;
       x.entra = x.entra || !!f[iU];
@@ -721,7 +722,8 @@ function prepararExcel(libro) {
     if (au && au.getLastRow() > 1) au.getDataRange().getValues().slice(1).forEach((f) => { if (!f.slice(4).some((v) => v !== "" && v != null)) return; const x = de(idDe(f[2], f[1], f[3]), f[3]); if (x) x.auto = true; });
     Object.keys(info).forEach((id) => {
       const x = info[id], m = auto[id] ? Object.keys(auto[id].mejor).map((k) => Number(auto[id].mejor[k])).filter((v) => !isNaN(v)) : [];
-      if (x.entra) meter(id, "5º", triHoy, "4.1.2", 5);
+      if (x.entra) meter(id, x.curso, triHoy, "4.1.2", 5);
+      if (x.curso !== "5º") return;
       if (m.length) meter(id, "5º", triHoy, "5.2.1", dos(m.reduce((a, b) => a + b, 0) / m.length));
       const n = Object.keys(x.rincones).length; if (n) meter(id, "5º", triHoy, "5.1.1", dos(n / 4 * 5));
       if (x.auto) meter(id, "5º", triHoy, "5.3.2", 5);
