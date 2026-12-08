@@ -14,7 +14,7 @@ window.Profe = (function () {
     { id: "rob", nombre: "Robótica", color: "#2f8f5b" }, { id: "piensa", nombre: "Piensa", color: "#8a4fd8" }
   ];
   const CLAVE_SES = "rumbo-profe-clave";
-  let raiz = null, datos = null, grupo = "P5A", alumnoSel = null, extra = [], cambios = {}, cambiosCom = {}, avisoAlta = "", vista = "trabajo";
+  let raiz = null, datos = null, grupo = "P5A", alumnoSel = null, extra = [], cambios = {}, cambiosCom = {}, avisoAlta = "", vista = "trabajo", enTabla = false, tablaDest = "";
   const trabajos = {};   // id del alumno -> filas de «Resultados» ya cargadas en esta sesión
 
   const G = (t) => (window.normGrupo ? window.normGrupo(t) : String(t || ""));
@@ -254,12 +254,13 @@ window.Profe = (function () {
       <button type="button" class="btn sec" id="p-textos" title="Cambia los textos que ve el alumnado en los rincones">✏️ Editar textos</button><button type="button" class="btn sec" id="p-excel" title="Prepara en la hoja una pestaña por grupo con los indicadores en el orden del Excel de evaluación">📊 Notas para el Excel</button><button type="button" class="btn sec" id="p-recargar">Recargar datos</button><span class="estado" id="p-excel-est" aria-live="polite"></span><button type="button" class="btn sec" id="p-salir">Salir</button></div>`;
   }
   function pintarGrupo() {
-    alumnoSel = null;
+    alumnoSel = null; enTabla = false;
     const c = cursoDe(grupo), lista = delGrupo(), mand = mandadas(lista);
     const conPend = lista.filter((a) => a.usuario && pendientes(a, mand).n);
     raiz.innerHTML = cab(`Grupo ${grupo} · indicadores de ${c}. Pulsa un alumno para ver y poner sus notas.`) +
       `<div class="envoltura seccion">${barraGrupos()}
       <h2 class="sa-tit">Alumnado de ${grupo} (${lista.length})</h2>
+      ${lista.length ? `<div class="p-barra"><button type="button" class="btn" id="p-tabla-abrir" title="Una actividad cada vez: todo el grupo en filas y sus indicadores en columnas">📋 Poner notas en tabla</button></div>` : ""}
       ${lista.length ? `<div class="p-barra"><button type="button" class="btn sec" id="p-avisar-grupo"${conPend.length ? "" : " disabled"} title="Cada alumno recibe solo lo suyo: lo que le falta por hacer y lo que tiene con 2 o menos">📣 Avisar a quien tiene algo pendiente (${conPend.length})</button><span class="intro">📣 en cada alumno: le mandas lo que le falta y lo que tiene con 2 o menos. Solo cuenta lo que ya ha empezado alguien de ${grupo}.</span></div>` : ""}
       ${lista.length ? `<div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>Alumno</th><th>Usuario Educacyl</th>${RINC.map((r) => `<th style="color:${r.color}">${r.nombre}</th>`).join("")}<th title="Mensaje al alumno con lo que le falta y lo que tiene con 2 o menos">Avisar</th><th><span class="vh">Dar de baja</span></th></tr></thead><tbody>
         ${lista.map((a, i) => {
@@ -345,6 +346,7 @@ window.Profe = (function () {
       }
     });
     raiz.querySelectorAll(".p-alumno").forEach((b) => b.onclick = () => pintarAlumno(lista[+b.dataset.i]));
+    const bta = $("#p-tabla-abrir"); if (bta) bta.onclick = pintarTabla;
     const bg = $("#p-cod-grupo"); if (bg) bg.onclick = () => mandarCodigos(lista, bg, `las familias de ${grupo}`);
     const bt = $("#p-cod-todos"); if (bt) bt.onclick = () => mandarCodigos(alumnos().filter((x) => GRUPOS.indexOf(G(x.clase)) >= 0), bt, "las familias de todos los grupos");
     raiz.querySelectorAll(".p-papelera").forEach((b) => b.onclick = () => darDeBaja(lista[+b.dataset.i], b, null));
@@ -639,8 +641,55 @@ window.Profe = (function () {
     raiz.querySelectorAll(".p-nav-sig").forEach((b) => (b.onclick = () => irAAlumno(lista[i + 1])));
     raiz.querySelectorAll(".p-nav-sel").forEach((s) => (s.onchange = () => irAAlumno(lista[+s.value])));
   }
+  /* ---------- Tabla de notas del grupo: una actividad cada vez (filas = alumnos, columnas = sus indicadores) ---------- */
+  function pintarTabla() {
+    alumnoSel = null; enTabla = true;
+    const c = cursoDe(grupo), lista = delGrupo(), cat = catalogo(c).filter((x) => x.inds.length);
+    if (!cat.some((x) => x.destino === tablaDest)) tablaDest = (cat[0] || {}).destino || "";
+    const x = cat.find((y) => y.destino === tablaDest);
+    const NOM = { crea: "Crea", prog: "Programa", rob: "Robótica", piensa: "Piensa" };
+    const opciones = Object.keys(NOM).map((r) => { const l = cat.filter((y) => y.rincon === r); return l.length ? `<optgroup label="${NOM[r]}">${l.map((y) => `<option value="${esc(y.destino)}"${y.destino === tablaDest ? " selected" : ""}>${esc(y.titulo)}</option>`).join("")}</optgroup>` : ""; }).join("");
+    const k = cat.indexOf(x);
+    // Columnas: los indicadores de la actividad y, si alguien tiene notas con un código antiguo, también ese.
+    const cods = x ? [...new Set(lista.flatMap((a) => indsAl(x, a)))] : [];
+    const terminable = x && (x.rincon === "crea" || x.terminable);
+    const fila = (a, i) => {
+      const tiene = !esAC(a) || catalogo(c, a).some((y) => y.destino === x.destino);
+      const t = (a.terminados || {})[x.destino.slice(0, 60)];
+      return `<tr data-i="${i}"><th scope="row"><button type="button" class="p-alumno p-tab-al" data-i="${i}" title="Abrir su ficha">${esc(verNombre(a))}</button>${esAdaptado(a) ? ` <span class="p-ac-marca" title="Adaptación curricular">AC</span>` : ""}</th>
+        ${terminable ? `<td>${t ? `<span class="p-hecho">✓${t.ruta && t.ruta !== "Todos" ? " " + esc(t.ruta) : ""}</span>` : `<span class="p-hecho no">Sin terminar</span>`}</td>` : ""}
+        ${cods.map((cod) => { const col = columna(x.destino, cod); return `<td>${tiene ? chips(col, a.notas[col]).replace('class="chips"', `class="chips t-chips" data-cod="${esc(cod)}"`) : `<small>No la hace (adaptación)</small>`}</td>`; }).join("")}</tr>`;
+    };
+    raiz.innerHTML = cab(`Grupo ${grupo} · poner notas en tabla`) +
+      `<div class="envoltura seccion"><div class="p-barra"><div class="rutas p-grupos" role="radiogroup" aria-label="Grupo">${GRUPOS.map((g) => `<button type="button" role="radio" class="ruta p-grupo" aria-checked="${g === grupo}" data-g="${g}"><b>${g}</b></button>`).join("")}</div></div>
+      <p class="p-barra"><button type="button" class="btn sec" id="p-tabla-volver">← Volver a ${grupo}</button>
+        <label class="p-tabla-act">Actividad <select id="p-tabla-sel">${opciones}</select></label>
+        <button type="button" class="btn sec" id="p-tabla-ant"${k > 0 ? "" : " disabled"}>◀</button><button type="button" class="btn sec" id="p-tabla-sig"${k >= 0 && k < cat.length - 1 ? "" : " disabled"}>▶</button></p>
+      <p class="intro">Pulsa un número y se guarda solo en la hoja como «Nota del profe» (la casilla se pone verde). ${terminable ? "Los comentarios para la familia se escriben en la ficha de cada alumno (pulsa su nombre)." : "Si pones nota aquí, manda sobre la que sacó el alumno jugando."}</p>
+      ${x && lista.length ? `<div class="tabla-scroll p-tabla-notas-caja"><table class="p-tabla p-tabla-notas"><thead><tr><th>Alumno (${lista.length})</th>${terminable ? "<th>Reto</th>" : ""}${cods.map((cod) => `<th title="${esc(textoInd(c, cod))}"><span class="cod-p">${esc(cod)}</span><small>${esc(textoInd(c, cod))}</small></th>`).join("")}</tr></thead>
+        <tbody>${lista.map(fila).join("")}</tbody></table></div><p class="estado" id="p-tabla-est" aria-live="polite"></p>` : `<p class="intro">No hay alumnado o actividades en ${grupo}.</p>`}
+      </div>`;
+    $("#p-tabla-volver").onclick = pintarGrupo;
+    const ir = (d) => { tablaDest = d; const y = window.scrollY; pintarTabla(); window.scrollTo(0, y); };
+    $("#p-tabla-sel").onchange = (e) => ir(e.target.value);
+    $("#p-tabla-ant").onclick = () => ir(cat[k - 1].destino);
+    $("#p-tabla-sig").onclick = () => ir(cat[k + 1].destino);
+    raiz.querySelectorAll(".p-tab-al").forEach((b) => (b.onclick = () => { vista = "notas"; pintarAlumno(lista[+b.dataset.i]); }));
+    raiz._tabla = { lista, x, c };
+  }
+  async function guardarCelda(g) {
+    const T = raiz._tabla; if (!T) return;
+    const a = T.lista[+g.closest("tr").dataset.i], x = T.x, b = g.querySelector('[aria-checked="true"]'), td = g.parentElement, est = $("#p-tabla-est");
+    if (!a || !b) return;
+    const nota = +b.dataset.n, col = g.dataset.col, cod = g.dataset.cod;
+    td.dataset.estado = "guardando";
+    const ok = await window.Valoraciones.enviarVarias([{ clave: claveGuardada(), nombre: a.nombre, usuario: a.usuario, clase: a.clase, destino: x.destino, ciudad: x.ciudad, personaje: "Profe", programa: "Nota del profe", indicador: cod, valoracion: nota }]);
+    td.dataset.estado = ok ? "ok" : "error";
+    if (ok) { a.notas[col] = nota; (cambios[idDe(a)] = cambios[idDe(a)] || {})[col] = nota; }
+    else if (est) { est.textContent = `⚠️ No se ha podido guardar la nota de ${verNombre(a)} (Ind. ${cod}). Revisa la conexión y vuelve a pulsarla.`; est.dataset.tipo = "error"; }
+  }
   function pintarAlumno(a, estado) {
-    alumnoSel = a;
+    alumnoSel = a; enTabla = false;
     if (GRUPOS.indexOf(G(a.clase)) >= 0) grupo = G(a.clase);
     const c = cursoDe(a.clase), cat = catalogo(c, a), res = resumen(a, c);
     raiz.innerHTML = cab(`${esc(verNombre(a))} · ${esc(a.clase)}${a.usuario ? " · " + esc(a.usuario) : ""} · indicadores de ${c}`) +
@@ -1168,8 +1217,9 @@ window.Profe = (function () {
       r.addEventListener("click", (e) => {
         if (location.hash !== "#profe") return;
         const chip = e.target.closest(".chips button");
+        if (chip && chip.closest(".t-chips")) { chip.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b === chip))); guardarCelda(chip.parentElement); return; }
         if (chip) { chip.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b === chip))); const caja = chip.closest(".reto-r"); if (caja && alumnoSel) enviarProfe(caja); return; }
-        const g = e.target.closest(".p-grupo"); if (g) { grupo = g.dataset.g; pintarGrupo(); return; }
+        const g = e.target.closest(".p-grupo"); if (g) { grupo = g.dataset.g; if (enTabla) pintarTabla(); else pintarGrupo(); return; }
         if (e.target.closest("#p-recargar")) { let k = ""; try { k = sessionStorage.getItem(CLAVE_SES) || ""; } catch (x) {} datos = null; pintarClave(); cargar(k); return; }
         if (e.target.closest("#p-textos") && window.Textos) { window.Textos.activar(true); location.hash = ""; return; }
         if (e.target.closest("#p-salir")) { try { sessionStorage.removeItem(CLAVE_SES); } catch (x) {} datos = null; cambios = {}; pintarClave(); return; }
@@ -1179,6 +1229,7 @@ window.Profe = (function () {
     }
     if (!datos) pintarClave();
     else if (alumnoSel) pintarAlumno(alumnoSel);
+    else if (enTabla) pintarTabla();
     else pintarGrupo();
   }
   return { pintar, catalogo, notasDe, normCol, resumen, columna, RINC, textoInd, mediasInd };
