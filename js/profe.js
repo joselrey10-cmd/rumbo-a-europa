@@ -665,7 +665,7 @@ window.Profe = (function () {
       <p class="p-barra"><button type="button" class="btn sec" id="p-tabla-volver">← Volver a ${grupo}</button>
         <label class="p-tabla-act">Actividad <select id="p-tabla-sel">${opciones}</select></label>
         <button type="button" class="btn sec" id="p-tabla-ant"${k > 0 ? "" : " disabled"}>◀</button><button type="button" class="btn sec" id="p-tabla-sig"${k >= 0 && k < cat.length - 1 ? "" : " disabled"}>▶</button></p>
-      <p class="intro">Pulsa un número y se guarda solo en la hoja como «Nota del profe» (la casilla se pone verde). ${terminable ? "Los comentarios para la familia se escriben en la ficha de cada alumno (pulsa su nombre)." : "Si pones nota aquí, manda sobre la que sacó el alumno jugando."}</p>
+      <p class="intro">Pulsa un número y se guarda solo en la hoja como «Nota del profe» (la casilla se pone verde). Pulsa otra vez el mismo número para quitar la nota. ${terminable ? "Los comentarios para la familia se escriben en la ficha de cada alumno (pulsa su nombre)." : "Si pones nota aquí, manda sobre la que sacó el alumno jugando."}</p>
       ${x && lista.length ? `<div class="tabla-scroll p-tabla-notas-caja"><table class="p-tabla p-tabla-notas"><thead><tr><th>Alumno (${lista.length})</th>${terminable ? "<th>Reto</th>" : ""}${cods.map((cod) => `<th title="${esc(textoInd(c, cod))}"><span class="cod-p">${esc(cod)}</span><small>${esc(textoInd(c, cod))}</small></th>`).join("")}</tr></thead>
         <tbody>${lista.map(fila).join("")}</tbody></table></div><p class="estado" id="p-tabla-est" aria-live="polite"></p>` : `<p class="intro">No hay alumnado o actividades en ${grupo}.</p>`}
       </div>`;
@@ -680,12 +680,15 @@ window.Profe = (function () {
   async function guardarCelda(g) {
     const T = raiz._tabla; if (!T) return;
     const a = T.lista[+g.closest("tr").dataset.i], x = T.x, b = g.querySelector('[aria-checked="true"]'), td = g.parentElement, est = $("#p-tabla-est");
-    if (!a || !b) return;
-    const nota = +b.dataset.n, col = g.dataset.col, cod = g.dataset.cod;
+    if (!a) return;
+    const col = g.dataset.col, cod = g.dataset.cod;
     td.dataset.estado = "guardando";
-    const ok = await window.Valoraciones.enviarVarias([{ clave: claveGuardada(), nombre: a.nombre, usuario: a.usuario, clase: a.clase, destino: x.destino, ciudad: x.ciudad, personaje: "Profe", programa: "Nota del profe", indicador: cod, valoracion: nota }]);
+    // 8-dic: sin ningún número marcado (se ha pulsado otra vez el que estaba) = quitar la nota del profe.
+    const nota = b ? +b.dataset.n : null;
+    const ok = b ? await window.Valoraciones.enviarVarias([{ clave: claveGuardada(), nombre: a.nombre, usuario: a.usuario, clase: a.clase, destino: x.destino, ciudad: x.ciudad, personaje: "Profe", programa: "Nota del profe", indicador: cod, valoracion: nota }])
+      : await borrarNota(a, x, cod);
     td.dataset.estado = ok ? "ok" : "error";
-    if (ok) { a.notas[col] = nota; (cambios[idDe(a)] = cambios[idDe(a)] || {})[col] = nota; }
+    if (ok) { if (b) a.notas[col] = nota; else delete a.notas[col]; (cambios[idDe(a)] = cambios[idDe(a)] || {})[col] = b ? nota : undefined; }
     else if (est) { est.textContent = `⚠️ No se ha podido guardar la nota de ${verNombre(a)} (Ind. ${cod}). Revisa la conexión y vuelve a pulsarla.`; est.dataset.tipo = "error"; }
   }
   function pintarAlumno(a, estado) {
@@ -1184,16 +1187,30 @@ window.Profe = (function () {
     btn.outerHTML = `<span class="p-hecho">🔓 Abierto por ti</span>`;
     est.textContent = "✓ Reto abierto. El alumno lo verá al entrar en Crea."; est.dataset.tipo = "ok";
   }
+  // 8-dic: quita la nota del profe de ese alumno, actividad e indicador (en la hoja queda la del alumno, si la tiene).
+  function borrarNota(a, x, cod) {
+    return window.Valoraciones.enviar({ accion: "borrarNota", clave: claveGuardada(), nombre: a.nombre, usuario: a.usuario, clase: a.clase, destino: x.destino, ciudad: x.ciudad, indicador: cod });
+  }
   function claveGuardada() { try { return sessionStorage.getItem(CLAVE_SES) || ""; } catch (e) { return ""; } }
   async function enviarProfe(caja, todas) {
     const a = alumnoSel, x = catalogo(cursoDe(a.clase), a)[+caja.dataset.k], est = $(".estado", caja), filas = [];
+    const quitar = [];
     caja.querySelectorAll(".chips").forEach((g, i) => {
       const b = g.querySelector('[aria-checked="true"]');
-      if (!b) return;
+      // 8-dic: el número que estaba marcado se ha pulsado otra vez → se quita esa nota.
+      if (!b) { if (!todas && g.dataset.quitar === "1") { g.dataset.quitar = ""; quitar.push({ col: g.dataset.col, cod: indsAl(x, a)[i] }); } return; }
       const nota = +b.dataset.n, cod = indsAl(x, a)[i];
       if (!todas && a.notas[g.dataset.col] === nota) return;   // sin cambios
       filas.push({ col: g.dataset.col, nota, d: { clave: claveGuardada(), nombre: a.nombre, usuario: a.usuario, clase: a.clase, destino: x.destino, ciudad: x.ciudad, personaje: "Profe", programa: "Nota del profe", indicador: cod, valoracion: nota } });
     });
+    if (quitar.length) {
+      est.textContent = "Quitando la nota…"; est.dataset.tipo = "";
+      let okQ = true;
+      for (const q of quitar) { const r = await borrarNota(a, x, q.cod); okQ = okQ && r; if (r) { delete a.notas[q.col]; (cambios[idDe(a)] = cambios[idDe(a)] || {})[q.col] = undefined; } }
+      est.textContent = okQ ? "✓ Nota quitada · " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "No se ha podido quitar la nota. Revisa la conexión y vuelve a pulsar el número.";
+      est.dataset.tipo = okQ ? "ok" : "error";
+      if (!filas.length) return;
+    }
     if (!filas.length) { if (todas) { est.textContent = "Elige al menos una nota."; est.dataset.tipo = "error"; } return; }
     const btn = $(".enviar-p", caja); btn.disabled = true; est.textContent = "Enviando…"; est.dataset.tipo = "";
     const ok = await window.Valoraciones.enviarVarias(filas.map((f) => f.d));
@@ -1217,8 +1234,11 @@ window.Profe = (function () {
       r.addEventListener("click", (e) => {
         if (location.hash !== "#profe") return;
         const chip = e.target.closest(".chips button");
-        if (chip && chip.closest(".t-chips")) { chip.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b === chip))); guardarCelda(chip.parentElement); return; }
-        if (chip) { chip.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b === chip))); const caja = chip.closest(".reto-r"); if (caja && alumnoSel) enviarProfe(caja); return; }
+        // 8-dic: pulsar otra vez el número marcado lo desmarca y quita la nota.
+        const desmarca = chip && chip.getAttribute("aria-checked") === "true";
+        if (chip) chip.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(!desmarca && b === chip)));
+        if (chip && chip.closest(".t-chips")) { guardarCelda(chip.parentElement); return; }
+        if (chip) { if (desmarca) chip.parentElement.dataset.quitar = "1"; const caja = chip.closest(".reto-r"); if (caja && alumnoSel) enviarProfe(caja); return; }
         const g = e.target.closest(".p-grupo"); if (g) { grupo = g.dataset.g; if (enTabla) pintarTabla(); else pintarGrupo(); return; }
         if (e.target.closest("#p-recargar")) { let k = ""; try { k = sessionStorage.getItem(CLAVE_SES) || ""; } catch (x) {} datos = null; pintarClave(); cargar(k); return; }
         if (e.target.closest("#p-textos") && window.Textos) { window.Textos.activar(true); location.hash = ""; return; }

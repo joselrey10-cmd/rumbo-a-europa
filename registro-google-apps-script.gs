@@ -72,6 +72,7 @@ function doPost(e) {
   if (pedido.accion === "trabajoAlumno") return trabajoAlumno(libro, pedido);
   if (pedido.accion === "comentario") return comentarioProfe(libro, pedido);
   if (pedido.accion === "notasLote") return notasLote(libro, pedido);
+  if (pedido.accion === "borrarNota") return borrarNotaProfe(libro, pedido);
   if (pedido.accion === "aviso") return avisarAlumnos(libro, pedido);
   if (pedido.accion === "alumnoAvisos") return alumnoAvisos(libro, pedido);
   if (pedido.accion === "avisoLeido") return avisoLeido(libro, pedido);
@@ -1735,6 +1736,47 @@ function verProyecto(libro, d) {
 }
 
 // ¿Ha puesto ya el profe nota a este indicador de esta actividad? (filas «Nota del profe» de Resultados)
+/* 8-dic (pedido del profe): quitar una nota del profe pulsando otra vez el mismo número en el panel.
+   Borra de Resultados las filas «Nota del profe» de ese alumno, actividad e indicador, y en Valoraciones deja
+   la última nota que quede (la del alumno, si la tiene) o la casilla vacía. */
+function borrarNotaProfe(libro, d) {
+  if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta." });
+  const destino = String(d.destino || "").slice(0, 60), ind = String(d.indicador || "").slice(0, 10), clase = normGrupo(d.clase);
+  const usuario = minus(d.usuario), nombre = minus(d.nombre);
+  if (!destino || (!usuario && !nombre)) return json({ ok: false, error: "Faltan datos." });
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const res = libro.getSheetByName("Resultados");
+    let queda = "", borradas = 0;
+    if (res && res.getLastRow() > 1) {
+      const r = res.getDataRange().getValues(), c = r[0].map(String), I = (t) => c.indexOf(t);
+      const iF = I("Fecha"), iN = I("Nombre"), iU = I("Usuario Educacyl"), iC = I("Clase"), iA = I("Actividad"), iP = I("Programa"), iI = I("Nº indicador"), iV = I("Valoración (0-5)");
+      const esSuya = (f) => String(f[iA]).slice(0, 60) === destino && codigoDe(f[iI]) === ind &&
+        (usuario ? minus(f[iU]) === usuario : (minus(f[iN]) === nombre && normGrupo(f[iC]) === clase));
+      const quitar = []; let tQ = -1;
+      r.forEach((f, k) => {
+        if (!k || !esSuya(f)) return;
+        if (String(f[iP]) === "Nota del profe") { quitar.push(k + 1); return; }
+        const t = new Date(f[iF]).getTime() || 0;
+        if (f[iV] !== "" && f[iV] != null && t >= tQ) { tQ = t; queda = Number(f[iV]); }
+      });
+      quitar.reverse().forEach((n) => res.deleteRow(n));
+      borradas = quitar.length;
+    }
+    const hoja = libro.getSheetByName("Valoraciones");
+    if (hoja && hoja.getLastRow() > 1) {
+      const cab = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0].map(String);
+      const col = cab.indexOf(destino + (ind ? " · Ind. " + ind : "")) + 1;
+      if (col) {
+        const filas = hoja.getRange(2, 1, hoja.getLastRow() - 1, 3).getValues();
+        const fila = filas.findIndex((f) => usuario ? minus(f[1]) === usuario : (minus(f[0]) === nombre && normGrupo(f[2]) === clase)) + 2;
+        if (fila >= 2) hoja.getRange(fila, col).setValue(queda);
+      }
+    }
+    SpreadsheetApp.flush();
+    return json({ ok: true, borradas, queda });
+  } finally { lock.releaseLock(); }
+}
 function hayNotaProfe(libro, usuario, nombre, destino, indicador) {
   const h = libro.getSheetByName("Resultados");
   if (!h || h.getLastRow() < 2) return false;
