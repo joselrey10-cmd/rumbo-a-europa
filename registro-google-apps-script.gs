@@ -702,6 +702,7 @@ function prepararExcel(libro) {
   //   5.2.1 = depurar cuando Pini o el robot no llegan: media de la mejor nota de cada pantalla de Programa y reto de Robótica hechos.
   //   5.1.1 = herramientas usadas: rincones (Crea, Programa, Robótica, Piensa) en los que tiene trabajo ÷ 4 × 5.
   //   5.3.2 = revisa su pasaporte y decide qué mejorar: ha hecho alguna autoevaluación → 5.
+  //   4.3.2 = partes del ordenador (8-dic, el profe: «puede salir de la ITV»): media de sus notas de Piensa · ITV de mi PC (llave y Forms).
   // Van al trimestre de hoy y se promedian con las notas que ya haya de ese indicador (p. ej. la llave de Contraseñas en el 4.1.2).
   (function derivados5() {
     const triHoy = trimestreDe("", new Date()), info = {};
@@ -723,6 +724,8 @@ function prepararExcel(libro) {
       if (m.length) meter(id, "5º", triHoy, "5.2.1", dos(m.reduce((a, b) => a + b, 0) / m.length));
       const n = Object.keys(x.rincones).length; if (n) meter(id, "5º", triHoy, "5.1.1", dos(n / 4 * 5));
       if (x.auto) meter(id, "5º", triHoy, "5.3.2", 5);
+      const itv = Object.keys(ultima).filter((k) => k.indexOf(id + "#Piensa · ITV") === 0).map((k) => Number(ultima[k].f[iV])).filter((v) => !isNaN(v));
+      if (itv.length) meter(id, "5º", triHoy, "4.3.2", dos(itv.reduce((a, b) => a + b, 0) / itv.length));
     });
   })();
   Object.keys(ultima).forEach((k) => {
