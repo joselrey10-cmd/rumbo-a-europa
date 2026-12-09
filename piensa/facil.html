@@ -33,14 +33,33 @@
   .fin { text-align: center; font-size: 24px; font-weight: 800; }
   .progreso { text-align: center; font-weight: 800; opacity: .8; }
   a.volver { color: #fff; font-weight: 800; }
+  .vf { border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 14px; }
+  .vf:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .vf h3 { font: 800 22px/1.2 "Baloo 2", system-ui, sans-serif; margin: 0 0 8px; }
+  .vf .preg { font-size: 22px; font-weight: 800; margin: 12px 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .vf textarea { width: 100%; font: 700 22px/1.4 "Nunito", system-ui, sans-serif; border: 3px solid var(--line); border-radius: 14px; padding: 10px; background: var(--card); color: var(--ink); }
+  .vf.ok { }
+  .vf .rfb { font-size: 22px; font-weight: 800; min-height: 1.4em; margin-top: 6px; }
+  .vf .rfb.si { color: var(--ok); } .vf .rfb.no { color: var(--bad); }
+  .mini { padding: 6px 12px; font-size: 20px; }
+  .falta { text-align: center; font-size: 22px; font-weight: 800; }
+  .auto-f { border-top: 2px dashed var(--line); padding: 12px 0; }
+  .auto-f p { font-size: 24px; font-weight: 800; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  .caras { display: flex; gap: 8px; flex-wrap: wrap; }
+  .caras button { font-size: 18px; padding: 8px 12px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; min-width: 92px; }
+  .caras button span { font-size: 36px; line-height: 1.1; }
+  .caras button[aria-pressed="true"] { background: var(--navy); color: #fff; outline: 4px solid var(--gold); }
 </style>
 </head>
 <body>
 <header><a class="volver" href="../#piensa">← Piensa</a><h1 id="tit">Piensa</h1></header>
 <main>
   <section class="caja"><h2>📖 Leemos</h2><p class="lectura" id="lectura"></p><button type="button" id="leer">🔊 Escuchar</button></section>
-  <section class="caja"><h2>🎬 Vemos el vídeo</h2><div class="video" id="video"></div></section>
+  <section class="caja" id="caja-video"><h2>🎬 Vemos el vídeo</h2><div class="video" id="video"></div></section>
+  <section class="caja" id="caja-videos" hidden><h2>🎬 Vemos los vídeos y respondemos</h2><p style="margin:0 0 10px">Mira cada vídeo con tu profe. Debajo, escribe tu respuesta y pulsa <b>«Comprobar»</b>.</p><div id="videos"></div></section>
   <section class="caja" id="juego"><h2>🎮 ¿Está bien o mal?</h2><div id="carta"></div></section>
+  <section class="caja" id="caja-auto" hidden><h2>🪞 Mi autoevaluación</h2><div id="auto"></div></section>
+  <section class="caja" id="caja-llave" hidden><h2>🔑 Mi llave</h2><div id="llave"></div></section>
 </main>
 <script src="../js/personajes.js"></script>
 <script src="../js/rincones-datos.js"></script>
@@ -61,6 +80,115 @@
   }
   $("#leer").onclick = () => leer(A.lectura);
   $("#video").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(A.video)}?rel=0" title="Vídeo: ${esc(P.titulo)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+
+  /* ---- 9-dic: todos los vídeos con su recuadro, autoevaluación adaptada y avance guardado ---- */
+  const VIDS = A.videos || [], AUTO = A.auto || null;
+  const st = { resp: {}, ok: {}, intentos: {}, juego: null, auto: null, autoEnviada: false };
+  const norm = (t) => " " + String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9ñ]+/g, " ").trim() + " ";
+  function evalua(v, txt) {
+    const t = norm(txt), pal = t.trim() ? t.trim().split(" ").length : 0;
+    if (!pal) return false;
+    if (v.vale) return t.trim().length >= 2;
+    const has = (k) => t.includes(" " + k);
+    const hits = v.ev.g.length === 1 ? v.ev.g[0].filter(has).length : v.ev.g.filter((g) => g.some(has)).length;
+    return hits >= v.ev.n;
+  }
+  // Un vídeo está hecho si la respuesta está bien o si lo ha intentado dos veces (su profe lo revisa).
+  const hechoV = (i) => !!(st.ok[i] || (st.intentos[i] >= 2 && st.resp[i]));
+  function pintarVideos() {
+    if (!VIDS.length) return;
+    $("#caja-video").hidden = true; $("#caja-videos").hidden = false;
+    $("#videos").innerHTML = VIDS.map((v, i) => `<div class="vf" id="vf-${i}"><h3>${i + 1}. ${esc(v.t)}</h3>
+      <div class="video"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0" title="Vídeo: ${esc(v.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <p class="preg"><button type="button" class="mini oir" data-i="${i}" aria-label="Escuchar la pregunta">🔊</button><span>${esc(v.q)}</span></p>
+      <textarea id="vr-${i}" rows="2" aria-label="Tu respuesta: ${esc(v.q)}" placeholder="Escribe aquí…"></textarea>
+      <div class="botones" style="justify-content:flex-start"><button type="button" class="comp" data-i="${i}">✅ Comprobar</button></div>
+      <p class="rfb" id="vfb-${i}" aria-live="polite"></p></div>`).join("");
+    document.querySelectorAll("#videos .oir").forEach((b) => (b.onclick = () => leer(VIDS[+b.dataset.i].q)));
+    document.querySelectorAll("#videos .comp").forEach((b) => (b.onclick = () => comprobar(+b.dataset.i, true)));
+    document.querySelectorAll("#videos textarea").forEach((ta) => ta.addEventListener("input", () => { st.resp[+ta.id.slice(3)] = ta.value; cambio(); }));
+  }
+  function comprobar(i, nuevo) {
+    const v = VIDS[i], ta = $("#vr-" + i), fb = $("#vfb-" + i), txt = ta.value.trim();
+    st.resp[i] = txt;
+    if (!txt) { fb.className = "rfb no"; fb.textContent = "✏️ Escribe tu respuesta."; if (nuevo) leer("Escribe tu respuesta."); return; }
+    if (nuevo) st.intentos[i] = (st.intentos[i] || 0) + 1;
+    st.ok[i] = evalua(v, txt);
+    let t;
+    if (st.ok[i]) { fb.className = "rfb si"; t = "😊 ¡Muy bien!"; }
+    else if (hechoV(i)) { fb.className = "rfb si"; t = "🙂 ¡Gracias! Tu profe mirará tu respuesta."; }
+    else { fb.className = "rfb no"; t = "🤔 Casi. " + (v.pista || "Prueba otra vez."); }
+    fb.textContent = t; if (nuevo) leer(t.replace(/^\S+\s/, ""));
+    $("#vf-" + i).classList.toggle("ok", hechoV(i));
+    if (nuevo) { cambio(); revisarFin(); }
+  }
+
+  const CARAS = [["😶", "No lo he probado"], ["😣", "Me cuesta mucho"], ["🤝", "Con ayuda"], ["🙂", "Casi siempre"], ["😀", "Sé hacerlo"], ["🌟", "Muy bien"]];
+  function pintarAuto() {
+    if (!AUTO) return;
+    $("#caja-auto").hidden = false;
+    const cods = Object.keys(AUTO);
+    if (st.autoEnviada) { $("#auto").innerHTML = `<p class="fin">✓ Autoevaluación enviada. ¡Gracias!</p>`; return; }
+    $("#auto").innerHTML = `<p style="margin:0 0 8px">¿Cómo te ha ido? Elige una cara en <b>cada</b> frase.</p>` +
+      cods.map((c) => `<div class="auto-f"><p><button type="button" class="mini oir-a" data-t="${esc(AUTO[c])}" aria-label="Escuchar">🔊</button>${esc(AUTO[c])}</p>
+        <div class="caras" role="group" aria-label="${esc(AUTO[c])}">${CARAS.map((x, n) => `<button type="button" data-c="${c}" data-n="${n}" aria-pressed="${st.auto && st.auto[c] === n}" aria-label="${n}: ${x[1]}"><span aria-hidden="true">${x[0]}</span>${x[1]}</button>`).join("")}</div></div>`).join("") +
+      `<div class="botones" style="margin-top:14px"><button type="button" id="auto-env">📨 Enviar mi autoevaluación</button></div><p class="resp" id="auto-msg" aria-live="polite"></p>`;
+    document.querySelectorAll(".oir-a").forEach((b) => (b.onclick = () => leer(b.dataset.t)));
+    document.querySelectorAll(".caras button").forEach((b) => (b.onclick = () => {
+      st.auto = st.auto || {}; st.auto[b.dataset.c] = +b.dataset.n;
+      b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      leer(CARAS[+b.dataset.n][1]); cambio();
+    }));
+    $("#auto-env").onclick = enviarAuto;
+  }
+  async function enviarAuto() {
+    const cods = Object.keys(AUTO), msg = $("#auto-msg");
+    if (!st.auto || cods.some((c) => st.auto[c] == null)) { msg.textContent = "Te falta elegir una cara."; leer("Te falta elegir una cara."); return; }
+    const R = window.REGISTRO || {}; let s = null, a = {};
+    try { s = JSON.parse(localStorage.getItem("rumbo-sesion-alumno") || "null"); } catch (e) {}
+    try { a = (JSON.parse(localStorage.getItem("rumbo-a-europa-v1") || "{}") || {}).alumno || {}; } catch (e) {}
+    const btn = $("#auto-env"); btn.disabled = true; msg.textContent = "Enviando…";
+    let ok = false;
+    try {
+      const r = await fetch(R.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({
+        accion: "autoevaluacion", rincon: "Piensa · " + P.titulo, etapa: "piensa-" + slug, notas: st.auto,
+        fecha: new Date().toISOString(), nombre: (s && s.nombre) || a.nombre || "", usuario: (s && s.usuario) || a.usuario || "", clase: (s && s.clase) || a.clase || "" },
+        s && s.token ? { token: s.token } : {})) });
+      const t = String(await r.text()).trim();
+      ok = t === "ok" || (t.charAt(0) === "{" && !!JSON.parse(t).ok);
+    } catch (e) {}
+    btn.disabled = false;
+    if (!ok) { msg.textContent = "No se ha podido enviar. Pide ayuda a tu profe y vuelve a pulsar."; return; }
+    st.autoEnviada = true; cambio(); pintarAuto(); leer("Autoevaluación enviada. ¡Gracias!"); revisarFin();
+  }
+
+  // La llave sale cuando están el juego, todos los vídeos y la autoevaluación.
+  function revisarFin() {
+    if (!st.juego) return;
+    const faltan = VIDS.map((v, i) => i).filter((i) => !hechoV(i));
+    $("#caja-llave").hidden = false;
+    if (faltan.length) { $("#llave").innerHTML = `<p class="falta">Te falta responder ${faltan.length === 1 ? "el vídeo " + (faltan[0] + 1) : faltan.length + " vídeos (" + faltan.map((i) => i + 1).join(", ") + ")"}.</p>`; return; }
+    if (AUTO && !st.autoEnviada) { $("#llave").innerHTML = `<p class="falta">Ahora haz tu autoevaluación (arriba) y envíala.</p>`; return; }
+    darLlave(st.juego.nota);
+    $("#llave").innerHTML = `<p class="fin">🔑 ¡Ya tienes tu llave!</p><p class="fin">Vuelve a Piensa y pulsa <b>«Enviar mi llave»</b>.</p><div class="botones"><a href="../#piensa"><button type="button">← Volver a Piensa</button></a></div>`;
+  }
+
+  // Avance guardado (este ordenador + hoja del profe), con js/piensa-progreso.js.
+  const cambio = () => { if (window.PiensaProgreso) window.PiensaProgreso.cambio(); };
+  window.PIENSA_ESTADO = {
+    parada: "facil-" + slug,
+    recoger: () => JSON.parse(JSON.stringify(Object.assign({ v: 1 }, st))),
+    aplicar: (o) => {
+      if (!o || o.v !== 1) return;
+      Object.assign(st, { resp: o.resp || {}, ok: o.ok || {}, intentos: o.intentos || {}, juego: o.juego || null, auto: o.auto || null, autoEnviada: !!o.autoEnviada });
+      VIDS.forEach((v, i) => { const ta = $("#vr-" + i); if (ta && st.resp[i]) { ta.value = st.resp[i]; comprobar(i, false); } });
+      pintarAuto();
+      if (st.juego) { i = st.juego.n; aciertos = st.juego.aciertos; final(true); }
+      revisarFin();
+    }
+  };
+  pintarVideos();
+  pintarAuto();
 
   let i = 0, aciertos = 0;
   function carta() {
@@ -88,20 +216,27 @@
     let h = 0; for (let k = 0; k < raw.length; k++) h = (h + raw.charCodeAt(k) * (k + 7)) % 1296;
     return raw + "-" + h.toString(36).toUpperCase().padStart(2, "0");
   }
-  function final() {
-    const n = A.juego.length, nota = aciertos === n ? 5 : aciertos >= n - 1 ? 4 : aciertos >= n / 2 ? 3 : aciertos > 0 ? 2 : 1;
+  function darLlave(nota) {
     const k = llave(nota);
     try {
       const g = JSON.parse(localStorage.getItem("rumbo-piensa-llaves") || "{}") || {};
       g[P.pre] = { llave: k, completa: true, fecha: new Date().toISOString() };
       localStorage.setItem("rumbo-piensa-llaves", JSON.stringify(g));
     } catch (e) {}
+  }
+  function final(restaurando) {
+    const n = A.juego.length, nota = aciertos === n ? 5 : aciertos >= n - 1 ? 4 : aciertos >= n / 2 ? 3 : aciertos > 0 ? 2 : 1;
+    const extra = VIDS.length || AUTO;
+    st.juego = { n, aciertos, nota };
+    if (!extra) darLlave(nota);
     $("#carta").innerHTML = `<div class="puntos" aria-label="${aciertos} de ${n} bien">${"⭐".repeat(aciertos)}${"☆".repeat(n - aciertos)}</div>
       <p class="fin">¡Has terminado! ${aciertos} de ${n} bien.</p>
-      <p class="fin">Ahora vuelve a Piensa y pulsa <b>«Enviar mi llave»</b>.</p>
+      <p class="fin">${extra ? "Mira abajo: <b>tu llave</b>." : "Ahora vuelve a Piensa y pulsa <b>«Enviar mi llave»</b>."}</p>
       <div class="botones"><a href="../#piensa"><button type="button">← Volver a Piensa</button></a><button type="button" id="otra">🔁 Jugar otra vez</button></div>`;
     $("#otra").onclick = () => { i = 0; aciertos = 0; carta(); };
-    leer(`¡Has terminado! ${aciertos} de ${n} bien. Ahora vuelve a Piensa y pulsa enviar mi llave.`);
+    if (restaurando) return;
+    cambio(); revisarFin();
+    leer(extra ? `¡Has terminado el juego! ${aciertos} de ${n} bien.` : `¡Has terminado! ${aciertos} de ${n} bien. Ahora vuelve a Piensa y pulsa enviar mi llave.`);
   }
   carta();
 })();
@@ -114,6 +249,7 @@
 <script src="../js/piensa-orden.js"></script>
 <script src="../js/piensa-envio.js"></script>
 <script src="../js/piensa-videos.js"></script>
+<script src="../js/piensa-progreso.js"></script>
 <link rel="stylesheet" href="../css/textos.css">
 </body>
 </html>

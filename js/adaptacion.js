@@ -192,6 +192,22 @@
   // juego: [dibujo, frase, true si está bien]
   window.PIENSA_AC = {
     itv: { lectura: "El ordenador tiene pantalla, teclado y ratón. Si no se oye, subimos el sonido. Si algo falla, pedimos ayuda.", video: "egTWbikmo4A",
+      // 9-dic (pedido del profe): los mismos vídeos que la ITV normal, cada uno con su recuadro para responder.
+      // ev: palabras que valen (basta con una de cada grupo); vale: true = cualquier respuesta de 1 palabra vale.
+      videos: [
+        { id: "egTWbikmo4A", t: "Las partes del ordenador", q: "Escribe dos partes del ordenador.", ev: { g: [["pantalla", "monitor", "teclado", "raton", "altavoz", "altavoces", "torre", "portatil", "cargador", "cable", "auricular", "cascos", "camara", "microfono", "tecla", "boton", "bateria", "impresora"]], n: 2 }, pista: "Mira tu ordenador: pantalla, teclado…" },
+        { id: "4iIDYca5hck", t: "Internet y el wifi", q: "¿Para qué sirve el wifi?", ev: { g: [["internet", "conect", "red", "ver", "video", "jugar", "buscar", "pagina", "web", "correo", "youtube"]], n: 1 }, pista: "Con el wifi entramos en… ¿internet?" },
+        { id: "5-A8mvhQG7Y", t: "La barra de tareas", q: "Escribe un icono de la barra de tareas.", ev: { g: [["inicio", "windows", "buscar", "lupa", "navegador", "edge", "chrome", "internet", "carpeta", "explorador", "word", "teams", "reloj", "hora", "wifi", "sonido", "volumen", "altavoz", "bateria"]], n: 1 }, pista: "Abajo en la pantalla: el reloj, el sonido, la carpeta…" },
+        { id: "cz1zgct2ADw", t: "El explorador de archivos", q: "¿Qué guardamos en las carpetas?", ev: { g: [["archivo", "fichero", "trabajo", "foto", "imagen", "document", "dibujo", "video", "musica", "cancion", "juego", "deberes", "cosas", "carpeta"]], n: 1 }, pista: "Guardamos trabajos, fotos…" },
+        { id: "RJ3VBzttVH4", t: "Crear carpetas", q: "Escribe el nombre de una carpeta que crearías.", vale: true, pista: "Por ejemplo: Fotos, Lengua…" },
+        { id: "AH9shd49T-8", t: "OneDrive", q: "¿Dónde guarda OneDrive tus trabajos?", ev: { g: [["nube", "internet", "onedrive", "red", "cuenta"]], n: 1 }, pista: "Mira el dibujo de OneDrive: es una…" },
+        { id: "0-Qg3DFtYw8", t: "De Word a PDF", q: "¿En qué convertimos el documento de Word?", ev: { g: [["pdf"]], n: 1 }, pista: "Son tres letras: P, D, F." }
+      ],
+      auto: {
+        "1.2.2": "Sé abrir una carpeta y encontrar mi archivo.",
+        "4.3.1": "Sé subir y bajar el sonido y cuidar el ordenador.",
+        "5.2.2": "Si el ordenador no funciona, pido ayuda a mi profe."
+      },
       juego: [["🔊", "No se oye: subo el sonido.", true], ["🔨", "El ordenador no va: le doy un golpe.", false], ["🙋", "Algo falla: pido ayuda a mi profe.", true], ["🥤", "Pongo mi zumo encima del teclado.", false]] },
     contrasenas: { lectura: "La contraseña es secreta. No se la decimos a nadie. Solo la saben mi familia y mi profe.", video: "Cp4Tiq3LOrc",
       juego: [["🤫", "Mi contraseña es un secreto.", true], ["📢", "Digo mi contraseña a mis amigos.", false], ["🚪", "Al terminar, cierro sesión.", true], ["📝", "Escribo la contraseña en la mesa.", false]] },
