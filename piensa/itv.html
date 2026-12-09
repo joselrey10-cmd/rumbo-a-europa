@@ -451,7 +451,7 @@ const keyAct=(el,fn)=>{el.addEventListener('click',fn);el.addEventListener('keyd
 const VIDS=[{"src": "Smile and Learn", "t": "Tecnología 1: vocabulario (ordenador portátil, altavoces, teclado…)", "url": "https://www.youtube.com/watch?v=egTWbikmo4A", "q": "Escribe el nombre de cinco partes del ordenador de clase.", "kind": "video", "ev": {"g": [["pantalla", "monitor", "teclado", "raton", "altavoz", "altavoces", "torre", "cpu", "portatil", "cargador", "cable", "auricular", "cascos", "camara", "webcam", "microfono", "touchpad", "panel tactil", "impresora", "usb", "puerto", "bateria", "procesador", "disco duro", "memoria", "boton", "tecla", "enchufe", "bisagra"]], "n": 5, "w": 0, "h": "Nombra cinco partes distintas: pantalla, teclado, ratón…"}}, {"src": "Smile and Learn", "t": "Tecnología 2: vocabulario (internet, página web, wifi, correo…)", "url": "https://www.youtube.com/watch?v=4iIDYca5hck", "q": "Explica con tus palabras qué es el wifi.", "kind": "video", "ev": {"g": [["internet", "conect", "conexion", "sin cable", "inalambric", "ondas", "red", "router", "senal"]], "n": 2, "w": 6, "h": "Explica para qué sirve y cómo llega: ¿con cables o sin cables? ¿A qué te conecta?"}}, {"src": "La Profe Mery", "t": "Conociendo la barra de tareas en Windows", "url": "https://www.youtube.com/watch?v=5-A8mvhQG7Y", "q": "¿Qué iconos de la barra de tareas usas más?", "kind": "video", "ev": {"g": [["navegador", "edge", "chrome", "explorador", "carpeta", "word", "teams", "reloj", "hora", "fecha", "wifi", "volumen", "sonido", "altavoz", "bateria", "inicio", "windows", "buscar", "busqueda", "lupa", "powerpoint", "excel", "onedrive", "correo", "outlook", "configuracion", "notificacion", "calculadora", "paint", "scratch", "canva", "youtube"]], "n": 2, "w": 0, "h": "Nombra al menos dos iconos de la barra de tareas (inicio, navegador, explorador, wifi, volumen…)."}}, {"src": "ValeClic", "t": "El explorador de archivos", "url": "https://www.youtube.com/watch?v=cz1zgct2ADw", "q": "¿Para qué sirve el explorador de archivos?", "kind": "video", "ev": {"g": [["carpeta", "archivo", "document", "fichero", "ordenar", "organiz", "buscar", "encontrar", "guardar", "mover", "copiar", "borrar", "eliminar", "abrir", "ver"]], "n": 2, "w": 6, "h": "Explica qué puedes hacer con él: ver, buscar u ordenar… ¿qué cosas?"}}, {"src": "Informática Kids", "t": "Aprendiendo a crear carpetas", "url": "https://www.youtube.com/watch?v=RJ3VBzttVH4", "q": "¿Qué carpetas crearías para ordenar tus trabajos?", "kind": "video", "ev": {"g": [["lengua", "matematica", "mates", "ciencia", "natural", "social", "ingles", "frances", "musica", "plastica", "arte", "educacion fisica", "religion", "valores", "tic", "informatica", "foto", "imagen", "trabajo", "proyecto", "deberes", "juego", "video", "excursion", "volcan", "musica", "dibujo", "examen", "tarea", "document", "radio", "europa"]], "n": 2, "w": 0, "h": "Escribe al menos dos nombres de carpetas que te servirían (por ejemplo, de asignaturas)."}}, {"src": "Saber Programas", "t": "Cómo crear carpetas en OneDrive y compartirlas", "url": "https://www.youtube.com/watch?v=AH9shd49T-8", "q": "¿Qué diferencia hay entre compartir con «Puede ver» y con «Puede editar»?", "kind": "video", "ev": {"g": [["ver", "leer", "mirar", "solo"], ["cambiar", "modificar", "editar", "escribir", "borrar", "corregir", "tocar"]], "n": 2, "w": 6, "h": "Di qué puede hacer la otra persona en cada caso: con «Puede ver»… y con «Puede editar»…"}}, {"src": "WissenSync", "t": "Cómo convertir un documento de Word a PDF", "url": "https://www.youtube.com/watch?v=0-Qg3DFtYw8", "q": "¿Qué pasos sigue el vídeo? ¿Coinciden con los de la estación 4?", "kind": "video", "ev": {"g": [["archivo", "guardar como", "guardar", "exportar", "pdf", "formato", "tipo", "imprimir", "descargar", "abrir", "word", "nombre", "carpeta"]], "n": 3, "w": 6, "h": "Cuenta los pasos en orden: Archivo → Guardar como / Exportar → elegir PDF…"}}, {"src": "Microsoft Forms · evaluación", "t": "Evaluación de la ITV del ordenador", "url": "https://forms.cloud.microsoft/e/RG3WaGiWR5", "q": "Es la evaluación final de la ITV. Entra con tu cuenta del centro y responde el cuestionario con calma.", "kind": "evaluacion"}];
 const seenV={},respV={};
 /* Respuestas escritas de los vídeos: se corrigen aquí (palabras clave + longitud) */
-const RESP_KEY='rumbo-itv-respuestas';
+const evChecks={};
 function evNorm(t){return ' '+String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()+' '}
 function evalResp(ev,txt){
   const t=evNorm(txt),words=t.trim()?t.trim().split(' ').length:0;
@@ -464,13 +464,11 @@ function evalResp(ev,txt){
 }
 function evWire(v,i){
   const ta=document.querySelector('#rs-'+i),fb=document.querySelector('#rf-'+i),card=document.querySelector('#v-'+i);
-  let saved={};try{saved=JSON.parse(localStorage.getItem(RESP_KEY)||'{}')||{}}catch(e){}
   const check=(quiet)=>{const txt=ta.value.trim();const r=evalResp(v.ev,txt);respV[i]={t:txt,p:r.p};seenV[i]=r.p===2;
     card.classList.toggle('seen',r.p===2);card.classList.toggle('casi',r.p===1);
     if(!quiet||txt)fb.className='rfb '+(r.p===2?'bien':r.p===1?'casi':'mal'),fb.textContent=(r.p===2?'✓ ':r.p===1?'◐ ':'✗ ')+r.msg;
-    try{const all=JSON.parse(localStorage.getItem(RESP_KEY)||'{}')||{};all[i]=txt;localStorage.setItem(RESP_KEY,JSON.stringify(all))}catch(e){}
     if(typeof onVidChange==='function')onVidChange()};
-  if(saved[i]){ta.value=saved[i];setTimeout(()=>check(true),0)}
+  evChecks[i]=check;
   document.querySelector('#rb-'+i).addEventListener('click',()=>check(false));
 }
 (function(){const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
@@ -520,14 +518,14 @@ const TB={
 const orders1=[['volumen','¿Dónde subes el VOLUMEN?'],['wifi','¿Qué icono muestra si tienes WIFI?'],['inicio','Pulsa el botón de INICIO.'],['buscar','Quieres encontrar la calculadora escribiendo su nombre. ¿Dónde?'],
  ['bateria','El portátil se va a apagar. ¿Qué icono te avisa de la BATERÍA?'],['explorador','Abre el EXPLORADOR DE ARCHIVOS.'],['reloj','¿Dónde miras la FECHA de hoy?'],['ocultos','¿Dónde encuentras los ICONOS OCULTOS, como la nube?'],
  ['navegador','Abre el NAVEGADOR para entrar en internet.'],['word','Abre el programa para ESCRIBIR UN DOCUMENTO.']].sort(()=>Math.random()-.5);
-let mode1='explore',o1=0,res1=[],lock1=false;const seen1=new Set();
+let mode1='explore',o1=0,res1=[],ans1=[],lock1=false;const seen1=new Set();
 function p1(){
   $$('#taskbar .tb').forEach(t=>t.classList.remove('good','nope','lit'));
   if(mode1==='explore'){
     $('#p1').innerHTML=`<span class="label">Modo exploración · ${seen1.size} de ${Object.keys(TB).length}</span><h3>Pulsa los iconos de la barra</h3>
      <div id="tbInfo" class="tip">Empieza por la izquierda. ¿Para qué servirá el botón de los cuatro cuadrados?</div>
      <button class="btn primary" id="go1">Empezar la prueba (10 preguntas)</button>`;
-    $('#go1').onclick=()=>{mode1='test';o1=0;res1=[];R.barra.ok=0;R.barra.fails=[];R.barra.done=false;p1();refresh()};return;
+    $('#go1').onclick=()=>{mode1='test';o1=0;res1=[];ans1=[];R.barra.ok=0;R.barra.fails=[];R.barra.done=false;p1();refresh()};return;
   }
   const bars=orders1.map((_,i)=>`<i class="${res1[i]===true?'ok':res1[i]===false?'ko':i===o1?'now':''}"></i>`).join('');
   if(o1>=orders1.length){
@@ -545,7 +543,7 @@ $$('#taskbar .tb').forEach(t=>keyAct(t,()=>{
     $('#p1 .label').textContent=`Modo exploración · ${seen1.size} de ${Object.keys(TB).length}`;
     $('#tbInfo').innerHTML=`<b>${TB[k][0]}.</b> ${TB[k][1]}`;return}
   if(lock1||o1>=orders1.length)return;lock1=true;
-  const want=orders1[o1][0],ok=k===want;res1[o1]=ok;
+  const want=orders1[o1][0],ok=k===want;res1[o1]=ok;ans1[o1]=k;
   if(ok)R.barra.ok++;else R.barra.fails.push(`Confundió «${TB[want][0]}» con «${TB[k][0]}»`);
   t.classList.add(ok?'good':'nope');if(!ok)$(`#taskbar .tb[data-k="${want}"]`).classList.add('good');
   $('#fb1').innerHTML=`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Correcto!':'Era el icono marcado en verde.'}</strong><span>${TB[want][0]}: ${TB[want][1]}</span></div><button class="btn primary" id="nx1" style="margin-top:8px">Siguiente →</button>`;
@@ -665,17 +663,18 @@ const SY=[
 ];
 const SYO=[['','Elige…'],['nube','Solo en la nube: necesita internet para abrirse'],['local','Guardado también en este PC'],['sync','Se está sincronizando (subiendo o bajando)'],['error','Hay un problema y no se ha podido guardar']];
 $('#sync').innerHTML=SY.map((s,i)=>`<div class="sync" id="sy${i}">${s.svg}<select aria-label="Significado del icono ${i+1}" id="sel${i}">${SYO.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`).join('');
-let syncDone=false;
+let syncDone=false,syncAns=null;
 $('#checkSync').onclick=()=>{
   if(syncDone)return;
   if(SY.some((_,i)=>!$('#sel'+i).value)){$('#syncRes').textContent='Elige un significado para los cuatro iconos.';return}
-  syncDone=true;let ok=0;
+  syncDone=true;let ok=0;syncAns=SY.map((_,i)=>$('#sel'+i).value);
   SY.forEach((s,i)=>{const r=$('#sel'+i).value===s.a;if(r)ok++;else R.onedrive.fails.push('Icono de OneDrive mal interpretado: '+SYO.find(o=>o[0]===s.a)[1]);
     $('#sy'+i).classList.add(r?'r':'w');$('#sel'+i).value=s.a;$('#sel'+i).disabled=true});
   R.onedrive.ok+=ok;$('#syncRes').textContent=`${ok} de 4 correctos. Ahora verás la respuesta correcta en cada uno.`;$('#checkSync').disabled=true;od3();refresh();
 };
 const OD=[{n:'Ciencias',t:'dir',m:'Carpeta'},{n:'presentacion_rios.pptx',m:'Hace 2 días'},{n:'trabajo_volcanes.docx',m:'Ayer'},{n:'trabajo_volcanes.pdf',m:'Hoy'},{n:'foto_excursion.jpg',m:'3 nov'}];
-let odSel=null,shareDone=false,shareTries=0;
+let odSel=null,shareDone=false,shareTries=0,shareAns=null;
+const SHARE_OK=`<div class="feedback right"><strong>¡Compartido!</strong><span>Tu profe recibirá un aviso con un enlace para ver el PDF. «Puede ver» deja leer; «Puede editar» deja cambiar el archivo.</span><button class="btn primary" style="align-self:flex-start" onclick="show('pdf')">Ir a la estación 4</button></div>`;
 function odRender(){
   $('#odlist').innerHTML=OD.map((f,i)=>`<div class="odrow ${odSel===i?'sel':''}" data-i="${i}" tabindex="0" role="button"><span class="cb"></span>${f.t==='dir'?FOLDER:fileIco(f.n)}<span style="overflow-wrap:anywhere">${f.n}</span><span class="meta">${f.m}</span></div>`).join('');
   $$('.odrow').forEach(r=>keyAct(r,()=>{if(shareDone)return;odSel=odSel===+r.dataset.i?null:+r.dataset.i;$('#dlg').innerHTML='';odRender()}));
@@ -697,9 +696,9 @@ $('#odShare').onclick=()=>{
     shareTries++;
     if(errs.length){if(shareTries===1)R.onedrive.fails.push('Compartir (1.er intento): '+errs.join(' '));
       $('#fb3').innerHTML=`<div class="feedback wrong"><strong>Todavía no.</strong>${errs.map(x=>`<span>${x}</span>`).join('')}</div>`;return}
-    shareDone=true;R.onedrive.ok+=shareTries===1?2:1;if(shareTries>1)R.onedrive.fails.push(`Compartió bien al intento ${shareTries}`);
+    shareDone=true;shareAns={to:$('#shTo').value.trim(),perm:$('#shPerm').value};R.onedrive.ok+=shareTries===1?2:1;if(shareTries>1)R.onedrive.fails.push(`Compartió bien al intento ${shareTries}`);
     $('#dlg').innerHTML='';odSel=null;odRender();
-    $('#fb3').innerHTML=`<div class="feedback right"><strong>¡Compartido!</strong><span>Tu profe recibirá un aviso con un enlace para ver el PDF. «Puede ver» deja leer; «Puede editar» deja cambiar el archivo.</span><button class="btn primary" style="align-self:flex-start" onclick="show('pdf')">Ir a la estación 4</button></div>`;
+    $('#fb3').innerHTML=SHARE_OK;
     od3();refresh();
   };
 };
@@ -708,7 +707,8 @@ function od3(){R.onedrive.done=syncDone&&shareDone}
 /* ---------- ESTACIÓN 4 ---------- */
 const STEPS=['Abrir el documento trabajo_volcanes.docx en Word.','Pulsar en el menú «Archivo».','Elegir «Guardar como» (o «Exportar»).','En «Tipo», elegir «PDF (*.pdf)».','Pulsar «Guardar».'];
 const shuf=STEPS.map((s,i)=>i).sort(()=>Math.random()-.5);
-let pick=[],stepsDone=false;
+let pick=[],stepsDone=false,stepsOk=false,stepsPick=[];
+const stepsFb=ok=>`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Orden perfecto!':'Ese no era el orden. Ahora ves el correcto.'}</strong></div>`;
 function rSteps(){
   $('#steps').innerHTML=shuf.map(i=>{const p=pick.indexOf(i);return `<button class="step ${p>=0?'picked':''}" data-i="${i}"><span class="num">${p>=0?p+1:'·'}</span>${STEPS[i]}</button>`}).join('');
   $$('#steps .step').forEach(b=>b.onclick=()=>{if(stepsDone)return;const i=+b.dataset.i;if(pick.includes(i))pick=pick.filter(x=>x!==i);else pick.push(i);rSteps()});
@@ -717,27 +717,29 @@ $('#stepsReset').onclick=()=>{if(!stepsDone){pick=[];rSteps()}};
 $('#stepsCheck').onclick=()=>{
   if(stepsDone)return;
   if(pick.length<STEPS.length){$('#fbSteps').innerHTML='<div class="feedback wrong"><span>Ordena los cinco pasos antes de comprobar.</span></div>';return}
-  stepsDone=true;const ok=pick.every((v,i)=>v===i);if(ok)R.pdf.ok++;else R.pdf.fails.push('Orden de los pasos para crear un PDF incorrecto');
+  stepsDone=true;const ok=pick.every((v,i)=>v===i);stepsOk=ok;stepsPick=pick.slice();if(ok)R.pdf.ok++;else R.pdf.fails.push('Orden de los pasos para crear un PDF incorrecto');
   pick=[0,1,2,3,4];rSteps();
-  $('#fbSteps').innerHTML=`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Orden perfecto!':'Ese no era el orden. Ahora ves el correcto.'}</strong></div>`;pdfDone();refresh();
+  $('#fbSteps').innerHTML=stepsFb(ok);pdfDone();refresh();
 };
-let gcDone=false,gcTries=0;
+let gcDone=false,gcTries=0,gcAns=null;
+const gcCard=name=>`<div class="filecard">${fileIco('x.pdf')}<div><b>${esc(name)}.pdf</b><br><span style="font-size:.85rem">Guardado en OneDrive${gcTries>1?' (al intento '+gcTries+')':''}</span></div></div>`;
 $('#gcSave').onclick=()=>{
   if(gcDone)return;gcTries++;
-  const loc=$('#gcLoc').value,type=$('#gcType').value,name=$('#gcName').value.trim()||'sin_nombre';const errs=[];
+  const loc=$('#gcLoc').value,type=$('#gcType').value,name=$('#gcName').value.trim()||'sin_nombre';gcAns=[loc,type,name];const errs=[];
   if(type!=='pdf')errs.push(`Así se guardaría como .${type}. En «Tipo» elige PDF (*.pdf).`);
   if(loc!=='OneDrive')errs.push(`Lo guardarías en «${loc}». Elige OneDrive para tenerlo en la nube.`);
   if(errs.length){if(gcTries===1)R.pdf.fails.push('Guardar como (1.er intento): '+errs.join(' '));$('#fbGc').innerHTML=`<div class="feedback wrong"><strong>Revisa:</strong>${errs.map(x=>`<span>${x}</span>`).join('')}</div>`;return}
   gcDone=true;if(gcTries===1)R.pdf.ok++;
-  $('#fbGc').innerHTML=`<div class="filecard">${fileIco('x.pdf')}<div><b>${esc(name)}.pdf</b><br><span style="font-size:.85rem">Guardado en OneDrive${gcTries>1?' (al intento '+gcTries+')':''}</span></div></div>`;pdfDone();refresh();
+  $('#fbGc').innerHTML=gcCard(name);pdfDone();refresh();
 };
 $('#gcCancel').onclick=()=>{$('#fbGc').innerHTML='<div class="tip">Cancelado. Vuelve a intentarlo.</div>'};
 const Q4={q:'Estás en Word en el navegador (Word en línea). ¿Cómo consigues un PDF?',o:['Archivo › Descargar como › Descargar como PDF','Cambiar a mano la terminación .docx por .pdf en el nombre','Hacer una captura de pantalla'],a:0,why:'Cambiar la terminación del nombre no convierte el archivo: solo lo estropea. Otra opción en el PC es Imprimir y elegir la impresora «Microsoft Print to PDF».'};
-let q4Done=false;
+let q4Done=false,q4Pick=null;
 $('#q4').innerHTML=`<p style="font-weight:700">${Q4.q}</p>`+Q4.o.map((o,j)=>`<button data-o="${j}">${o}</button>`).join('');
-$$('#q4 button').forEach(b=>b.onclick=()=>{if(q4Done)return;q4Done=true;const ok=+b.dataset.o===Q4.a;
-  $$('#q4 button').forEach((x,j)=>{x.disabled=true;if(j===Q4.a)x.classList.add('r')});if(!ok){b.classList.add('w');R.pdf.fails.push('Pensó que '+Q4.o[+b.dataset.o].toLowerCase()+' crea un PDF')}else R.pdf.ok++;
-  $('#fbQ4').innerHTML=`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Correcto!':'¡Ojo!'}</strong><span>${Q4.why}</span></div>`;pdfDone();refresh()});
+function q4Show(o,nuevo){q4Done=true;q4Pick=o;const ok=o===Q4.a,b=$$('#q4 button')[o];
+  $$('#q4 button').forEach((x,j)=>{x.disabled=true;if(j===Q4.a)x.classList.add('r')});if(!ok){b.classList.add('w');nuevo&&R.pdf.fails.push('Pensó que '+Q4.o[o].toLowerCase()+' crea un PDF')}else if(nuevo)R.pdf.ok++;
+  $('#fbQ4').innerHTML=`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Correcto!':'¡Ojo!'}</strong><span>${Q4.why}</span></div>`;}
+$$('#q4 button').forEach(b=>b.onclick=()=>{if(q4Done)return;q4Show(+b.dataset.o,true);pdfDone();refresh()});
 function pdfDone(){R.pdf.done=stepsDone&&gcDone&&q4Done;if(R.pdf.done&&!$('#goInf')){$('#fbQ4').insertAdjacentHTML('beforeend','<button class="btn primary" id="goInf" style="margin-top:10px" onclick="show(\'informe\')">Ver mi informe ITV</button>')}}
 
 /* ---------- ESTACIÓN 5 ---------- */
@@ -748,6 +750,7 @@ function reportText(){
   const d=new Date();const fecha=d.toLocaleDateString('es-ES')+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   let t=`INFORME ITV DE MI PC\nAlumno/a: ${nom}\nCurso: ${cur_}\nFecha: ${fecha}\nResultado: ${allDone?(apto?'APTO':'NO APTO'):'SIN TERMINAR'} (${ok}/${max})\n\n`;
   Object.values(R).forEach(r=>{t+=`- ${r.name}: ${r.ok}/${r.max}${r.done?'':' (sin terminar)'}\n`;r.fails.forEach(f=>t+=`    · ${f}\n`)});
+  t+=respuestasITV();
   const rs=VIDS.map((v,i)=>[v,respV[i]]).filter(x=>x[0].ev&&x[1]&&x[1].t);
   if(rs.length){t+='\nRESPUESTAS DE LOS VÍDEOS\n';rs.forEach(([v,a])=>t+=`- ${v.q}\n    ${a.t}  [${a.p===2?'bien':a.p===1?'incompleta':'por mejorar'}]\n`)}
   return {t,ok,max,allDone,apto,nom,cur_};
@@ -770,6 +773,78 @@ function renderReport(){
     const sel=()=>{const r=document.createRange();r.selectNodeContents($('#copybox'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#copyMsg').textContent='Texto seleccionado: pulsa Ctrl + C para copiarlo.'};
     try{navigator.clipboard.writeText(txt).then(()=>$('#copyMsg').textContent='¡Copiado! Ahora pégalo con Ctrl + V.',sel)}catch(e){sel()}};
 }
+
+/* ---------- Todo lo respondido (para el informe) ---------- */
+function respuestasITV(){
+  let t='\nLO QUE HE RESPONDIDO\n';
+  t+='Estación 1 · Barra de tareas\n';
+  if(res1.length)orders1.forEach((q,i)=>{if(ans1[i]==null)return;t+=`  ${i+1}. ${q[1]} → ${TB[ans1[i]]?TB[ans1[i]][0]:ans1[i]} ${res1[i]?'✓':'✗ (era: '+TB[q[0]][0]+')'}\n`});
+  else t+=`  Sin empezar la prueba (iconos explorados: ${seen1.size} de ${Object.keys(TB).length})\n`;
+  t+='Estación 2 · Explorador de archivos (cómo ha quedado)\n';
+  const tree=(n,pre)=>{(n.kids||[]).forEach(k=>{t+=`  ${pre}${k.kids?'📁 ':'📄 '}${k.name}\n`;if(k.kids)tree(k,pre+'   ')})};
+  tree(fs,'');
+  t+=TRASH.kids.length?'  🗑 En la papelera: '+TRASH.kids.map(k=>k.name).join(', ')+'\n':'  🗑 Papelera vacía\n';
+  t+='Estación 3 · OneDrive\n';
+  if(syncAns)SY.forEach((sy,i)=>{const lab=a=>(SYO.find(o=>o[0]===a)||['',a])[1];t+=`  Icono ${i+1}: ${lab(syncAns[i])} ${syncAns[i]===sy.a?'✓':'✗ (era: '+lab(sy.a)+')'}\n`});
+  else t+='  Iconos: sin comprobar\n';
+  t+=shareAns?`  Compartió trabajo_volcanes.pdf con ${shareAns.to} · ${shareAns.perm==='view'?'Puede ver':'Puede editar'} (intentos: ${shareTries})\n`:`  Compartir: sin terminar${shareTries?' ('+shareTries+' intentos)':''}\n`;
+  t+='Estación 4 · De Word a PDF\n';
+  t+=stepsDone?`  Orden elegido: ${stepsPick.map(i=>i+1).join(' → ')} ${stepsOk?'✓':'✗ (el correcto es 1 → 2 → 3 → 4 → 5)'}\n`:'  Pasos: sin comprobar\n';
+  t+=gcAns&&gcDone?`  Guardar como: «${gcAns[2]}» · ${gcAns[1].toUpperCase()} · en ${gcAns[0]} (intentos: ${gcTries})\n`:`  Guardar como: sin terminar${gcTries?' ('+gcTries+' intentos)':''}\n`;
+  t+=q4Done?`  Word en línea: ${Q4.o[q4Pick]} ${q4Pick===Q4.a?'✓':'✗'}\n`:'  Pregunta de Word en línea: sin responder\n';
+  return t;
+}
+
+/* ---------- Guardar y recuperar el avance de cada alumno (js/piensa-progreso.js) ---------- */
+const serN=n=>n.kids?{n:n.name,k:n.kids.map(serN)}:{n:n.name};
+const desN=o=>o.k?{name:o.n,kids:o.k.map(desN)}:{name:o.n};
+function dirPorRuta(names){let d=fs;for(const nm of names){d=d&&(d.kids||[]).find(k=>k.kids&&k.name===nm);if(!d)return null}return d}
+function estadoITV(){
+  let lect=false;try{lect=sessionStorage.getItem('rumbo-lectura-itv')==='1'}catch(e){}
+  const vids={};VIDS.forEach((v,i)=>{if(v.ev){if(respV[i]&&respV[i].t)vids[i]=respV[i].t}else if(seenV[i])vids[i]=true});
+  return {v:1,lect,
+    R:{barra:R.barra,onedrive:R.onedrive,pdf:R.pdf},
+    b:{mode1,o1,res1,ans1,seen:[...seen1],ord:orders1.map(x=>x[0])},
+    e:{fs:serN(fs),trash:TRASH.kids.map(n=>Object.assign(serN(n),{from:n._from?n._from.path:''})),got:[...got2]},
+    o:{syncDone,syncAns,sels:SY.map((_,i)=>$('#sel'+i).value),shareDone,shareTries,shareAns},
+    p:{shuf:shuf.slice(),pick:pick.slice(),stepsDone,stepsOk,stepsPick,gcDone,gcTries,gcAns,gc:[$('#gcLoc').value,$('#gcType').value,$('#gcName').value],q4Done,q4Pick},
+    vids};
+}
+function aplicarITV(s){
+  if(!s||s.v!==1)return;
+  if(s.lect){let ab=false;try{ab=sessionStorage.getItem('rumbo-lectura-itv')==='1'}catch(e){}
+    if(!ab){try{sessionStorage.setItem('rumbo-lectura-itv','1');location.reload();return}catch(e){}}}
+  try{
+    const b=s.b;
+    if(b){if(b.ord&&b.ord.length===orders1.length){const m={};orders1.forEach(x=>m[x[0]]=x);const no=b.ord.map(k=>m[k]);if(no.every(Boolean))no.forEach((x,i)=>orders1[i]=x)}
+      mode1=b.mode1||'explore';o1=b.o1||0;res1=b.res1||[];ans1=b.ans1||[];seen1.clear();(b.seen||[]).forEach(k=>seen1.add(k));lock1=false}
+    ['barra','onedrive','pdf'].forEach(k=>{const x=s.R&&s.R[k];if(x)Object.assign(R[k],{ok:x.ok||0,done:!!x.done,fails:x.fails||[]})});
+    if(s.e&&s.e.fs){fs=desN(s.e.fs);TRASH={name:'Papelera',kids:[],trash:true};
+      (s.e.trash||[]).forEach(o=>{const n=desN(o),names=(o.from||'').split(' › ').filter(Boolean);n._from={dir:dirPorRuta(names),root:names[0]||'',path:o.from||''};TRASH.kids.push(n)});
+      cwd=[fs.kids[1]];selN=null;clip=null;renaming=null;got2.clear();(s.e.got||[]).forEach(i=>got2.add(i))}
+    const o=s.o;
+    if(o){(o.sels||[]).forEach((v,i)=>{const el=$('#sel'+i);if(el)el.value=v});
+      syncDone=!!o.syncDone;syncAns=o.syncAns||null;
+      if(syncDone){let ok=0;SY.forEach((sy,i)=>{const r=(syncAns||o.sels||[])[i]===sy.a;if(r)ok++;$('#sy'+i).classList.add(r?'r':'w');$('#sel'+i).value=sy.a;$('#sel'+i).disabled=true});
+        $('#syncRes').textContent=`${ok} de 4 correctos. Ahora verás la respuesta correcta en cada uno.`;$('#checkSync').disabled=true}
+      shareDone=!!o.shareDone;shareTries=o.shareTries||0;shareAns=o.shareAns||null;if(shareDone)$('#fb3').innerHTML=SHARE_OK;od3();odRender()}
+    const p=s.p;
+    if(p){if(p.shuf&&p.shuf.length===shuf.length)p.shuf.forEach((v,i)=>shuf[i]=v);
+      pick=p.pick||[];stepsDone=!!p.stepsDone;stepsOk=!!p.stepsOk;stepsPick=p.stepsPick||[];
+      if(stepsDone){pick=[0,1,2,3,4];$('#fbSteps').innerHTML=stepsFb(stepsOk)}rSteps();
+      if(p.gc){$('#gcLoc').value=p.gc[0];$('#gcType').value=p.gc[1];$('#gcName').value=p.gc[2]}
+      gcDone=!!p.gcDone;gcTries=p.gcTries||0;gcAns=p.gcAns||null;if(gcDone)$('#fbGc').innerHTML=gcCard(gcAns?gcAns[2]:$('#gcName').value);
+      if(p.q4Done&&p.q4Pick!=null)q4Show(p.q4Pick,false);pdfDone()}
+    if(s.vids)VIDS.forEach((v,i)=>{const x=s.vids[i];if(x==null)return;
+      if(v.ev){const ta=$('#rs-'+i);if(ta){ta.value=x;evChecks[i]&&evChecks[i](true)}}
+      else{const c=$('#ck-'+i);if(c){c.checked=!!x;seenV[i]=!!x;$('#v-'+i).classList.toggle('seen',!!x)}}});
+    render2();p1();Object.assign(R.videos,vidRow('Vídeos y juegos'));refresh();
+  }catch(e){console.warn('No se pudo recuperar el avance de la ITV',e)}
+}
+window.PIENSA_ESTADO={parada:'itv',recoger:estadoITV,aplicar:aplicarITV};
+{const _refresh=refresh;refresh=function(){_refresh();if(window.PiensaProgreso)PiensaProgreso.cambio()}}
+document.addEventListener('change',()=>window.PiensaProgreso&&PiensaProgreso.cambio());
+$('#taskbar').addEventListener('click',()=>window.PiensaProgreso&&PiensaProgreso.cambio());
 
 /* ---------- Pestañas ---------- */
 const ids=['barra','explorador','onedrive','pdf','videos','informe'];
@@ -945,4 +1020,5 @@ body.lect-bloq #tabs button:not(:first-child)::after{content:" 🔒"}
 <script src="../js/piensa-orden.js"></script>
 <script src="../js/piensa-envio.js"></script>
 <script src="../js/piensa-videos.js"></script>
+<script src="../js/piensa-progreso.js"></script>
 </body></html>

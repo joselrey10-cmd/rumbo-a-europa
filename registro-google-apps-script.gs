@@ -78,6 +78,8 @@ function doPost(e) {
   if (pedido.accion === "avisoLeido") return avisoLeido(libro, pedido);
   if (pedido.accion === "guardarProyecto") return guardarProyecto(libro, pedido);
   if (pedido.accion === "verProyecto") return verProyecto(libro, pedido);
+  if (pedido.accion === "progresoGuardar") return progresoGuardar(libro, pedido);
+  if (pedido.accion === "progresoLeer") return progresoLeer(libro, pedido);
   const hoja = libro.getSheetByName("Resultados") || libro.insertSheet("Resultados");
   if (hoja.getLastRow() === 0) {
     hoja.appendRow(COLUMNAS);
@@ -1793,4 +1795,46 @@ function hayNotaProfe(libro, usuario, nombre, destino, indicador) {
     if (u ? minus(f[iU]) === u : minus(f[iN]) === n) return true;
   }
   return false;
+}
+
+/* 9-dic (pedido del profe): el avance de cada alumno en una actividad de Piensa (ITV de mi PC) se guarda
+   en la pestaña «Progreso Piensa» (una fila por alumno y parada) para que no se pierda al salir o al
+   cambiar de ordenador. Lo escribe y lo lee js/piensa-progreso.js con la sesión del alumno. */
+const HOJA_PROGRESO = "Progreso Piensa";
+function filaProgreso(h, usuario, parada) {
+  const n = h.getLastRow();
+  if (n < 2) return 0;
+  const v = h.getRange(2, 1, n - 1, 4).getValues();
+  const k = v.findIndex((x) => minus(x[0]) === usuario && String(x[3]) === parada);
+  return k >= 0 ? k + 2 : 0;
+}
+function progresoGuardar(libro, d) {
+  const s = alumnoDeSesion(libro, d);
+  if (!s) return json({ ok: false, sesion: true, error: "Tu sesión ha caducado. Vuelve a entrar con tu contraseña." });
+  const parada = String(d.parada || "").replace(/[^a-z0-9-]/gi, "").slice(0, 30), estado = String(d.estado || "");
+  if (!parada || !estado) return json({ ok: false, error: "Faltan datos." });
+  if (estado.length > 48000) return json({ ok: false, error: "El avance es demasiado grande." });
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    let h = libro.getSheetByName(HOJA_PROGRESO);
+    if (!h) {
+      h = libro.insertSheet(HOJA_PROGRESO);
+      h.appendRow(["Usuario Educacyl", "Nombre", "Clase", "Parada", "Fecha", "Avance (no tocar)"]);
+      h.setFrozenRows(1);
+      h.getRange(1, 1, 1, 6).setFontWeight("bold");
+    }
+    const datos = [s.usuario, s.nombre, s.clase, parada, new Date(), estado];
+    const fila = filaProgreso(h, s.usuario, parada);
+    if (fila) h.getRange(fila, 1, 1, 6).setValues([datos]); else h.appendRow(datos);
+    return json({ ok: true });
+  } finally { lock.releaseLock(); }
+}
+function progresoLeer(libro, d) {
+  const s = alumnoDeSesion(libro, d);
+  if (!s) return json({ ok: false, sesion: true, error: "Tu sesión ha caducado." });
+  const parada = String(d.parada || "").replace(/[^a-z0-9-]/gi, "").slice(0, 30);
+  const h = libro.getSheetByName(HOJA_PROGRESO);
+  if (!h || !parada) return json({ ok: true, estado: "" });
+  const fila = filaProgreso(h, s.usuario, parada);
+  return json({ ok: true, estado: fila ? String(h.getRange(fila, 6).getValue() || "") : "" });
 }
