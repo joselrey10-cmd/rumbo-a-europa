@@ -746,9 +746,19 @@ function od3(){R.onedrive.done=syncDone&&shareDone}
 /* ---------- ESTACIÓN 4 ---------- */
 const STEPS=['Abrir el documento trabajo_volcanes.docx en Word.','Pulsar en el menú «Archivo».','Elegir «Guardar como» (o «Exportar»).','En «Tipo», elegir «PDF (*.pdf)».','Pulsar «Guardar».'];
 const shuf=STEPS.map((s,i)=>i).sort(()=>Math.random()-.5);
-let pick=[],stepsDone=false,stepsOk=false,stepsPick=[];
-const stepsFb=ok=>`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Orden perfecto!':'Ese no era el orden. Ahora ves el correcto.'}</strong></div>`;
+let pick=[],stepsDone=false,stepsOk=false,stepsPick=[],stepsTries=0,stepsLast=[];
+const POR_QUE=['Primero hay que tener el documento abierto.','En el menú «Archivo» están las opciones para guardar.','«Guardar como» deja elegir otro nombre, sitio y tipo.','Si no eliges PDF, se guardaría otra vez como .docx.','Al final se pulsa «Guardar» para crear el PDF.'];
+const stepsFb=ok=>{
+  if(ok)return `<div class="feedback right"><strong>¡Orden perfecto!${stepsTries>1?' (al intento '+stepsTries+')':''}</strong><span>Abrir → Archivo → Guardar como → Tipo PDF → Guardar.</span></div>`;
+  const mal=stepsLast.map((v,k)=>v===k?null:k).filter(x=>x!==null).length;
+  return `<div class="feedback wrong"><strong>Ese no era el orden: ${5-mal} de 5 pasos en su sitio.</strong><span>Arriba tienes el orden correcto. ✗ marca los pasos que pusiste en otro lugar.</span><button class="btn primary" id="stepsAgain" style="align-self:flex-start">Intentarlo otra vez</button></div>`};
 function rSteps(){
+  if(stepsDone&&stepsLast.length){
+    $('#steps').innerHTML=STEPS.map((t,i)=>{const p=stepsLast.indexOf(i),bien=p===i;
+      return `<div class="step picked" style="cursor:default;border-color:${bien?'var(--ok)':'var(--bad)'}"><span class="num" style="background:${bien?'var(--ok)':'var(--bad)'};color:#fff">${i+1}</span><span>${t}<br><small style="color:var(--muted)">${bien?'✓ Bien colocado. ':'✗ Lo pusiste en el lugar '+(p+1)+'. '}${POR_QUE[i]}</small></span></div>`}).join('');
+    const a=$('#stepsAgain');if(a)a.onclick=()=>{stepsDone=false;pick=[];$('#fbSteps').innerHTML='';rSteps();if(window.PiensaProgreso)PiensaProgreso.cambio()};
+    return;
+  }
   $('#steps').innerHTML=shuf.map(i=>{const p=pick.indexOf(i);return `<button class="step ${p>=0?'picked':''}" data-i="${i}"><span class="num">${p>=0?p+1:'·'}</span>${STEPS[i]}</button>`}).join('');
   $$('#steps .step').forEach(b=>b.onclick=()=>{if(stepsDone)return;const i=+b.dataset.i;if(pick.includes(i))pick=pick.filter(x=>x!==i);else pick.push(i);rSteps()});
 }
@@ -756,9 +766,10 @@ $('#stepsReset').onclick=()=>{if(!stepsDone){pick=[];rSteps()}};
 $('#stepsCheck').onclick=()=>{
   if(stepsDone)return;
   if(pick.length<STEPS.length){$('#fbSteps').innerHTML='<div class="feedback wrong"><span>Ordena los cinco pasos antes de comprobar.</span></div>';return}
-  stepsDone=true;const ok=pick.every((v,i)=>v===i);stepsOk=ok;stepsPick=pick.slice();if(ok)R.pdf.ok++;else R.pdf.fails.push('Orden de los pasos para crear un PDF incorrecto');
-  pick=[0,1,2,3,4];rSteps();
-  $('#fbSteps').innerHTML=stepsFb(ok);pdfDone();refresh();
+  stepsDone=true;stepsTries++;const ok=pick.every((v,i)=>v===i);stepsLast=pick.slice();
+  if(stepsTries===1){stepsOk=ok;stepsPick=pick.slice();if(ok)R.pdf.ok++;else R.pdf.fails.push('Orden de los pasos para crear un PDF incorrecto')}
+  else if(ok)R.pdf.fails.push(`Ordenó bien los pasos al intento ${stepsTries}`);
+  $('#fbSteps').innerHTML=stepsFb(ok);rSteps();pdfDone();refresh();
 };
 let gcDone=false,gcTries=0,gcAns=null;
 const gcCard=name=>`<div class="filecard">${fileIco('x.pdf')}<div><b>${esc(name)}.pdf</b><br><span style="font-size:.85rem">Guardado en OneDrive${gcTries>1?' (al intento '+gcTries+')':''}</span></div></div>`;
@@ -779,7 +790,7 @@ function q4Show(o,nuevo){q4Done=true;q4Pick=o;const ok=o===Q4.a,b=$$('#q4 button
   $$('#q4 button').forEach((x,j)=>{x.disabled=true;if(j===Q4.a)x.classList.add('r')});if(!ok){b.classList.add('w');nuevo&&R.pdf.fails.push('Pensó que '+Q4.o[o].toLowerCase()+' crea un PDF')}else if(nuevo)R.pdf.ok++;
   $('#fbQ4').innerHTML=`<div class="feedback ${ok?'right':'wrong'}"><strong>${ok?'¡Correcto!':'¡Ojo!'}</strong><span>${Q4.why}</span></div>`;}
 $$('#q4 button').forEach(b=>b.onclick=()=>{if(q4Done)return;q4Show(+b.dataset.o,true);pdfDone();refresh()});
-function pdfDone(){R.pdf.done=stepsDone&&gcDone&&q4Done;if(R.pdf.done&&!$('#goInf')){$('#fbQ4').insertAdjacentHTML('beforeend','<button class="btn primary" id="goInf" style="margin-top:10px" onclick="show(\'informe\')">Ver mi informe ITV</button>')}}
+function pdfDone(){R.pdf.done=stepsTries>0&&gcDone&&q4Done;if(R.pdf.done&&!$('#goInf')){$('#fbQ4').insertAdjacentHTML('beforeend','<button class="btn primary" id="goInf" style="margin-top:10px" onclick="show(\'informe\')">Ver mi informe ITV</button>')}}
 
 /* ---------- ESTACIÓN 5 ---------- */
 function reportText(){
@@ -828,7 +839,7 @@ function respuestasITV(){
   else t+='  Iconos: sin comprobar\n';
   t+=shareAns?`  Compartió trabajo_volcanes.pdf con ${shareAns.to} · ${shareAns.perm==='view'?'Puede ver':'Puede editar'} (intentos: ${shareTries})\n`:`  Compartir: sin terminar${shareTries?' ('+shareTries+' intentos)':''}\n`;
   t+='Estación 4 · De Word a PDF\n';
-  t+=stepsDone?`  Orden elegido: ${stepsPick.map(i=>i+1).join(' → ')} ${stepsOk?'✓':'✗ (el correcto es 1 → 2 → 3 → 4 → 5)'}\n`:'  Pasos: sin comprobar\n';
+  t+=stepsPick.length?`  Orden elegido (1.er intento): ${stepsPick.map(i=>i+1).join(' → ')} ${stepsOk?'✓':'✗ (el correcto es 1 → 2 → 3 → 4 → 5)'}${stepsTries>1?' · intentos: '+stepsTries:''}\n`:'  Pasos: sin comprobar\n';
   t+=gcAns&&gcDone?`  Guardar como: «${gcAns[2]}» · ${gcAns[1].toUpperCase()} · en ${gcAns[0]} (intentos: ${gcTries})\n`:`  Guardar como: sin terminar${gcTries?' ('+gcTries+' intentos)':''}\n`;
   t+=q4Done?`  Word en línea: ${Q4.o[q4Pick]} ${q4Pick===Q4.a?'✓':'✗'}\n`:'  Pregunta de Word en línea: sin responder\n';
   return t;
@@ -846,7 +857,7 @@ function estadoITV(){
     b:{mode1,o1,res1,ans1,seen:[...seen1],ord:orders1.map(x=>x[0])},
     e:{fs:serN(fs),trash:TRASH.kids.map(n=>Object.assign(serN(n),{from:n._from?n._from.path:''})),got:[...got2]},
     o:{syncDone,syncAns,sels:SY.map((_,i)=>$('#sel'+i).value),shareDone,shareTries,shareAns},
-    p:{shuf:shuf.slice(),pick:pick.slice(),stepsDone,stepsOk,stepsPick,gcDone,gcTries,gcAns,gc:[$('#gcLoc').value,$('#gcType').value,$('#gcName').value],q4Done,q4Pick},
+    p:{shuf:shuf.slice(),pick:pick.slice(),stepsDone,stepsOk,stepsPick,stepsTries,stepsLast,gcDone,gcTries,gcAns,gc:[$('#gcLoc').value,$('#gcType').value,$('#gcName').value],q4Done,q4Pick},
     vids};
 }
 function aplicarITV(s){
@@ -869,8 +880,8 @@ function aplicarITV(s){
       shareDone=!!o.shareDone;shareTries=o.shareTries||0;shareAns=o.shareAns||null;if(shareDone)$('#fb3').innerHTML=SHARE_OK;od3();odRender()}
     const p=s.p;
     if(p){if(p.shuf&&p.shuf.length===shuf.length)p.shuf.forEach((v,i)=>shuf[i]=v);
-      pick=p.pick||[];stepsDone=!!p.stepsDone;stepsOk=!!p.stepsOk;stepsPick=p.stepsPick||[];
-      if(stepsDone){pick=[0,1,2,3,4];$('#fbSteps').innerHTML=stepsFb(stepsOk)}rSteps();
+      pick=p.pick||[];stepsDone=!!p.stepsDone;stepsOk=!!p.stepsOk;stepsPick=p.stepsPick||[];stepsTries=p.stepsTries||(stepsPick.length?1:0);stepsLast=p.stepsLast||stepsPick;
+      if(stepsDone)$('#fbSteps').innerHTML=stepsFb(stepsLast.every((v,i)=>v===i));rSteps();
       if(p.gc){$('#gcLoc').value=p.gc[0];$('#gcType').value=p.gc[1];$('#gcName').value=p.gc[2]}
       gcDone=!!p.gcDone;gcTries=p.gcTries||0;gcAns=p.gcAns||null;if(gcDone)$('#fbGc').innerHTML=gcCard(gcAns?gcAns[2]:$('#gcName').value);
       if(p.q4Done&&p.q4Pick!=null)q4Show(p.q4Pick,false);pdfDone()}
