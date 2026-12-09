@@ -103,6 +103,11 @@ section.st{display:flex;flex-direction:column;gap:16px}
 .ribbon button:disabled{opacity:.45;cursor:default}
 .ribbon svg{width:16px;height:16px}
 .crumbs{display:flex;gap:4px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:.88rem;flex-wrap:wrap}
+.crumbrow{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.crumbrow .crumbs{border-bottom:none;flex:1 1 200px}
+.buscar{display:flex;align-items:center;gap:4px;margin:4px 8px;padding:3px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);flex:0 1 220px}
+.buscar input{border:none;background:none;color:var(--ink);font:inherit;font-size:.85rem;width:100%;min-width:0;outline:none}
+.buscar:focus-within{border-color:var(--accent)}
 .crumbs button{border:none;background:none;color:var(--accent);cursor:pointer;padding:2px 4px;border-radius:4px;font-weight:700}
 .explo{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:250px}
 @media (max-width:520px){.explo{grid-template-columns:110px minmax(0,1fr)}}
@@ -354,7 +359,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
           <button data-a="borrar" class="tr-only">✖ Eliminar para siempre</button>
           <button data-a="vaciar" class="tr-only">🗑 Vaciar papelera</button>
         </div>
-        <div class="crumbs" id="crumbs"></div>
+        <div class="crumbrow"><div class="crumbs" id="crumbs"></div><label class="buscar"><span aria-hidden="true">🔍</span><input id="busca" type="search" placeholder="Buscar en Este equipo" aria-label="Buscar un archivo o carpeta en Este equipo" autocomplete="off"></label></div>
         <div class="explo"><div class="side" id="side"></div><div class="items" id="items"></div></div>
         <div class="status" id="status"></div>
       </div>
@@ -572,11 +577,23 @@ function render2(){
   const here=cur();
   $('#side').innerHTML=fs.kids.map((k,i)=>`<button data-i="${i}" class="${cwd[0]===k?'on':''}">${SIDE_ICO[k.name]||FOLDER}<span>${k.name}</span></button>`).join('');
   $('#side').insertAdjacentHTML('beforeend',`<button data-t="1" class="trashbtn ${cwd[0]===TRASH?'on':''}">${TRASH_ICO}<span>Papelera</span>${TRASH.kids.length?`<span class="cnt">${TRASH.kids.length}</span>`:''}</button>`);
-  $$('#side button').forEach(b=>b.onclick=()=>{cwd=[b.dataset.t?TRASH:fs.kids[+b.dataset.i]];selN=null;renaming=null;render2()});
+  $$('#side button').forEach(b=>b.onclick=()=>{cwd=[b.dataset.t?TRASH:fs.kids[+b.dataset.i]];selN=null;renaming=null;$('#busca').value='';render2()});
   const inTrash=cwd[0]===TRASH;
   $('#crumbs').innerHTML=`<button data-up="1" aria-label="Subir">↑</button><span>${inTrash?'':'Este equipo'}</span>`+cwd.map((d,i)=>` › <button data-c="${i}">${esc(d.name)}</button>`).join('');
   $$('#crumbs [data-c]').forEach(b=>b.onclick=()=>{cwd=cwd.slice(0,+b.dataset.c+1);selN=null;renaming=null;render2()});
   $('#crumbs [data-up]').onclick=()=>{if(cwd.length>1){cwd.pop();selN=null;renaming=null;render2()}};
+  const q=norm(($('#busca')||{}).value||'');
+  if(q){
+    const hits=[];(function walk(d,ruta){(d.kids||[]).forEach(k=>{const r2=ruta.concat(k);if(norm(k.name).includes(q))hits.push({k,ruta});if(k.kids)walk(k,r2)})})(fs,[]);
+    $('#crumbs').innerHTML=`<span>Resultados de la búsqueda de «${esc(($('#busca').value||'').trim())}» en Este equipo</span>`;
+    $('#items').innerHTML=hits.length?hits.map((h,i)=>`<button class="item" data-h="${i}">${isDir(h.k)?FOLDER:fileIco(h.k.name)}<span>${esc(h.k.name)}</span><span class="from">En: ${esc(h.ruta.map(d=>d.name).join(' › '))}</span></button>`).join(''):'<div class="empty">No hay ningún archivo ni carpeta con ese nombre. Mira también en la Papelera.</div>';
+    $$('#items button.item').forEach(b=>{const h=hits[+b.dataset.h];
+      b.onclick=b.ondblclick=()=>{cwd=h.ruta.slice();selN=h.k;renaming=null;$('#busca').value='';render2();
+        $('#status').textContent=`Encontrado: «${h.k.name}» está en ${h.ruta.map(d=>d.name).join(' › ')}.`}});
+    const R3=$('#ribbon');R3.classList.remove('in-trash');R3.querySelectorAll('button').forEach(x=>x.disabled=true);
+    $('#status').textContent=`${hits.length} resultado${hits.length===1?'':'s'} · Pulsa uno para ir a su carpeta.`;
+    return;
+  }
   const items=here.kids.slice().sort((a,b)=>(isDir(b)-isDir(a))||a.name.localeCompare(b.name));
   $('#items').innerHTML=items.length?items.map(k=>{
     const idx=here.kids.indexOf(k);
@@ -589,7 +606,7 @@ function render2(){
   });
   const f=$('#renForm');if(f){const inp=$('#renInput');inp.focus();inp.select();
     f.onsubmit=e=>{e.preventDefault();finishRename(inp.value)};inp.onblur=()=>finishRename(inp.value)}
-  const R2=$('#ribbon');R2.classList.toggle('in-trash',inTrash);
+  const R2=$('#ribbon');R2.classList.toggle('in-trash',inTrash);R2.querySelector('[data-a=nueva]').disabled=false;
   ['restaurar','borrar'].forEach(a=>R2.querySelector(`[data-a=${a}]`).disabled=!selN);
   R2.querySelector('[data-a=vaciar]').disabled=!TRASH.kids.length;
   R2.querySelector('[data-a=abrir]').disabled=!(selN&&isDir(selN));
@@ -598,6 +615,8 @@ function render2(){
   $('#status').textContent=inTrash?`Papelera: ${here.kids.length} elementos${selN?' · 1 seleccionado: '+selN.name:''}`:`${here.kids.length} elementos${selN?' · 1 seleccionado: '+selN.name:''}${clip?' · En el portapapeles: '+clip.node.name+(clip.mode==='cut'?' (cortado)':' (copiado)'):''}`;
   checkTasks();
 }
+$('#busca').addEventListener('input',()=>render2());
+$('#busca').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';render2()}});
 function openN(n){if(isDir(n)){cwd.push(n);selN=null;renaming=null;render2()}else{$('#status').textContent=`Para abrir «${n.name}» haría falta su programa. Aquí solo ordenamos.`}}
 function finishRename(v){
   if(!renaming)return;const n=renaming;renaming=null;v=v.trim();
