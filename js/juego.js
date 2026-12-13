@@ -252,6 +252,7 @@
     cancelar();
     nivelI = i; nivel = NIVELES[i];
     programa = []; objetivoId = null; intentos = 0;
+    quitarPistas();
     $("#inicio").hidden = true; $("#juego").hidden = false;
     $("#titulo-nivel").textContent = nivel.ciudad;
     $("#pais-nivel").textContent = `${nivel.pais} · ${AVENTURAS[nivel.aventura].nombre} · ${nivel.pos + 1} de ${AVENTURAS[nivel.aventura].niveles.length}`;
@@ -344,6 +345,220 @@
     const a = $("#aviso");
     if (!txt) { a.hidden = true; return; }
     a.hidden = false; a.className = "aviso " + (tipo || "mal"); a.textContent = txt;
+  }
+
+  /* ---------- Pistas (13-dic, pedido del profe; como en Robótica) ----------
+     Al fallar: hacia dónde mira Pini, qué tiene delante y qué le falta desde donde se ha quedado.
+     Botón «💡 Pista»: 1.º la ruta (y la idea de la pantalla), 2.º el programa con huecos, 3.º el programa entero
+     + «🎬 Ver el recorrido» (línea animada sobre el tablero). En cada pista, un vídeo corto de la idea (Repetir, Si…)
+     que se abre dentro de la app (js/piensa-videos.js). Soluciones en js/pistas-programa.js. A partir del 2.º fallo
+     el botón parpadea. */
+  let fallosP = 0, nivelPistaP = 0;
+  const DIR_TXT = [["la derecha", "→"], ["abajo", "↓"], ["la izquierda", "←"], ["arriba", "↑"]];
+  // Vídeos comprobados (13-dic-2026): existen y dejan insertarse (oEmbed de YouTube).
+  const VIDEOS_PISTA = {
+    secuencia: { url: "https://www.youtube.com/watch?v=9ImFVrOy-U4", txt: "¿Qué es un algoritmo? (Smile and Learn)" },
+    repetir: { url: "https://www.youtube.com/watch?v=fwOgu-FVP3w", txt: "¿Qué es un bucle? Repetir un número de veces (Smile and Learn)" },
+    hasta: { url: "https://www.youtube.com/watch?v=65Ed9c8ucaY", txt: "Repetir mientras no llegues: el bucle WHILE (Smile and Learn)" },
+    si: { url: "https://www.youtube.com/watch?v=HJPyzX6RCFY", txt: "Los bloques «Si» y «Si… si no» (INTEF)" }
+  };
+  // Simulación rápida (sin dibujar) con las mismas reglas que accion()/correr().
+  function simularProg(prog) {
+    const total = nivel.mapa.join("").split("S").length - 1;
+    let sx = 0, sy = 0; nivel.mapa.forEach((f, y) => { const x = f.indexOf("P"); if (x >= 0) { sx = x; sy = y; } });
+    const p = { x: sx, y: sy, dir: nivel.dir, sellos: new Set() }; let pasos = 0;
+    const del = (g) => { const d = DIRS[(p.dir + g + 4) % 4]; return celda(p.x + d[0], p.y + d[1]); };
+    const cum = (c) => c === "salto" ? (del(0) === "B" || del(0) === "W") : c === "camino" ? pisable(del(0)) : c === "izq" ? pisable(del(-1)) : c === "der" ? pisable(del(1)) : false;
+    function acc(t) {
+      const [dx, dy] = DIRS[p.dir];
+      if (t === "izq") p.dir = (p.dir + 3) % 4; else if (t === "der") p.dir = (p.dir + 1) % 4;
+      else if (t === "avanzar") { if (!pisable(celda(p.x + dx, p.y + dy))) throw "x"; p.x += dx; p.y += dy; }
+      else if (t === "atras") { if (!pisable(celda(p.x - dx, p.y - dy))) throw "x"; p.x -= dx; p.y -= dy; }
+      else if (t === "saltar") { const m = celda(p.x + dx, p.y + dy); if (m === "X" || m === null || m === " " || !pisable(celda(p.x + 2 * dx, p.y + 2 * dy))) throw "x"; p.x += 2 * dx; p.y += 2 * dy; }
+      const c = celda(p.x, p.y); if (c === "S") p.sellos.add(p.x + "," + p.y);
+      if (c === "G" && p.sellos.size === total) throw "ok";
+    }
+    function run(l) {
+      for (const b of l) {
+        if (++pasos > LIMITE) throw "x";
+        if (b.t === "repetir") { for (let i = 0; i < b.n; i++) run(b.cuerpo); continue; }
+        if (b.t === "hasta") { for (;;) { const a = pasos; run(b.cuerpo); if (pasos === a || !b.cuerpo.length || ++pasos > LIMITE) throw "x"; } }
+        if (b.t === "si") { if (cum(b.cond)) run(b.cuerpo); else if (b.sino) run(b.sino); continue; }
+        acc(b.t);
+      }
+    }
+    try { run(prog); } catch (e) { return e === "ok"; }
+    return false;
+  }
+  // Camino más corto (solo flechas y saltos) desde un estado hasta la bandera con todos los sellos.
+  // Primero sin «Atrás» (si se puede girar), que es como se piensa la ruta; si no sale, con «Atrás».
+  function caminoDesde(x, y, dir, sellos) {
+    const tiene = (t) => nivel.bloques.includes(t);
+    return (tiene("atras") && (tiene("izq") || tiene("der")) && caminoBFS(x, y, dir, sellos, false)) || caminoBFS(x, y, dir, sellos, true);
+  }
+  function caminoBFS(x, y, dir, sellos, conAtras) {
+    const S = []; nivel.mapa.forEach((f, yy) => [...f].forEach((c, xx) => { if (c === "S") S.push(xx + "," + yy); }));
+    const todos = (1 << S.length) - 1;
+    let m0 = 0; S.forEach((k, i) => { if (sellos.has(k)) m0 |= 1 << i; });
+    const prims = nivel.bloques.filter((t) => ["avanzar", "izq", "der", "saltar"].includes(t) || (conAtras && t === "atras"));
+    const clave = (e) => e.x + "," + e.y + "," + e.d + "," + e.m;
+    const ini = { x, y, d: dir, m: m0, camino: [] }, vistos = new Set([clave(ini)]);
+    let cola = [ini];
+    while (cola.length) {
+      const sig = [];
+      for (const e of cola) for (const t of prims) {
+        let { x: nx, y: ny, d } = e; const [dx, dy] = DIRS[d];
+        if (t === "izq") d = (d + 3) % 4; else if (t === "der") d = (d + 1) % 4;
+        else if (t === "avanzar") { if (!pisable(celda(nx + dx, ny + dy))) continue; nx += dx; ny += dy; }
+        else if (t === "atras") { if (!pisable(celda(nx - dx, ny - dy))) continue; nx -= dx; ny -= dy; }
+        else if (t === "saltar") { const md = celda(nx + dx, ny + dy); if (md !== "B" && md !== "W") continue; if (!pisable(celda(nx + 2 * dx, ny + 2 * dy))) continue; nx += 2 * dx; ny += 2 * dy; }
+        let m = e.m; const k = S.indexOf(nx + "," + ny); if (k >= 0) m |= 1 << k;
+        const n = { x: nx, y: ny, d, m, camino: e.camino.concat([[t, nx, ny]]) };
+        if (celda(nx, ny) === "G" && m === todos) return n.camino;
+        const c = clave(n); if (vistos.has(c)) continue; vistos.add(c); sig.push(n);
+      }
+      cola = sig;
+    }
+    return null;
+  }
+  // «Avanza 3 →», «Gira a la derecha ↻»… agrupando pasos iguales seguidos.
+  function rutaEnFrases(camino, dir) {
+    const out = []; let d = dir;
+    camino.forEach(([t, x, y]) => {
+      if (t === "izq") d = (d + 3) % 4; else if (t === "der") d = (d + 1) % 4;
+      const c = celda(x, y), extra = c === "S" ? " (sello ⭐)" : c === "G" ? " (¡bandera!)" : "";
+      const ult = out[out.length - 1];
+      if (ult && ult.t === t && (t === "avanzar" || t === "atras" || t === "saltar") && !ult.extra) { ult.n++; ult.extra = extra; return; }
+      out.push({ t, n: 1, d, extra });
+    });
+    return out.map((p) => {
+      const s = SIMBOLOS[p.t], f = DIR_TXT[p.d][1], veces = p.n > 1 ? ` ${p.n} veces` : "";
+      const txt = p.t === "avanzar" ? `${s} Avanzar${veces} ${f}` : p.t === "atras" ? `${s} Atrás${veces}` : p.t === "saltar" ? `${s} Saltar${veces} ${f}` : `${s} ${NOMBRES[p.t]} (ahora miras hacia ${DIR_TXT[p.d][0]} ${DIR_TXT[p.d][1]})`;
+      return txt + p.extra;
+    });
+  }
+  // Programa en bloques (HTML). huecos = true: sin números de Repetir ni el interior de los Si.
+  function progHTML(lista, huecos) {
+    return `<ol class="pista-prog">${lista.map((b) => {
+      if (b.t === "repetir") return `<li><span class="pb c-repetir">⟳ Repetir ${huecos ? "<b>¿?</b>" : b.n} veces</span>${progHTML(b.cuerpo, huecos)}</li>`;
+      if (b.t === "hasta") return `<li><span class="pb c-hasta">⚑ Repetir hasta llegar a la bandera</span>${progHTML(b.cuerpo, huecos)}</li>`;
+      if (b.t === "si") {
+        const dentro = (l) => huecos ? `<ol class="pista-prog"><li><span class="pb hueco">¿Qué hace aquí?</span></li></ol>` : progHTML(l, false);
+        return `<li><span class="pb c-si">? Si ${CONDICIONES[b.cond]}</span>${dentro(b.cuerpo)}${b.sino ? `<span class="pb c-si">si no</span>${b.sino.length === 1 && b.sino[0].t === "si" && !huecos ? progHTML(b.sino, false) : dentro(b.sino)}` : ""}</li>`;
+      }
+      return `<li><span class="pb t-${b.t}">${SIMBOLOS[b.t]} ${NOMBRES[b.t]}</span></li>`;
+    }).join("")}</ol>`;
+  }
+  function solucionNivel() {
+    const tabla = (window.SOLUCIONES_PROG || {})[AC ? "ac" : "normal"] || {};
+    const s = tabla[nivel.ciudad];
+    if (s && simularProg(s)) return s;
+    let sx = 0, sy = 0; nivel.mapa.forEach((f, y) => { const x = f.indexOf("P"); if (x >= 0) { sx = x; sy = y; } });
+    const c = caminoDesde(sx, sy, nivel.dir, new Set());
+    return c ? c.map(([t]) => ({ t })) : null;
+  }
+  function ideaNivel() {
+    const b = nivel.bloques;
+    if (b.includes("hasta")) return { video: "si", txt: "Aquí no se cuentan los pasos: un solo programa dentro de «⚑ Repetir hasta llegar a la bandera» tiene que servir para todo el camino. Dentro, pregunta con «? Si…»: si hay algo que saltar, salta; si hay camino, avanza; si el camino gira, gira. Prueba el programa paso a paso con la velocidad Lenta." };
+    if (b.includes("repetir")) return { video: "repetir", txt: "Busca el trozo del camino que se repite (por ejemplo «avanza, gira, avanza, gira») y mételo dentro de un «⟳ Repetir». Cuenta cuántas veces se repite. Si dentro hay otro trozo que se repite, puedes poner un Repetir dentro de otro." };
+    return { video: "secuencia", txt: AC ? "Mira hacia dónde mira Pini. Pon las flechas en orden, una detrás de otra." : "Un programa es una lista de órdenes en orden. Mira hacia dónde mira Pini antes de cada giro: «Girar a la derecha» es la derecha de Pini, no la tuya." };
+  }
+  function enlaceVideo(clave) {
+    const v = VIDEOS_PISTA[clave]; if (!v) return "";
+    return `<p class="pista-video">📺 <a href="${v.url}" target="_blank" rel="noopener">Vídeo: ${v.txt}</a></p>`;
+  }
+  function cajaPistaP(html, nivelTxt) {
+    const p = $("#pista-prog"); if (!p) return;
+    p.hidden = !html; p.dataset.nivel = nivelTxt || "";
+    $("#juego").classList.toggle("con-pista", !!html);
+    p.innerHTML = html ? `<button type="button" class="pista-cerrar" aria-label="Cerrar la pista">✕</button>${html}` : "";
+    const x = p.querySelector(".pista-cerrar"); if (x) x.onclick = () => cajaPistaP("");
+    const v = p.querySelector("#prog-ver-demo"); if (v) v.onclick = verRecorridoP;
+    if (PUZLE && window.EditorBloques) setTimeout(() => window.EditorBloques.redimensionar(), 0);   // el área de bloques cambia de alto
+    if (html) p.scrollTop = 0;
+  }
+  const QUE_HAY = { X: "un árbol 🌳", B: "una maleta 🧳", W: "un canal de agua 🌊", " ": "el borde del camino", S: "un sello ⭐", G: "la bandera 🚩", ".": "camino libre", P: "camino libre" };
+  // Tras un fallo (o al no llegar): dónde se ha quedado Pini y qué le falta.
+  function consejoFalloP(motivo) {
+    fallosP++;
+    const delanteC = celda(pj.x + DIRS[pj.dir][0], pj.y + DIRS[pj.dir][1]);
+    // El aviso rojo/azul pasa a la caja de la pista (así no ocupan sitio los dos).
+    const av = $("#aviso"), txtAviso = av && !av.hidden ? av.textContent : "";
+    if (av) av.hidden = true;
+    let html = (txtAviso ? `<p class="pista-aviso"><b>${txtAviso.replace(/</g, "&lt;")}</b></p>` : "") + `<p><b>🔎 Lee esto:</b> Pini se ha parado mirando hacia <b>${DIR_TXT[pj.dir][0]} ${DIR_TXT[pj.dir][1]}</b>. Delante tiene ${QUE_HAY[delanteC === null ? " " : delanteC] || "camino"}.`;
+    if (pj.total) html += ` Lleva ${pj.sellos.size} de ${pj.total} sellos.`;
+    html += "</p>";
+    const usaSi = nivel.bloques.includes("hasta");
+    if (usaSi) {
+      const cons = delanteC === "B" || delanteC === "W" ? "«? Si hay algo que saltar delante» → «⤴ Saltar»"
+        : !pisable(delanteC) && pisable(celda(pj.x + DIRS[(pj.dir + 1) % 4][0], pj.y + DIRS[(pj.dir + 1) % 4][1])) ? "«? Si hay camino a la derecha» → «Girar a la derecha»"
+        : !pisable(delanteC) ? "«? Si hay camino a la izquierda» → «Girar a la izquierda»" : "«? Si hay camino delante» → «↑ Avanzar»";
+      html += `<p>En este punto a tu programa le ha faltado algo como ${cons}. ¿Está dentro del «⚑ Repetir hasta llegar»?</p>`;
+    } else {
+      const c = caminoDesde(pj.x, pj.y, pj.dir, pj.sellos);
+      if (c && c.length) {
+        const fr = rutaEnFrases(c, pj.dir);
+        html += `<p>${motivo === "corto" ? "Te faltan bloques. Desde donde está Pini sigue así:" : "Desde aquí, el camino bueno es:"}</p><ol>${fr.slice(0, 3).map((t) => `<li>${t}</li>`).join("")}${fr.length > 3 ? "<li>…</li>" : ""}</ol>`;
+      }
+    }
+    if (fallosP >= 2) html += `<p>💡 ¿Te atascas? Pulsa <b>Pista</b>${fallosP >= 3 ? " (la 3.ª enseña el programa y el recorrido 🎬)" : ""}.</p>`;
+    cajaPistaP(html, "fallo");
+    const b = $("#btn-pista"); if (b) b.classList.toggle("parpadea", fallosP >= 2);
+  }
+  // Botón «Pista»: cada pulsación da un poco más de ayuda.
+  function darPistaP() {
+    nivelPistaP = Math.min(3, nivelPistaP + 1);
+    const b = $("#btn-pista"); if (b) b.classList.remove("parpadea");
+    const idea = ideaNivel(), sol = solucionNivel();
+    let sx = 0, sy = 0; nivel.mapa.forEach((f, y) => { const x = f.indexOf("P"); if (x >= 0) { sx = x; sy = y; } });
+    const camino = caminoDesde(sx, sy, nivel.dir, new Set());
+    let html = `<p><b>💡 Pista 1 · La idea.</b> ${idea.txt}</p>`;
+    if (camino) html += `<p>Pini empieza mirando hacia ${DIR_TXT[nivel.dir][0]} ${DIR_TXT[nivel.dir][1]}. El camino es:</p><ol>${rutaEnFrases(camino, nivel.dir).map((t) => `<li>${t}</li>`).join("")}</ol>`;
+    if (nivelPistaP >= 2 && sol) {
+      const huecos = sol.some((x) => x.cuerpo);
+      html += huecos ? `<p><b>💡 Pista 2 · El programa con huecos.</b> Tu programa puede tener esta forma. Rellena lo que falta:</p>${progHTML(sol, true)}`
+        : `<p><b>💡 Pista 2 · Así empieza el programa:</b></p>${progHTML(sol.slice(0, Math.ceil(sol.length / 2)), false)}<p><small>…y sigue tú.</small></p>`;
+    }
+    if (nivelPistaP >= 3 && sol) {
+      const n = contar(sol);
+      html += `<p><b>💡 Pista 3 · Un programa que funciona</b> (${n} bloque${n === 1 ? "" : "s"}${n <= nivel.reto ? ", ¡3 estrellas!" : ""}):</p>${progHTML(sol, false)}<p><button type="button" class="btn sec" id="prog-ver-demo">🎬 Ver el recorrido</button></p>`;
+    }
+    html += enlaceVideo(idea.video);
+    if (idea.video === "si") html += enlaceVideo("hasta");
+    if (nivelPistaP < 3) html += `<p><small>Pulsa otra vez «Pista» para más ayuda.</small></p>`;
+    cajaPistaP(html, "pista");
+  }
+  // «Vídeo» del recorrido: una línea que se dibuja casilla a casilla sobre el tablero y un punto que la recorre.
+  function verRecorridoP() {
+    const t = $("#tablero"); if (!t) return;
+    let sx = 0, sy = 0; nivel.mapa.forEach((f, y) => { const x = f.indexOf("P"); if (x >= 0) { sx = x; sy = y; } });
+    const camino = caminoDesde(sx, sy, nivel.dir, new Set()); if (!camino) return;
+    const centro = (x, y) => { const c = t.querySelector(`.celda[data-xy="${x},${y}"]`); return c ? [c.offsetLeft + c.offsetWidth / 2, c.offsetTop + c.offsetHeight / 2] : [0, 0]; };
+    const xy = [centro(sx, sy)];
+    camino.forEach(([tp, x, y]) => { if (tp !== "izq" && tp !== "der") xy.push(centro(x, y)); });
+    let svg = $("#prog-demo");
+    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "prog-demo"; t.appendChild(svg); }
+    const g = Math.max(6, t.offsetWidth / nivel.mapa[0].length / 8);
+    svg.setAttribute("viewBox", `0 0 ${t.offsetWidth} ${t.offsetHeight}`);
+    svg.innerHTML = `<polyline fill="none" stroke="#ffd400" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" opacity=".9" points="${xy.map((p) => p.join(",")).join(" ")}"/><circle r="${g * 1.4}" fill="#c8102e" stroke="#fff" stroke-width="${g / 2}"/>`;
+    const linea = svg.querySelector("polyline"), punta = svg.querySelector("circle");
+    let largo = 0; for (let k = 1; k < xy.length; k++) largo += Math.hypot(xy[k][0] - xy[k - 1][0], xy[k][1] - xy[k - 1][1]);
+    linea.style.strokeDasharray = largo; linea.style.strokeDashoffset = largo; svg.style.display = "";
+    const ms = Math.max(2500, xy.length * 450), t0 = performance.now(), yo = ++verRecorridoP.n;
+    (function paso(ahora) {
+      if (yo !== verRecorridoP.n) return;
+      const k = Math.min(1, (ahora - t0) / ms); let r = k * largo, p = xy[0];
+      linea.style.strokeDashoffset = largo - r;
+      for (let i = 1; i < xy.length; i++) { const s = Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]); if (r <= s) { const f = s ? r / s : 0; p = [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f]; break; } r -= s; p = xy[i]; }
+      punta.setAttribute("cx", p[0]); punta.setAttribute("cy", p[1]);
+      if (k < 1) requestAnimationFrame(paso); else setTimeout(() => { if (yo === verRecorridoP.n) svg.style.display = "none"; }, 4000);
+    })(t0);
+  }
+  verRecorridoP.n = 0;
+  function quitarPistas() {
+    fallosP = 0; nivelPistaP = 0; cajaPistaP(""); verRecorridoP.n++;
+    const d = $("#prog-demo"); if (d) d.style.display = "none";
+    const b = $("#btn-pista"); if (b) b.classList.remove("parpadea");
   }
 
   /* ---------- Editor de programa ---------- */
@@ -535,13 +750,15 @@
       if (e.tipo === "cancelado") return;
       if (e.tipo === "victoria") return victoria();
       valorar(false);
-      return fallo(e.txt);
+      fallo(e.txt);
+      return consejoFalloP("fallo");
     }
     marcar(null); corriendo = false; botones();
     const c = celda(pj.x, pj.y);
     valorar(false, c === "G");
     if (c === "G") aviso(`Has llegado, pero te faltan ${pj.total - pj.sellos.size} sello(s) del pasaporte.`);
     else aviso("Todavía no has llegado a la bandera. Añade más bloques o cambia alguno.", "info");
+    consejoFalloP(c === "G" ? "sellos" : "corto");
   }
 
   function fallo(txt) {
@@ -554,6 +771,7 @@
 
   async function victoria() {
     marcar(null); corriendo = false; botones();
+    cajaPistaP(""); { const b = $("#btn-pista"); if (b) b.classList.remove("parpadea"); }
     $("#sprite").classList.add("fiesta");
     const n = contar(programa);
     const est = n <= nivel.reto ? 3 : n <= nivel.reto + 2 ? 2 : 1;
@@ -716,6 +934,7 @@
   };
   $("#btn-volver").onclick = () => { location.hash = "programa"; };
   $("#btn-ejecutar").onclick = ejecutar;
+  { const bp = $("#btn-pista"); if (bp) bp.onclick = darPistaP; }
   $("#btn-reiniciar").onclick = () => { cancelar(); marcar(null); reiniciarPersonaje(); aviso(null); };
   $("#btn-borrar").onclick = () => { if (PUZLE) { window.EditorBloques.borrar(); cuentaPuzle(); } programa = []; objetivoId = null; reiniciarPersonaje(); pintarPrograma(); aviso(null); };
   $("#velo").addEventListener("click", (e) => { if (e.target.id === "velo") $("#velo").hidden = true; });
