@@ -50,13 +50,15 @@
   .caras button span { font-size: 36px; line-height: 1.1; }
   .caras button[aria-pressed="true"] { background: var(--navy); color: #fff; outline: 4px solid var(--gold); }
 </style>
+<link rel="stylesheet" href="../css/piensa-facil.css">
 </head>
 <body>
 <header><a class="volver" href="../#piensa">← Piensa</a><h1 id="tit">Piensa</h1></header>
 <main>
   <section class="caja"><h2>📖 Leemos</h2><p class="lectura" id="lectura"></p><button type="button" id="leer">🔊 Escuchar</button></section>
+  <section class="caja" id="caja-mis" hidden><h2>🧭 Misiones</h2><div id="mis"></div></section>
   <section class="caja" id="caja-video"><h2>🎬 Vemos el vídeo</h2><div class="video" id="video"></div></section>
-  <section class="caja" id="caja-videos" hidden><h2>🎬 Vemos los vídeos y respondemos</h2><p style="margin:0 0 10px">Mira cada vídeo con tu profe. Debajo, escribe tu respuesta y pulsa <b>«Comprobar»</b>.</p><div id="videos"></div></section>
+  <section class="caja" id="caja-videos" hidden><h2>🎬 Vemos los vídeos y respondemos</h2><p style="margin:0 0 10px" id="videos-ayuda">Mira cada vídeo con tu profe. Debajo, escribe tu respuesta y pulsa <b>«Comprobar»</b>.</p><div id="videos"></div></section>
   <section class="caja" id="juego"><h2>🎮 ¿Está bien o mal?</h2><div id="carta"></div></section>
   <section class="caja" id="caja-auto" hidden><h2>🪞 Mi autoevaluación</h2><div id="auto"></div></section>
   <section class="caja" id="caja-llave" hidden><h2>🔑 Mi llave</h2><div id="llave"></div></section>
@@ -64,6 +66,7 @@
 <script src="../js/personajes.js"></script>
 <script src="../js/rincones-datos.js"></script>
 <script src="../js/adaptacion.js"></script>
+<script src="../js/piensa-facil-misiones.js"></script>
 <script>
 (function () {
   "use strict";
@@ -94,19 +97,40 @@
     return hits >= v.ev.n;
   }
   // Un vídeo está hecho si la respuesta está bien o si lo ha intentado dos veces (su profe lo revisa).
-  const hechoV = (i) => !!(st.ok[i] || (st.intentos[i] >= 2 && st.resp[i]));
+  // 13-dic: si el vídeo trae «op», la pregunta es tipo test (se elige un dibujo, no se escribe): hecho al acertar.
+  const hechoV = (i) => !!(st.ok[i] || (!VIDS[i].op && st.intentos[i] >= 2 && st.resp[i]));
   function pintarVideos() {
     if (!VIDS.length) return;
     $("#caja-video").hidden = true; $("#caja-videos").hidden = false;
+    if (VIDS.some((v) => v.op)) $("#videos-ayuda").innerHTML = "Mira cada vídeo con tu profe. Debajo, pulsa 🔊 para escuchar la pregunta y <b>elige la respuesta buena</b>.";
     $("#videos").innerHTML = VIDS.map((v, i) => `<div class="vf" id="vf-${i}"><h3>${i + 1}. ${esc(v.t)}</h3>
       <div class="video"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0" title="Vídeo: ${esc(v.t)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
       <p class="preg"><button type="button" class="mini oir" data-i="${i}" aria-label="Escuchar la pregunta">🔊</button><span>${esc(v.q)}</span></p>
-      <textarea id="vr-${i}" rows="2" aria-label="Tu respuesta: ${esc(v.q)}" placeholder="Escribe aquí…"></textarea>
+      ${v.op ? `<div class="m-ops">${v.op.map((o, j) => `<button type="button" class="m-op vop" data-i="${i}" data-j="${j}"><span class="m-dib" aria-hidden="true">${o[0]}</span><span>${esc(o[1])}</span></button>`).join("")}</div>
+      <p class="rfb" id="vfb-${i}" aria-live="polite"></p></div>` : `<textarea id="vr-${i}" rows="2" aria-label="Tu respuesta: ${esc(v.q)}" placeholder="Escribe aquí…"></textarea>
       <div class="botones" style="justify-content:flex-start"><button type="button" class="comp" data-i="${i}">✅ Comprobar</button></div>
-      <p class="rfb" id="vfb-${i}" aria-live="polite"></p></div>`).join("");
-    document.querySelectorAll("#videos .oir").forEach((b) => (b.onclick = () => leer(VIDS[+b.dataset.i].q)));
+      <p class="rfb" id="vfb-${i}" aria-live="polite"></p></div>`}`).join("");
+    document.querySelectorAll("#videos .oir").forEach((b) => (b.onclick = () => { const v = VIDS[+b.dataset.i]; leer(v.op ? v.q + " " + v.op.map((o) => o[1]).join(". ") : v.q); }));
+    document.querySelectorAll("#videos .vop").forEach((b) => (b.onclick = () => elegir(+b.dataset.i, +b.dataset.j, true)));
     document.querySelectorAll("#videos .comp").forEach((b) => (b.onclick = () => comprobar(+b.dataset.i, true)));
     document.querySelectorAll("#videos textarea").forEach((ta) => ta.addEventListener("input", () => { st.resp[+ta.id.slice(3)] = ta.value; cambio(); }));
+  }
+  function elegir(i, j, nuevo) {
+    const v = VIDS[i], fb = $("#vfb-" + i), ok = !!(v.op[j] && v.op[j][2]);
+    if (nuevo) { st.resp[i] = j; st.intentos[i] = (st.intentos[i] || 0) + 1; if (ok) st.ok[i] = true; }
+    const bs = document.querySelectorAll(`#vf-${i} .vop`);
+    if (st.ok[i]) {
+      const buena = v.op.findIndex((o) => o[2]);
+      bs.forEach((b) => { b.disabled = true; b.classList.toggle("good", +b.dataset.j === buena); });
+      fb.className = "rfb si"; fb.textContent = "😊 ¡Muy bien!";
+      if (nuevo) leer("¡Muy bien!");
+    } else if (nuevo) {
+      const b = document.querySelector(`#vf-${i} .vop[data-j="${j}"]`); if (b) { b.classList.add("nope"); b.disabled = true; }
+      const t = "🤔 No. " + (v.pista || "Prueba otra vez.");
+      fb.className = "rfb no"; fb.textContent = t; leer(t.replace(/^\S+\s/, ""));
+    }
+    $("#vf-" + i).classList.toggle("ok", hechoV(i));
+    if (nuevo) { cambio(); revisarFin(); }
   }
   function comprobar(i, nuevo) {
     const v = VIDS[i], ta = $("#vr-" + i), fb = $("#vfb-" + i), txt = ta.value.trim();
@@ -167,21 +191,31 @@
     if (!st.juego) return;
     const faltan = VIDS.map((v, i) => i).filter((i) => !hechoV(i));
     $("#caja-llave").hidden = false;
+    if (MISC && !MISC.todas()) { $("#llave").innerHTML = `<p class="falta">Te faltan misiones (arriba): ${esc(MISC.faltan().join(", "))}.</p>`; return; }
     if (faltan.length) { $("#llave").innerHTML = `<p class="falta">Te falta responder ${faltan.length === 1 ? "el vídeo " + (faltan[0] + 1) : faltan.length + " vídeos (" + faltan.map((i) => i + 1).join(", ") + ")"}.</p>`; return; }
     if (AUTO && !st.autoEnviada) { $("#llave").innerHTML = `<p class="falta">Ahora haz tu autoevaluación (arriba) y envíala.</p>`; return; }
-    darLlave(st.juego.nota);
+    // Con misiones, la nota de la llave es la media del juego y de las misiones.
+    darLlave(MISC ? Math.max(1, Math.min(5, Math.round((st.juego.nota + MISC.nota()) / 2))) : st.juego.nota);
     $("#llave").innerHTML = `<p class="fin">🔑 ¡Ya tienes tu llave!</p><p class="fin">Vuelve a Piensa y pulsa <b>«Enviar mi llave»</b>.</p><div class="botones"><a href="../#piensa"><button type="button">← Volver a Piensa</button></a></div>`;
   }
 
   // Avance guardado (este ordenador + hoja del profe), con js/piensa-progreso.js.
   const cambio = () => { if (window.PiensaProgreso) window.PiensaProgreso.cambio(); };
+  // 13-dic: misiones adaptadas (pantallas de la actividad normal, muy sencillas) en js/piensa-facil-misiones.js.
+  const MISC = window.MisionesAC && window.MisionesAC.tiene(slug)
+    ? window.MisionesAC.montar(slug, $("#mis"), { leer, cambio: () => { cambio(); revisarFin(); } }) : null;
+  if (MISC) $("#caja-mis").hidden = false;
   window.PIENSA_ESTADO = {
     parada: "facil-" + slug,
-    recoger: () => JSON.parse(JSON.stringify(Object.assign({ v: 1 }, st))),
+    recoger: () => JSON.parse(JSON.stringify(Object.assign({ v: 1 }, st, MISC ? { mis: MISC.estado() } : {}))),
     aplicar: (o) => {
       if (!o || o.v !== 1) return;
       Object.assign(st, { resp: o.resp || {}, ok: o.ok || {}, intentos: o.intentos || {}, juego: o.juego || null, auto: o.auto || null, autoEnviada: !!o.autoEnviada });
-      VIDS.forEach((v, i) => { const ta = $("#vr-" + i); if (ta && st.resp[i]) { ta.value = st.resp[i]; comprobar(i, false); } });
+      if (MISC && o.mis) MISC.aplicar(o.mis);
+      VIDS.forEach((v, i) => {
+        if (v.op) { if (st.ok[i]) elegir(i, 0, false); return; }
+        const ta = $("#vr-" + i); if (ta && st.resp[i]) { ta.value = st.resp[i]; comprobar(i, false); }
+      });
       pintarAuto();
       if (st.juego) { i = st.juego.n; aciertos = st.juego.aciertos; final(true); }
       revisarFin();

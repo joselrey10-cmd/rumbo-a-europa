@@ -188,20 +188,22 @@
     { titulo: "La gran aventura", texto: "El reto final: Reino Unido, Suecia, Finlandia y Grecia. ¡Tú puedes!", inicio: ["A5", "N"], metas: [["B3", "Reino Unido"], ["D2", "Suecia"], ["E1", "Finlandia"], ["E6", "Grecia"]], exige: { prime: ["repetir"] } }
   ];
 
-  /* ---------- Piensa: lectura corta, vídeo y juego de «bien o mal» ---------- */
+  /* ---------- Piensa: lectura corta, vídeo y juego de «bien o mal» ----------
+     13-dic: ITV, Contraseñas y Cartero tienen además misiones (js/piensa-facil-misiones.js),
+     todos sus vídeos con pregunta tipo test y autoevaluación con caras. */
   // juego: [dibujo, frase, true si está bien]
   window.PIENSA_AC = {
     itv: { lectura: "El ordenador tiene pantalla, teclado y ratón. Si no se oye, subimos el sonido. Si algo falla, pedimos ayuda.", video: "egTWbikmo4A",
-      // 9-dic (pedido del profe): los mismos vídeos que la ITV normal, cada uno con su recuadro para responder.
-      // ev: palabras que valen (basta con una de cada grupo); vale: true = cualquier respuesta de 1 palabra vale.
+      // 9-dic: los mismos vídeos que la ITV normal. 13-dic (pedido del profe): pregunta tipo test con dibujos, sin escribir.
+      // op: [dibujo, respuesta, true si es la buena]. Las misiones de esta parada están en js/piensa-facil-misiones.js.
       videos: [
-        { id: "egTWbikmo4A", t: "Las partes del ordenador", q: "Escribe dos partes del ordenador.", ev: { g: [["pantalla", "monitor", "teclado", "raton", "altavoz", "altavoces", "torre", "portatil", "cargador", "cable", "auricular", "cascos", "camara", "microfono", "tecla", "boton", "bateria", "impresora"]], n: 2 }, pista: "Mira tu ordenador: pantalla, teclado…" },
-        { id: "4iIDYca5hck", t: "Internet y el wifi", q: "¿Para qué sirve el wifi?", ev: { g: [["internet", "conect", "red", "ver", "video", "jugar", "buscar", "pagina", "web", "correo", "youtube"]], n: 1 }, pista: "Con el wifi entramos en… ¿internet?" },
-        { id: "5-A8mvhQG7Y", t: "La barra de tareas", q: "Escribe un icono de la barra de tareas.", ev: { g: [["inicio", "windows", "buscar", "lupa", "navegador", "edge", "chrome", "internet", "carpeta", "explorador", "word", "teams", "reloj", "hora", "wifi", "sonido", "volumen", "altavoz", "bateria"]], n: 1 }, pista: "Abajo en la pantalla: el reloj, el sonido, la carpeta…" },
-        { id: "cz1zgct2ADw", t: "El explorador de archivos", q: "¿Qué guardamos en las carpetas?", ev: { g: [["archivo", "fichero", "trabajo", "foto", "imagen", "document", "dibujo", "video", "musica", "cancion", "juego", "deberes", "cosas", "carpeta"]], n: 1 }, pista: "Guardamos trabajos, fotos…" },
-        { id: "RJ3VBzttVH4", t: "Crear carpetas", q: "Escribe el nombre de una carpeta que crearías.", vale: true, pista: "Por ejemplo: Fotos, Lengua…" },
-        { id: "AH9shd49T-8", t: "OneDrive", q: "¿Dónde guarda OneDrive tus trabajos?", ev: { g: [["nube", "internet", "onedrive", "red", "cuenta"]], n: 1 }, pista: "Mira el dibujo de OneDrive: es una…" },
-        { id: "0-Qg3DFtYw8", t: "De Word a PDF", q: "¿En qué convertimos el documento de Word?", ev: { g: [["pdf"]], n: 1 }, pista: "Son tres letras: P, D, F." }
+        { id: "egTWbikmo4A", t: "Las partes del ordenador", q: "¿Con qué escribimos las letras?", op: [["⌨️", "Con el teclado", true], ["🖱️", "Con el ratón", false], ["🔊", "Con los altavoces", false]] },
+        { id: "4iIDYca5hck", t: "Internet y el wifi", q: "¿Para qué sirve el wifi?", op: [["🖨️", "Para imprimir", false], ["🌐", "Para entrar en internet", true], ["💡", "Para dar luz", false]] },
+        { id: "5-A8mvhQG7Y", t: "La barra de tareas", q: "¿Dónde está la barra de tareas?", op: [["⌨️", "En el teclado", false], ["🖱️", "Debajo del ratón", false], ["⬇️", "Abajo en la pantalla", true]] },
+        { id: "cz1zgct2ADw", t: "El explorador de archivos", q: "¿Qué vemos en el explorador de archivos?", op: [["📁", "Mis carpetas y mis archivos", true], ["🌦️", "El tiempo que hace", false], ["📺", "La tele", false]] },
+        { id: "RJ3VBzttVH4", t: "Crear carpetas", q: "¿Para qué sirven las carpetas?", op: [["🍎", "Para comer", false], ["🗂️", "Para ordenar mis trabajos", true], ["⚽", "Para jugar al fútbol", false]] },
+        { id: "AH9shd49T-8", t: "OneDrive", q: "¿Dónde guarda OneDrive mis trabajos?", op: [["🎒", "En la mochila", false], ["📒", "En el cuaderno", false], ["☁️", "En la nube, en internet", true]] },
+        { id: "0-Qg3DFtYw8", t: "De Word a PDF", q: "¿En qué convertimos el documento de Word?", op: [["📕", "En un PDF", true], ["🖼️", "En una foto", false], ["🎵", "En una canción", false]] }
       ],
       auto: {
         "1.2.2": "Sé abrir una carpeta y encontrar mi archivo.",
@@ -210,8 +212,31 @@
       },
       juego: [["🔊", "No se oye: subo el sonido.", true], ["🔨", "El ordenador no va: le doy un golpe.", false], ["🙋", "Algo falla: pido ayuda a mi profe.", true], ["🥤", "Pongo mi zumo encima del teclado.", false]] },
     contrasenas: { lectura: "La contraseña es secreta. No se la decimos a nadie. Solo la saben mi familia y mi profe.", video: "Cp4Tiq3LOrc",
+      videos: [
+        { id: "Cp4Tiq3LOrc", t: "Una contraseña segura", q: "¿Cómo es una contraseña segura?", op: [["💪", "Larga, con letras, números y símbolos", true], ["🐣", "Corta, como 1234", false], ["🐶", "El nombre de mi perro", false]] },
+        { id: "dRSiu13_AUk", t: "Contraseñas fáciles de recordar", q: "¿Qué me ayuda a recordar mi contraseña?", op: [["📢", "Decírsela a todos", false], ["💭", "Una frase que solo yo sé", true], ["📝", "Pegarla en la pantalla", false]] },
+        { id: "dWmPIFkRHp4", t: "¿El nombre de tu mascota?", q: "¿Uso el nombre de mi mascota como contraseña?", op: [["✅", "Sí, es muy buena idea", false], ["🤷", "Da igual", false], ["🚫", "No, es fácil de adivinar", true]] },
+        { id: "Ls5AvCIbZB0", t: "La verificación en dos pasos", q: "La verificación en dos pasos es…", op: [["🔐", "Un segundo candado: un código más", true], ["🚶", "Andar dos pasos", false], ["🔓", "Quitar la contraseña", false]] },
+        { id: "rHDTJQKW2y8", t: "Privacidad en internet", q: "¿Qué NO decimos nunca en internet?", op: [["🦕", "Que me gustan los dinosaurios", false], ["🏠", "Mi dirección y mi contraseña", true], ["🌈", "Mi color favorito", false]] }
+      ],
+      auto: {
+        "4.1.1": "Sé que mi contraseña es secreta y no se la digo a nadie.",
+        "4.1.2": "Al terminar, pulso «Salir» y cierro la sesión."
+      },
       juego: [["🤫", "Mi contraseña es un secreto.", true], ["📢", "Digo mi contraseña a mis amigos.", false], ["🚪", "Al terminar, cierro sesión.", true], ["📝", "Escribo la contraseña en la mesa.", false]] },
     cartero: { lectura: "Un correo empieza con «Hola» y termina con «Adiós». Escribimos a quien conocemos.", video: "Kdn81wnb0gY",
+      videos: [
+        { id: "Kdn81wnb0gY", t: "Las partes del correo", q: "¿Qué escribimos en el «Asunto»?", op: [["🏷️", "De qué trata el correo", true], ["🏠", "Mi dirección", false], ["🔑", "Mi contraseña", false]] },
+        { id: "yua4dBjMJig", t: "La carta y el correo electrónico", q: "¿Cómo llega un correo electrónico?", op: [["📮", "En un buzón de la calle", false], ["⚡", "Por internet, muy rápido", true], ["🐦", "Con una paloma", false]] },
+        { id: "SrDvQCcNwWQ", t: "La netiqueta", q: "¿Cómo escribimos un correo?", op: [["🔠", "TODO EN MAYÚSCULAS", false], ["😠", "Con palabras feas", false], ["🙂", "Saludo y escribo con respeto", true]] },
+        { id: "uhzV5-iFb5E", t: "Correos trampa (phishing)", q: "Te llega un correo raro de alguien que no conoces. ¿Qué haces?", op: [["🙋", "No lo abro y aviso a un adulto", true], ["👆", "Pulso el enlace", false], ["🔑", "Doy mi contraseña", false]] },
+        { id: "zir9KaU-Qow", t: "Las imágenes tienen autor", q: "Si uso una imagen de otra persona…", op: [["🤫", "Digo que es mía", false], ["✍️", "Escribo quién la hizo", true], ["✂️", "La rompo", false]] }
+      ],
+      auto: {
+        "2.1.1": "Sé escribir un correo que empieza con «Hola» y termina con «Adiós».",
+        "2.2.1": "Sé poner un archivo en el correo con el clip 📎, con ayuda.",
+        "3.4.1": "Sé que si una imagen tiene CC puedo usarla y escribo quién la hizo."
+      },
       juego: [["👋", "Empiezo el correo con «Hola».", true], ["😠", "Escribo palabras feas.", false], ["📎", "Mi profe me ayuda a poner el archivo.", true], ["❓", "Abro un correo de alguien que no conozco.", false]] },
     netiqueta: { lectura: "En internet hablamos con respeto. Saludamos, damos las gracias y no gritamos.", video: "SrDvQCcNwWQ",
       juego: [["🙏", "Digo «por favor» y «gracias».", true], ["🔠", "ESCRIBO TODO EN MAYÚSCULAS PARA GRITAR.", false], ["😊", "Saludo al entrar.", true], ["🤬", "Insulto a un compañero.", false]] },
