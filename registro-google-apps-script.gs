@@ -646,6 +646,19 @@ function claveAuto(actividad, ciudad) {
   m = /^Robótica · (.+) · reto (\d+)$/.exec(a); if (m) return "Robótica|" + m[1].trim() + "|" + m[2];
   return "";
 }
+// 14-dic (pedido del profe): nota MÁXIMA de Piensa del 1.er trimestre según los retos superados, como el techo de Robótica.
+//   Solo la ITV = hasta 6 de 10 (3 sobre 5) · ITV + Contraseñas Seguras bien = hasta 9 (4,5) · + Cartero Digital bien = hasta 10 (5).
+//   «Bien» = superada como para abrir la parada siguiente (media de sus notas de 2,5 o más). Se aplica a todas las notas de esas
+//   tres paradas (llave, Forms y 4.3.2 que sale de la ITV). La adaptación curricular no tiene techo.
+const PIENSA_T1 = ["Piensa · ITV de mi PC", "Piensa · Contraseñas Seguras", "Piensa · Cartero Digital"];
+const TECHO_PIENSA_T1 = [3, 4.5, 5];
+function factorPiensaT1(notasPorParada, adaptado) {
+  if (adaptado) return 1;
+  const bien = (l) => !!(l && l.length && l.reduce((a, b) => a + b, 0) / l.length >= 2.5);
+  const techo = bien(notasPorParada[2]) ? TECHO_PIENSA_T1[2] : bien(notasPorParada[1]) ? TECHO_PIENSA_T1[1] : TECHO_PIENSA_T1[0];
+  return techo / 5;
+}
+const paradaPiensaT1 = (actividad) => PIENSA_T1.findIndex((t) => String(actividad || "").indexOf(t) === 0);
 function prepararExcel(libro) {
   libro = libro || abrirLibro();
   const res = libro.getSheetByName("Resultados");
@@ -672,6 +685,14 @@ function prepararExcel(libro) {
     const k = idDe(f[iU], f[iN], f[iC]) + "#" + f[iA] + "#" + codigoDe(f[iI]), t = new Date(f[iF]).getTime() || 0;
     if (!ultima[k] || ultima[k].t <= t) ultima[k] = { t, f };
   });
+  // 14-dic: techo de Piensa del 1.er trimestre por alumno (factorPiensaT1).
+  const piensaT1 = {};
+  Object.keys(ultima).forEach((k) => {
+    const f = ultima[k].f, i = paradaPiensaT1(f[iA]), v = Number(f[iV]); if (i < 0 || isNaN(v)) return;
+    const id = idDe(f[iU], f[iN], f[iC]); ((piensaT1[id] = piensaT1[id] || [[], [], []])[i]).push(v);
+  });
+  const adaptadosT1 = leerAdaptados();
+  const factorT1 = (id) => factorPiensaT1(piensaT1[id] || [[], [], []], adaptadosT1.indexOf(id.replace(/^u:/, "")) >= 0);
   // 2) Media por alumno, trimestre e indicador. Programa y Robótica no se promedian aquí: van aparte (indicadores automáticos).
   const suma = {}, adaptados = leerAdaptados();
   const auto = {};   // id -> { curso, adaptado, mejor: {clave: nota}, fecha: {prog, rob} }
@@ -730,7 +751,7 @@ function prepararExcel(libro) {
       const n = Object.keys(x.rincones).length; if (n) meter(id, "5º", triHoy, "5.1.1", dos(n / 4 * 5));
       if (x.auto) meter(id, "5º", triHoy, "5.3.2", 5);
       const itv = Object.keys(ultima).filter((k) => k.indexOf(id + "#Piensa · ITV") === 0).map((k) => Number(ultima[k].f[iV])).filter((v) => !isNaN(v));
-      if (itv.length) meter(id, "5º", triHoy, "4.3.2", dos(itv.reduce((a, b) => a + b, 0) / itv.length));
+      if (itv.length) meter(id, "5º", triHoy, "4.3.2", dos(itv.reduce((a, b) => a + b, 0) / itv.length * factorT1(id)));
     });
   })();
   Object.keys(ultima).forEach((k) => {
@@ -743,7 +764,7 @@ function prepararExcel(libro) {
     // (primero los siguientes y, si no, los anteriores). Así no queda ninguna nota aparte.
     const en = (t) => ORDEN_EXCEL[curso][t].split(" ").indexOf(cod) >= 0;
     if (!en(tri)) { const otro = [tri + 1, tri + 2, tri - 1, tri - 2].find((t) => t >= 0 && t < 3 && en(t)); if (otro != null) tri = otro; }
-    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]));
+    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]) * (paradaPiensaT1(f[iA]) >= 0 ? factorT1(id) : 1));
   });
   const notaDe = (id, tri, cod) => { const l = suma[id + "#" + tri + "#" + cod]; return l ? dos(l.reduce((a, b) => a + b, 0) / l.length) : ""; };   // tal cual sale, con 2 decimales como mucho (30-nov)
   // 3) Una pestaña por grupo.
