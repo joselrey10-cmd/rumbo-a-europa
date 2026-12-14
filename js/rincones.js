@@ -225,6 +225,7 @@ window.Rincones = (function () {
   // Qué falta para abrir el reto i (o "" si está abierto).
   function bloqueoCrea(i) {
     const lista = crea(), a = lista[i], prev = lista[i - 1];
+    if (window.VISTA_TODO) return "";   // vista de alumno del profe con todo abierto (js/vista-alumno.js)
     if (window.SA && !window.SA.abierta(a.sa) && !hecho(a)) return esc(window.SA.aviso(a.sa));   // SA cerrada (js/sa-abiertas.js)
     if (i === 0 || hecho(a) || (V().leer()[claveAbierto(a)] || {}).abierto) return "";
     if (!hecho(prev)) return `Se abre cuando termines el reto anterior: <b>${esc(prev.titulo)}</b>.`;

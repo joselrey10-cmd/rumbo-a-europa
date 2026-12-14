@@ -35,6 +35,7 @@ window.PiensaOrden = (function () {
 
   // { abierta, porSA, anterior } — anterior = parada que hay que superar para abrir esta.
   function estado(p) {
+    if (window.VISTA_TODO) return { abierta: true };   // vista de alumno del profe (js/vista-alumno.js)
     if (!abiertaSA(p)) return { abierta: false, porSA: true, anterior: null };
     if (!UNA_A_UNA) return { abierta: true };
     const c = cadena(), i = c.indexOf(p);

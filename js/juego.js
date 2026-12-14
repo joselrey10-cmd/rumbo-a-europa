@@ -47,7 +47,7 @@
   const completados = () => NIVELES.filter((_, i) => hecho(i)).length;
   // SA cerrada (js/sa-abiertas.js): sus pantallas no se abren aunque estén hechas.
   const saAbierta = (i) => !window.SA || window.SA.programa(NIVELES[i].aventura);
-  const desbloqueadoNivel = (i) => saAbierta(i) && (NIVELES[i].pos === 0 || hecho(i) || hecho(i - 1) || !!(RC() && RC().abierto("programa", i)));
+  const desbloqueadoNivel = (i) => !!window.VISTA_TODO || saAbierta(i) && (NIVELES[i].pos === 0 || hecho(i) || hecho(i - 1) || !!(RC() && RC().abierto("programa", i)));
   const desbloqueadoPers = (p) => completados() >= (p.desbloquea || 0);
   function personajeActual() {
     const p = PERSONAJES.find((x) => x.id === progreso.personaje);

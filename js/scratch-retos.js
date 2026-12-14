@@ -103,7 +103,7 @@
   const hoja = {};   // retos terminados según la hoja
   const terminado = (r) => !!((mio()[r.id] || {}).fin || hoja[r.id]);
   const saAbierta = (k) => !window.SA || window.SA.abierta(RETOS[k].sda);   // js/sa-abiertas.js
-  const abierto = (k) => saAbierta(k) && (k === 0 || terminado(RETOS[k]) || terminado(RETOS[k - 1]));
+  const abierto = (k) => !!window.VISTA_TODO || saAbierta(k) && (k === 0 || terminado(RETOS[k]) || terminado(RETOS[k - 1]));
 
   // «Mis notas», Excel e insignias: un apartado por reto, con sus indicadores (las notas las pone el profe).
   if (V() && V().añadirActividades) V().añadirActividades("prog", () => esSexto() ? [].concat(...RETOS.map((r) => codigos(r).map((cod) => ({

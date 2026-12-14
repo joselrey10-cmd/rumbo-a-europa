@@ -47,8 +47,8 @@
     let g = {}; try { g = (JSON.parse(localStorage.getItem("rumbo-a-europa-v1") || "{}") || {}).estrellas || {}; } catch (e) {}
     return N.length > 0 && N.every((_, i) => g[i] || (RC && RC.hecho && RC.hecho("programa", i)));
   }
-  const aventuraAbierta = (ai) => (!window.SA || window.SA.pinicraft(ai)) && (ai === 0 ? (!ABRIR_TRAS_PAISES || paisesHechos()) : todasHechas(ai - 1));
-  const abierta = (ai, i) => aventuraAbierta(ai) && (i === 0 || hecho(ai, i) || hecho(ai, i - 1));
+  const aventuraAbierta = (ai) => !!window.VISTA_TODO || (!window.SA || window.SA.pinicraft(ai)) && (ai === 0 ? (!ABRIR_TRAS_PAISES || paisesHechos()) : todasHechas(ai - 1));
+  const abierta = (ai, i) => !!window.VISTA_TODO || aventuraAbierta(ai) && (i === 0 || hecho(ai, i) || hecho(ai, i - 1));
   const destino = (ai, i) => `Programación · ${AVS[ai].nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${AVS[ai].niveles[i].lugar}`.slice(0, 60);
   const actividad = (ai, i) => `${AVS[ai].nombre} · ${AVS[ai].niveles[i].lugar}`;
   const indicadorDe = (ai) => (((window.INDICADOR_PINICRAFT || {})["5º"] || {})[AVS[ai].id]) || AVS[ai].indicador;

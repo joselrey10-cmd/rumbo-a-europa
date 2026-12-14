@@ -251,7 +251,7 @@ window.Profe = (function () {
 
   function barraGrupos() {
     return `<div class="p-barra"><div class="rutas p-grupos" role="radiogroup" aria-label="Grupo">${GRUPOS.map((g) => `<button type="button" role="radio" class="ruta p-grupo" aria-checked="${g === grupo}" data-g="${g}"><b>${g}</b></button>`).join("")}</div>
-      <button type="button" class="btn sec" id="p-textos" title="Cambia los textos que ve el alumnado en los rincones">✏️ Editar textos</button><button type="button" class="btn sec" id="p-excel" title="Prepara en la hoja una pestaña por grupo con los indicadores en el orden del Excel de evaluación">📊 Notas para el Excel</button><button type="button" class="btn sec" id="p-recargar">Recargar datos</button><span class="estado" id="p-excel-est" aria-live="polite"></span><button type="button" class="btn sec" id="p-salir">Salir</button></div>`;
+      <button type="button" class="btn sec" id="p-vista" title="Recorre la web como la ve un alumno, sin enviar nada a la hoja">👁 Vista de alumno</button><button type="button" class="btn sec" id="p-textos" title="Cambia los textos que ve el alumnado en los rincones">✏️ Editar textos</button><button type="button" class="btn sec" id="p-excel" title="Prepara en la hoja una pestaña por grupo con los indicadores en el orden del Excel de evaluación">📊 Notas para el Excel</button><button type="button" class="btn sec" id="p-recargar">Recargar datos</button><span class="estado" id="p-excel-est" aria-live="polite"></span><button type="button" class="btn sec" id="p-salir">Salir</button></div>`;
   }
   function pintarGrupo() {
     alumnoSel = null; enTabla = false;
@@ -1241,6 +1241,7 @@ window.Profe = (function () {
         if (chip) { if (desmarca) chip.parentElement.dataset.quitar = "1"; const caja = chip.closest(".reto-r"); if (caja && alumnoSel) enviarProfe(caja); return; }
         const g = e.target.closest(".p-grupo"); if (g) { grupo = g.dataset.g; if (enTabla) pintarTabla(); else pintarGrupo(); return; }
         if (e.target.closest("#p-recargar")) { let k = ""; try { k = sessionStorage.getItem(CLAVE_SES) || ""; } catch (x) {} datos = null; pintarClave(); cargar(k); return; }
+        if (e.target.closest("#p-vista") && window.VistaAlumno) { window.VistaAlumno.elegir(grupo); return; }
         if (e.target.closest("#p-textos") && window.Textos) { window.Textos.activar(true); location.hash = ""; return; }
         if (e.target.closest("#p-salir")) { try { sessionStorage.removeItem(CLAVE_SES); } catch (x) {} datos = null; cambios = {}; pintarClave(); return; }
         const ab = e.target.closest(".p-abrir"); if (ab && alumnoSel) { abrirReto(ab); return; }
