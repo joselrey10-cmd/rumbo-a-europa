@@ -102,7 +102,28 @@
   if (local) aplicar(local);
 
   // Aviso «piensa-progreso-listo» al terminar de consultar la hoja (js/piensa-memoria.js quita «Recuperando tu trabajo…»).
-  const listo = () => { try { document.dispatchEvent(new Event("piensa-progreso-listo")); } catch (e) {} };
+  const listo = () => { try { document.dispatchEvent(new Event("piensa-progreso-listo")); } catch (e) {} yaHecha(); };
+
+  // 14-dic: actividad hecha antes de que se guardara el avance (o en otro ordenador sin avance guardado):
+  // si no hay avance pero su llave ya está en la hoja (notas que el rincón Piensa ha traído), se le dice que no tiene que repetirla.
+  function yaHecha() {
+    if (leer(clave(), null) || typeof VAL_CFG === "undefined" || !VAL_CFG.pre || document.getElementById("ya-hecha")) return;
+    const a = (leer("rumbo-a-europa-v1", {}) || {}).alumno || {}, s = sesion() || {};
+    const curso = /6/.test(String(s.clase || a.clase || "")) ? "6" : "5", pre = "piensa-" + curso + "-" + VAL_CFG.pre + "|";
+    const v = leer("rumbo-valoraciones-v1", {}) || {};
+    const notas = Object.keys(v).filter((k) => k.indexOf(pre) === 0 && v[k] && v[k].nota !== "" && v[k].nota != null).map((k) => k.slice(pre.length) + ": " + String(v[k].nota).replace(".", ","));
+    if (!notas.length) return;
+    const caja = document.createElement("div");
+    caja.id = "ya-hecha";
+    caja.setAttribute("role", "status");
+    caja.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:9450;max-width:min(620px,94vw);padding:14px 18px;border-radius:14px;background:#e6f4ec;color:#17603a;border:3px solid #2f8f5b;box-shadow:0 8px 28px rgba(0,0,0,.22);font:700 1.02rem/1.4 'Baloo 2','Trebuchet MS',system-ui,sans-serif";
+    caja.innerHTML = "✅ <b>Ya hiciste esta actividad</b> y tus notas están guardadas para tu profe (" + notas.join(" · ") +
+      "). <b>No tienes que repetirla.</b> Si quieres mejorar tu nota, puedes volver a hacerla: desde ahora se guarda todo lo que hagas." +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a href="../#piensa" style="background:#2f8f5b;color:#fff;border-radius:999px;padding:6px 14px;text-decoration:none">← Volver a Piensa</a>' +
+      '<button type="button" style="cursor:pointer;border:2px solid #2f8f5b;background:#fff;color:#17603a;border-radius:999px;padding:5px 14px;font:inherit">Quiero repetirla</button></div>';
+    caja.querySelector("button").addEventListener("click", () => caja.remove());
+    document.body.appendChild(caja);
+  }
   (async function () {
     const s = sesion(), R = window.REGISTRO || {};
     if (!s || !s.token || !R.url) { listo(); return; }

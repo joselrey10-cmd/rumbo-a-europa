@@ -61,7 +61,7 @@
 
   // Lo que no es trabajo del alumno (barras de la web, vídeos, lectura, enlaces, copiar informe…).
   const FUERA = "#salir-alumno, #lectura, #lect-aviso, #piensa-envio-aviso, #progreso-chip, #memoria-capa, #piensa-cerrada, #acceso-aviso, " +
-    "#pv-capa, [id^='textos-'], [id^='vista-'], a[href], #copyBtn, #copyMsg, #alNombre, #alCurso";
+    "#pv-capa, #ya-hecha, [id^='textos-'], [id^='vista-'], a[href], #copyBtn, #copyMsg, #alNombre, #alCurso";
   const fuera = (el) => !el || !el.closest || !!el.closest(FUERA);
 
   let log = [];            // [["c", id, [i…]], ["v", id, [i…], texto], ["vid", i, valor]]
