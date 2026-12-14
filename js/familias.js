@@ -98,6 +98,7 @@ window.Familias = (function () {
     if (x.rincon === "rob") return S.robotica(x.grupo, x.n - 1) ? "si" : "no";
     if (x.rincon === "piensa") {
       const p = (window.PIENSA || []).find((q) => q.titulo === x.titulo) || {}, ses = (c === "6º" ? p.sa6 : p.sa5) || "";
+      if (S.piensaTrimestre2 && S.piensaTrimestre2(p.slug)) return "no";
       if (/extra/i.test(ses)) return window.EXTRATIC_ABIERTO ? "extra" : "no";
       return S.abierta(ses) ? "si" : "no";
     }

@@ -20,7 +20,7 @@ window.PiensaOrden = (function () {
   const cursoN = () => (/6/.test(String(alumno().clase || "")) ? "6" : "5");
   const inds = (p) => (cursoN() === "6" ? p.i6 : p.i5) || [];
   const sesion = (p) => (cursoN() === "6" ? p.sa6 : p.sa5) || "";
-  const abiertaSA = (p) => !window.SA || window.SA.piensa(sesion(p));
+  const abiertaSA = (p) => !window.SA || window.SA.piensa(sesion(p), p.slug);
   const ac = () => !!(window.ADAPTADO && window.PIENSA_AC);
 
   function notas(p) {

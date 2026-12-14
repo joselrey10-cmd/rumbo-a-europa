@@ -279,8 +279,8 @@ window.Rincones = (function () {
   const enviada = (p) => indPiensa(p).every(([cod]) => valorDe(clavePiensa(p, cod)) !== null);
   // Parada cerrada porque su SA no está abierta (js/sa-abiertas.js). Si ya mandó la llave, se ve como hecha.
   const sesPiensa = (p) => (cursoN() === "6" ? p.sa6 : p.sa5) || "";
-  const piensaCerrada = (p) => !!window.SA && !window.SA.piensa(sesPiensa(p));
-  const avisoPiensa = (p) => /extra/i.test(sesPiensa(p)) ? "🔒 Actividad ExtraTIC: tu profe la abrirá más adelante." : window.SA.aviso(sesPiensa(p));
+  const piensaCerrada = (p) => !!window.SA && !window.SA.piensa(sesPiensa(p), p.slug);
+  const avisoPiensa = (p) => window.SA.piensaTrimestre2 && window.SA.piensaTrimestre2(p.slug) ? "🔒 Es del 2.º trimestre: tu profe la abrirá más adelante." : /extra/i.test(sesPiensa(p)) ? "🔒 Actividad ExtraTIC: tu profe la abrirá más adelante." : window.SA.aviso(sesPiensa(p));
   function tarjetaPiensaCerrada(p, i, ac) {
     return `<article class="reto-r bloqueado${ac ? " ac-reto" : ""}" data-i="${i}">
           <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc(sesPiensa(p))}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
