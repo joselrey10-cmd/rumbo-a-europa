@@ -301,6 +301,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
 </div>
 
 <script src="../js/vista-alumno.js"></script>
+<script src="../js/piensa-memoria.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let pts=0;const add=n=>{pts+=n;$('#score').textContent='Llaves: '+pts};
@@ -636,13 +637,5 @@ body.lect-bloq #tabs button:not(:first-child)::after{content:" 🔒"}
 <script src="../js/piensa-orden.js"></script>
 <script src="../js/piensa-envio.js"></script>
 <script src="../js/piensa-videos.js"></script>
-<script>
-/* Guardar las respuestas de «Vídeos y juegos» de cada alumno (js/piensa-progreso.js, como en la ITV) */
-window.PIENSA_ESTADO={parada:'contrasenas',
-  recoger:function(){const vids={};VIDS.forEach((v,i)=>{if(v.ev){if(respV[i]&&respV[i].t)vids[i]=respV[i].t}else if(seenV[i])vids[i]=true});return {v:1,vids}},
-  aplicar:function(s){if(!s||s.v!==1||!s.vids)return;VIDS.forEach((v,i)=>{const x=s.vids[i];if(x==null)return;
-    if(v.ev){const ta=$('#rs-'+i);if(ta){ta.value=x;evChecks[i]&&evChecks[i](true)}}
-    else{const c=$('#ck-'+i);if(c){c.checked=!!x;seenV[i]=!!x;$('#v-'+i).classList.toggle('seen',!!x)}}})}};
-</script>
 <script src="../js/piensa-progreso.js"></script>
 </body></html>

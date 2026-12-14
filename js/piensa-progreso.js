@@ -101,14 +101,16 @@
   const local = leer(clave(), null);
   if (local) aplicar(local);
 
+  // Aviso «piensa-progreso-listo» al terminar de consultar la hoja (js/piensa-memoria.js quita «Recuperando tu trabajo…»).
+  const listo = () => { try { document.dispatchEvent(new Event("piensa-progreso-listo")); } catch (e) {} };
   (async function () {
     const s = sesion(), R = window.REGISTRO || {};
-    if (!s || !s.token || !R.url) return;
+    if (!s || !s.token || !R.url) { listo(); return; }
     try {
       const r = await fetch(R.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ accion: "progresoLeer", parada: C.parada, usuario: s.usuario, token: s.token }) });
       const j = await r.json();
-      if (!j || !j.ok) return;
+      if (!j || !j.ok) { listo(); return; }
       let nube = null;
       try { nube = j.estado ? JSON.parse(j.estado) : null; } catch (e) {}
       const actual = leer(clave(), null);
@@ -120,5 +122,6 @@
         subir(actual);
       }
     } catch (e) {}
+    listo();
   })();
 })();
