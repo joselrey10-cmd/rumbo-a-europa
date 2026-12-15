@@ -14,6 +14,9 @@ window.EXTRATIC_ABIERTO = true;
 // Paradas de Piensa cerradas aunque su SA o ExtraTIC estén abiertos (14-dic-2026, pedido del profe: lo que va
 // después de «Cartero Digital» es del 2.º trimestre). Para abrirlas, quítalas de la lista (o deja []).
 window.PIENSA_CERRADAS = ["netiqueta", "detectives", "bandeja", "escudo", "redes", "influencers", "uso-tic"];
+// Paradas de Piensa que se abren sin tener que superar la anterior (15-dic-2026, pedido del profe:
+// Cartero digital es del 1.er trimestre y tiene que estar abierto). Para volver al orden, quítalas (o deja []).
+window.PIENSA_LIBRES = ["cartero"];
 
 /* ---------- A qué SA pertenece cada cosa (normalmente no hace falta tocarlo) ---------- */
 window.SA_DE = {

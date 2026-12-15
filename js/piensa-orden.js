@@ -38,6 +38,7 @@ window.PiensaOrden = (function () {
     if (window.VISTA_TODO) return { abierta: true };   // vista de alumno del profe (js/vista-alumno.js)
     if (!abiertaSA(p)) return { abierta: false, porSA: true, anterior: null };
     if (!UNA_A_UNA) return { abierta: true };
+    if ((window.PIENSA_LIBRES || []).indexOf(p.slug) >= 0) return { abierta: true };
     const c = cadena(), i = c.indexOf(p);
     if (i <= 0 || enviada(p) || superada(c[i - 1])) return { abierta: true };
     return { abierta: false, porSA: false, anterior: c[i - 1] };

@@ -638,4 +638,17 @@ body.lect-bloq #tabs button:not(:first-child)::after{content:" 🔒"}
 <script src="../js/piensa-envio.js"></script>
 <script src="../js/piensa-videos.js"></script>
 <script src="../js/piensa-progreso.js"></script>
+<script>
+/* Tic ✓ en cada misión superada (15-dic-2026, como en la ITV). Mira el informe cada segundo. */
+(function(){
+  var st=document.createElement('style');st.textContent='nav.tabs .n.done{background:var(--ok,#1f9d55)!important;color:#fff!important}';document.head.appendChild(st);
+  function marcar(){try{
+    if(typeof informeRows!=='function')return;var rows=informeRows();
+    document.querySelectorAll('#tabs button').forEach(function(b,i){var n=b.querySelector('.n'),r=rows[i];if(!n||!r)return;
+      if(!n.dataset.num)n.dataset.num=n.textContent==='✓'?String(i+1):n.textContent;
+      n.classList.toggle('done',!!r.done);n.textContent=r.done?'✓':n.dataset.num;});
+  }catch(e){}}
+  marcar();setInterval(marcar,1000);
+})();
+</script>
 </body></html>
