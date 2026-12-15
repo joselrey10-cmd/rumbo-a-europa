@@ -602,7 +602,7 @@ function informeRows0(){
   const cnt=o=>Object.values(o).filter(x=>x===true).length,ans=o=>Object.values(o).filter(x=>x!==undefined).length,np=Object.keys(parts).length;
   return [
    {name:'1. Las partes',ok:seen.size,max:np,done:seen.size===np,fails:seen.size<np?['Partes sin explorar: '+Object.keys(parts).filter(k=>!seen.has(k)).map(k=>parts[k][1]).join(', ')]:[]},
-   {name:'2. Rellena el correo',ok:done2,max:chips2.length,done:done2===chips2.length,fails:fails2.slice()},
+   {name:'2. Rellena el correo',ok:done2,max:chips2.length,done:done2===chips2.length,fails:fails2.map(f=>'Intento fallido (luego lo colocó bien): '+f)},
    {name:'3. ¿Dónde está?',ok:r3.filter(x=>x===true).length,max:orders.length,done:r3.filter(x=>x!==undefined).length===orders.length,fails:orders.filter((o,i)=>r3[i]===false).map(o=>'Falló: '+o[1])},
    {name:'4. Imágenes CC',ok:cnt(res4c),max:scen.length,done:ans(res4c)===scen.length,fails:scen.filter((s,i)=>res4c[i]===false).map((s,i)=>'Caso CC: '+s.q)},
    {name:'6. Examen final',ok:cnt(res5),max:quiz.length,done:ans(res5)===quiz.length,fails:quiz.filter((q,i)=>res5[i]===false).map(q=>'Falló: '+q[0])}
