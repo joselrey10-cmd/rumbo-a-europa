@@ -29,6 +29,13 @@ window.PiensaOrden = (function () {
   }
   const enviada = (p) => { const n = notas(p); return n.length > 0 && n.every((x) => x !== null); };
   const media = (p) => { const n = notas(p); return enviada(p) ? n.reduce((s, x) => s + x, 0) / n.length : null; };
+  // Ya empezada en este ordenador (avance guardado por js/piensa-progreso.js): no se le cierra a medias (15-dic).
+  const empezada = (p) => {
+    const s = leerJSON("rumbo-sesion-alumno", null), a = alumno();
+    const u = String((s && s.usuario) || a.usuario || "").trim().toLowerCase(); if (!u) return false;
+    const st = leerJSON("rumbo-progreso-" + p.slug + ":" + u, null);
+    return !!(st && ((Array.isArray(st.log) && st.log.length) || (st.ok && Object.keys(st.ok).length)));
+  };
   const superada = (p) => enviada(p) && (ac() || media(p) >= MEDIA_MINIMA - 1e-9);
   // Paradas que cuentan en la cadena: las abiertas por SA (y, con adaptación, las que tienen versión fácil).
   const cadena = () => (window.PIENSA || []).filter((p) => abiertaSA(p) && (!ac() || window.PIENSA_AC[p.slug]));
@@ -38,9 +45,8 @@ window.PiensaOrden = (function () {
     if (window.VISTA_TODO) return { abierta: true };   // vista de alumno del profe (js/vista-alumno.js)
     if (!abiertaSA(p)) return { abierta: false, porSA: true, anterior: null };
     if (!UNA_A_UNA) return { abierta: true };
-    if ((window.PIENSA_LIBRES || []).indexOf(p.slug) >= 0) return { abierta: true };
     const c = cadena(), i = c.indexOf(p);
-    if (i <= 0 || enviada(p) || superada(c[i - 1])) return { abierta: true };
+    if (i <= 0 || enviada(p) || empezada(p) || superada(c[i - 1])) return { abierta: true };
     return { abierta: false, porSA: false, anterior: c[i - 1] };
   }
   // Parada que se abre al superar p (o null).

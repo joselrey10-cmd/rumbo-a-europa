@@ -14,8 +14,8 @@ window.EXTRATIC_ABIERTO = true;
 // Paradas de Piensa cerradas aunque su SA o ExtraTIC estén abiertos (14-dic-2026, pedido del profe: lo que va
 // después de «Cartero Digital» es del 2.º trimestre). Para abrirlas, quítalas de la lista (o deja []).
 window.PIENSA_CERRADAS = ["netiqueta", "detectives", "bandeja", "escudo", "redes", "influencers", "uso-tic"];
-// Paradas de Piensa abiertas siempre: sin superar la anterior y aunque su SA esté cerrada (Cartero en 6.º es SA2) (15-dic-2026, pedido del profe:
-// Cartero digital es del 1.er trimestre y tiene que estar abierto). Para volver al orden, quítalas (o deja []).
+// Paradas de Piensa que no se cierran por su SA (Cartero en 6.º figura como SA2 pero es del 1.er trimestre).
+// Siguen el orden: Cartero se abre al superar Contraseñas, y Contraseñas al superar la ITV (15-dic).
 window.PIENSA_LIBRES = ["cartero"];
 
 /* ---------- A qué SA pertenece cada cosa (normalmente no hace falta tocarlo) ---------- */
@@ -48,7 +48,7 @@ window.SA = (function () {
     saRobotica: (modo, i) => { const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return t ? t[i] || 1 : 1; },
     // Piensa: "SA1 · S8" → SA1; "ExtraTIC" → según EXTRATIC_ABIERTO. Con slug, también mira PIENSA_CERRADAS.
     piensa: (texto, slug) => (slug && (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0 ? false
-      : slug && (window.PIENSA_LIBRES || []).indexOf(slug) >= 0 ? true   // abiertas siempre (aunque en 6.º sea SA2)
+      : slug && (window.PIENSA_LIBRES || []).indexOf(slug) >= 0 ? true   // abierta aunque su SA esté cerrada (el orden lo pone js/piensa-orden.js)
       : /extra/i.test(String(texto || "")) ? !!window.EXTRATIC_ABIERTO : abierta(texto)),
     piensaTrimestre2: (slug) => (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0,
     // Lista de SA abiertas para los textos ("SA1", "SA1 y SA2"…).
