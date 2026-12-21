@@ -13,17 +13,17 @@
     ["👏", "Pide a tu mesa un aplauso de 5 segundos para todo el equipo."],
     ["🕺", "Inventa con un compañero un paso de baile de la victoria."],
     ["🙌", "Busca a alguien que aún no haya terminado y anímale con una frase bonita."],
-    // 21-dic: 10 más para mejorar el ambiente entre compañeros.
-    ["💬", "Dile a un compañero algo que hace muy bien."],
-    ["🫶", "Da las gracias a alguien de clase por algo que haya hecho por ti."],
-    ["😊", "Siéntate un momento con alguien con quien casi no hablas y pregúntale qué tal está."],
-    ["🧑‍🏫", "Ayuda a un compañero que esté atascado, sin darle la solución: solo pistas."],
-    ["🌟", "Escribe en un papel una frase bonita para un compañero y dásela."],
-    ["🤜", "Inventa con tu compañero de al lado un gesto de equipo y usadlo hoy al acabar cada reto."],
-    ["😄", "Cuenta a tu mesa un chiste bueno (¡de los que no hacen daño a nadie!)."],
-    ["🎤", "Presenta a un compañero al resto de tu mesa diciendo tres cosas buenas de él o ella."],
-    ["🤲", "Pregunta a un compañero que lo esté pasando mal si necesita ayuda o compañía."],
-    ["🏅", "Elige a alguien que se haya esforzado mucho hoy y pide un aplauso para él o ella."],
+    // 21-dic: 10 más, divertidas y para mejorar el ambiente entre compañeros.
+    ["🤖", "Haz de robot: un compañero te da órdenes («avanza 2, gira a la derecha») hasta llevarte a la mesa del profe."],
+    ["🪞", "Juego del espejo: imita 10 segundos los gestos de un compañero... ¡sin reíros!"],
+    ["📣", "Inventad en tu mesa un grito de equipo de 4 palabras y decidlo todos a la vez (¡bajito!)."],
+    ["🐿️", "Celebra la victoria como lo haría Pini y que un compañero adivine qué estás haciendo."],
+    ["😂", "Intenta hacer reír a un compañero en 10 segundos sin tocarle. Luego le toca a él o a ella."],
+    ["🗿", "Tú y un compañero: posad como estatuas de campeones hasta que el profe os vea."],
+    ["🦸", "Ponle a un compañero un nombre de superhéroe por algo que hace genial y díselo."],
+    ["🐢", "Choca los cinco con alguien... ¡a cámara lenta y con efectos de sonido!"],
+    ["📸", "Posad tú y un compañero como para la foto de pasaporte más rara de Europa."],
+    ["🥇", "Entrega a un compañero una medalla imaginaria con un discurso de 10 segundos."],
   ];
 
   // Escoge una prueba al azar sin repetir la última que salió en este ordenador.
