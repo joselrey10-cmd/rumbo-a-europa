@@ -511,6 +511,9 @@ html.adaptado #texto-objetivo, html.adaptado #rb-texto-reto { font-size: 22px; }
 .codigo-desbloqueo { margin: 18px auto; padding: 14px 18px; max-width: 420px; border: 2px dashed #d2a900; border-radius: 14px; background: #fff8d9; color: #18213f; text-align: center; }
 .codigo-desbloqueo strong { display: inline-block; padding: 8px 18px; border-radius: 9px; background: #14225a; color: #ffdf45; font: 800 1.8rem/1.2 "DM Mono", monospace; letter-spacing: .12em; }
 .codigo-desbloqueo p { margin: 5px 0; }
+.prueba-equipo, #rb-ventana .codigo-desbloqueo.prueba-equipo { border-color: #2a9d5c; background: #eafaf0; }
+.prueba-equipo .prueba-emoji { font-size: 3rem; line-height: 1.1; margin: 4px 0; }
+.codigo-desbloqueo.prueba-equipo strong.prueba-texto, #rb-ventana .codigo-desbloqueo.prueba-equipo strong.prueba-texto { display: block; padding: 10px 14px; background: #14225a; color: #ffdf45; font-family: inherit; font-weight: 800; font-size: 1.25rem; line-height: 1.35; letter-spacing: 0; }
 
 /* Insignias Rumbo a Europa */
 .insignias-progreso{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 18px;background:#ffffff20;border:1px solid #ffffff55;border-radius:14px;width:max-content;max-width:100%}
