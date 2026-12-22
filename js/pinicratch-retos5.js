@@ -71,9 +71,17 @@
   const quien = () => { const a = alumno(); return (a.usuario || a.nombre || "anonimo").toLowerCase(); };
   function leerLocal() { try { return JSON.parse(localStorage.getItem(LOCAL) || "{}") || {}; } catch (e) { return {}; } }
   const mio = () => leerLocal()[quien()] || {};
-  function guardarMio(id, datos) {
-    const o = leerLocal(), u = quien(); o[u] = o[u] || {}; o[u][id] = Object.assign({}, o[u][id] || {}, datos);
+  function guardarMio(id, datos, nube) {
+    const o = leerLocal(), u = quien(); o[u] = o[u] || {}; o[u][id] = Object.assign({}, o[u][id] || {}, datos, nube ? {} : { t: Date.now() });
     try { localStorage.setItem(LOCAL, JSON.stringify(o)); } catch (e) {}
+    // También en la hoja, para recuperarlo en otro ordenador (js/fichas-nube.js).
+    if (!nube && window.FichaNube) { const { ruta, ok, billete, enlace, fin, t } = o[u][id]; window.FichaNube.guardar("ficha-pinicratch-" + id, { ruta, ok, billete, enlace, fin, t }); }
+  }
+  // Trae de la hoja la ficha guardada en otro ordenador, si es más reciente que la de aquí.
+  async function traerFicha(r) {
+    if (!window.FichaNube) return;
+    const n = await window.FichaNube.leer("ficha-pinicratch-" + r.id);
+    if (n && (n.t || 0) > ((mio()[r.id] || {}).t || 0)) guardarMio(r.id, n, true);
   }
   const hoja = {};   // retos terminados según la hoja
   const terminado = (r) => !!((mio()[r.id] || {}).fin || hoja[r.id]);
@@ -212,6 +220,7 @@
       let ok = true; try { ok = await window.Autoeval.asegurar(etapa(RETOS[k - 1])); } catch (e) {}
       if (!ok) { location.replace("#programa"); return; }
     }
+    await traerFicha(RETOS[k]);
     pintarReto(RETOS[k]);
   }
   window.addEventListener("hashchange", enrutar);
