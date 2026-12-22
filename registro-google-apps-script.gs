@@ -610,6 +610,14 @@ const IND_ROB = {
   "6º": { "Robot": Array(10).fill("3.2.5"), "SPIKE Essential": Array(10).fill("3.2.5"),
     "SPIKE Prime": Array(5).fill("3.2.5").concat(Array(5).fill("3.2.6")) }
 };
+// 22-dic: retos expertos de SPIKE (8 por modalidad; igual que essential2/prime2 de window.INDICADOR_ROBOTICA).
+// Van aparte: se calculan solo con los retos expertos y salen en el trimestre en que se hacen (desde el 2.º),
+// así que no cambian las notas de Robótica del 1.er trimestre.
+IND_ROB["5º"]["SPIKE Essential experto"] = Array(8).fill("3.2.9");
+IND_ROB["5º"]["SPIKE Prime experto"] = Array(8).fill("3.2.9");
+IND_ROB["6º"]["SPIKE Essential experto"] = ["3.2.5", "3.2.5", "3.2.5", "3.2.6", "3.2.6", "3.2.6", "3.2.6", "3.2.6"];
+IND_ROB["6º"]["SPIKE Prime experto"] = ["3.2.5", "3.2.6", "3.2.5", "3.2.6", "3.2.5", "3.2.6", "3.2.5", "3.2.6"];
+const esExpertoRob = (m) => / experto$/.test(String(m));
 // mejor: { "Programación|Madrid": 5, "Robótica|Robot|3": 4, … } (mejor nota de cada pantalla o reto de un alumno).
 // 30-nov (pedido del profe): nota MÁXIMA del indicador de Robótica según la modalidad, sobre 5.
 // Robot bien hecho = 2,5 (un 5 sobre 10), SPIKE Essential = 4 (un 8), SPIKE Prime = 5 (un 10). Vale la modalidad
@@ -617,9 +625,9 @@ const IND_ROB = {
 // Igual que window.TECHO_ROBOTICA de js/indicadores.js.
 // 30-nov (pedido del profe): las notas del Excel NO se redondean a enteros; van tal cual, con 2 decimales como mucho.
 const dos = (x) => Math.round(Number(x) * 100) / 100;
-const TECHO_ROB = { "Robot": 2.5, "SPIKE Essential": 4, "SPIKE Prime": 5 };
+const TECHO_ROB = { "Robot": 2.5, "SPIKE Essential": 4, "SPIKE Prime": 5, "SPIKE Essential experto": 4, "SPIKE Prime experto": 5 };
 function indicadoresAuto(curso, mejor, adaptado) {
-  const out = { prog: {}, rob: {} };
+  const out = { prog: {}, rob: {}, robExp: {} };   // robExp: retos expertos de SPIKE (22-dic), aparte
   const reparte = (lista, nota) => { const t = {}; lista.forEach((cod, i) => { const x = t[cod] = t[cod] || { s: 0, n: 0, hechas: 0 }; const v = nota(i); x.n++; if (v != null) { x.s += v; x.hechas++; } }); return t; };
   const nProg = adaptado ? 10 : 30;
   const tp = reparte(IND_PROG_TODAS[curso].slice(0, nProg), (i) => mejor["Programación|" + PROG_ORDEN[i]]);
@@ -627,7 +635,8 @@ function indicadoresAuto(curso, mejor, adaptado) {
   Object.keys(IND_ROB[curso]).filter((m) => !adaptado || m === "Robot" || m === "SPIKE Essential" || m === "SPIKE Prime").forEach((m) => {
     const tr = reparte(IND_ROB[curso][m], (i) => mejor["Robótica|" + m + "|" + (i + 1)]);
     const f = adaptado ? 1 : (TECHO_ROB[m] || 5) / 5;   // nota máxima de la modalidad (30-nov)
-    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = dos(tr[cod].s / tr[cod].n * f); if (!(cod in out.rob) || v > out.rob[cod]) out.rob[cod] = v; } });
+    const o = esExpertoRob(m) ? out.robExp : out.rob;
+    Object.keys(tr).forEach((cod) => { if (tr[cod].hechas) { const v = dos(tr[cod].s / tr[cod].n * f); if (!(cod in o) || v > o[cod]) o[cod] = v; } });
   });
   return out;
 }
@@ -749,7 +758,7 @@ function prepararExcel(libro) {
     // Si el profe ha puesto nota a esa pantalla o reto en el panel, manda la última suya; si no, la mejor del alumno.
     if (String(f[iPr]) === "Nota del profe") { if (!x.profe[k] || x.profe[k].t <= t0) x.profe[k] = { t: t0, v }; }
     else if (!(k in x.mejor) || v > x.mejor[k]) x.mejor[k] = v;
-    const r0 = k.split("|")[0] === "Programación" ? "prog" : "rob", t = new Date(f[iF]); if (!isNaN(t) && (!x.fecha[r0] || t > x.fecha[r0])) x.fecha[r0] = t;
+    const r0 = k.split("|")[0] === "Programación" ? "prog" : esExpertoRob(k.split("|")[1]) ? "robExp" : "rob", t = new Date(f[iF]); if (!isNaN(t) && (!x.fecha[r0] || t > x.fecha[r0])) x.fecha[r0] = t;
   });
   const meter = (id, curso, tri, cod, v) => {
     const en = (t) => ORDEN_EXCEL[curso][t].split(" ").indexOf(cod) >= 0;
@@ -759,12 +768,13 @@ function prepararExcel(libro) {
   Object.keys(auto).forEach((id) => {
     const x = auto[id]; Object.keys(x.profe).forEach((k) => (x.mejor[k] = x.profe[k].v));
     const ind = indicadoresAuto(x.curso, x.mejor, x.adaptado);
-    ["prog", "rob"].forEach((r0) => Object.keys(ind[r0]).forEach((cod) => {
-      const tri = trimestreDe("", x.fecha[r0] || new Date());
+    ["prog", "rob", "robExp"].forEach((r0) => Object.keys(ind[r0]).forEach((cod) => {
+      let tri = trimestreDe("", x.fecha[r0] || new Date());
+      if (r0 === "robExp") tri = Math.max(1, tri);   // retos expertos de SPIKE: del 2.º trimestre en adelante (22-dic)
       meter(id, x.curso, tri, cod, ind[r0][cod]);
       // 8-dic (pedido del profe): los indicadores de Robótica (Robot, SPIKE Essential y Prime) salen TAMBIÉN en el trimestre
       // en que se han trabajado aunque el Excel del cole no los tenga en ese trimestre (columnas aparte, al final del bloque).
-      if (r0 === "rob" && ORDEN_EXCEL[x.curso][tri].split(" ").indexOf(cod) < 0) { const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(ind[r0][cod]); }
+      if ((r0 === "rob" || r0 === "robExp") && ORDEN_EXCEL[x.curso][tri].split(" ").indexOf(cod) < 0) { const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(ind[r0][cod]); }
     }));
   });
   // 8-dic (pedido del profe): indicadores de 5.º que no tenían ninguna actividad en la app y se sacan de lo que el alumno hace en ella.
