@@ -14,7 +14,7 @@
     B1: "El nombre de mi país cobra vida", B2: "Mi guía turístico", B3: "Entrevista para La Piña 3.0",
     B4: "La sintonía de Europa", B5: "EuroRuta 1: preparamos el equipaje", B6: "EuroRuta 2: ¡despegamos!",
     // 5.º · 3.er trimestre (js/pinicratch-retos5.js)
-    P1: "Mi nombre cobra vida", P2: "Pini saluda en otro idioma", P3: "Letras en fiesta", P4: "Postal animada de Europa"
+    P1: "Un nombre de país cobra vida", P2: "Pini saluda en otro idioma", P3: "Letras en fiesta", P4: "Postal animada de Europa"
   };
   const q = new URLSearchParams(location.search);
   const reto = (q.get("reto") || "").toUpperCase();
