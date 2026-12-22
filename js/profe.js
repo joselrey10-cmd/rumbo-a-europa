@@ -958,7 +958,7 @@ window.Profe = (function () {
     if (!ent.length) return "";
     const b = ent.slice().sort((p, q) => (q.val || 0) - (p.val || 0) || String(q.fecha).localeCompare(String(p.fecha)))[0];
     const ult = ent[ent.length - 1], id = (/· Proyecto: (\S+)/.exec(ult.prog) || [])[1] || "";
-    const reto = (/Scratch (B\d)/.exec(x.titulo) || [])[1] || "";
+    const reto = (/(?:Scratch|Pinicratch) ([BP]\d)/.exec(x.titulo) || [])[1] || "";
     const ruta = (/· Ruta ([^·]+)/.exec(b.prog) || [])[1] || "";
     return `<p class="p-com-lista">🐿️ Pinicratch: ${ent.length} ${ent.length === 1 ? "entrega" : "entregas"} · mejor nota automática <b>${b.val != null ? b.val : "–"}</b>/5${b.ind ? ` (ind. ${esc(b.ind)})` : ""}${ruta ? ` · ruta ${esc(ruta.trim())}` : ""} · última ${fechaCorta(ult.fecha)}${id ? ` <button type="button" class="btn sec p-pc-abrir" data-id="${esc(id)}" data-reto="${esc(reto)}" data-tit="${esc(x.titulo)}">▶ Abrir la última en Pinicratch</button>` : ""}</p>`;
   }

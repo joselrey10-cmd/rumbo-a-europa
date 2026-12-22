@@ -23,6 +23,9 @@ window.PIENSA_TRIMESTRE = { itv: 1, contrasenas: 1, cartero: 1, bandeja: 2, neti
 // Paradas de Piensa cerradas aunque su trimestre esté abierto (normalmente vacío).
 window.PIENSA_CERRADAS = [];
 
+// ★ RETOS PINICRATCH DE 5.º (3.er trimestre, js/pinicratch-retos5.js): false = cerrados · true = abiertos.
+window.PINICRATCH_5_ABIERTO = false;   // 22-dic: cerrados hasta el 3.er trimestre
+
 /* ---------- A qué SA pertenece cada cosa (normalmente no hace falta tocarlo) ---------- */
 window.SA_DE = {
   // Programa: las 3 aventuras de los países (Occidental, Norte, Este) son de la SA1 (lo dijo el profe el 24-nov).

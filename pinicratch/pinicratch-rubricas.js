@@ -1,6 +1,6 @@
 /*
-  PINICRATCH · CORRECCIÓN AUTOMÁTICA DE LOS RETOS SCRATCH (6.º, B1–B6)
-  ---------------------------------------------------------------------
+  PINICRATCH · CORRECCIÓN AUTOMÁTICA DE LOS RETOS (6.º Scratch B1–B6 · 5.º Pinicratch P1–P4)
+  ---------------------------------------------------------------------------------------
   Lee el proyecto (el JSON de Scratch 3, igual que el project.json de un .sb3) y comprueba,
   ruta por ruta, si se han usado los bloques que pide cada reto.
   Nota del indicador de programación de cada reto (las rutas se suman):
@@ -157,6 +157,31 @@
        ["Suena la sintonía al empezar", (p) => p.guiones.some((g) => g.cabeza === "event_whenflagclicked" && g.ops.some((x) => SONIDO.indexOf(x) >= 0 || /^music_play/.test(x)))]],
       [["El avión pregunta algo (preguntar y esperar)", (p) => cuenta(p, "sensing_askandwait") >= 1],
        ["Suma puntos si aciertas (si + variable)", (p) => cuenta(p, "control_if") + cuenta(p, "control_if_else") >= 1 && cuenta(p, ["data_changevariableby", "data_setvariableto"]) >= 1]]
+    ] },
+    /* ---------- 5.º · 3.er trimestre (js/pinicratch-retos5.js): retos sencillos ---------- */
+    P1: { ind: "3.2.4", rutas: [
+      [["Al menos 3 letras (objetos) reaccionan «al hacer clic en este objeto»", (p) => objetosCon(p, "event_whenthisspriteclicked", null) >= 3],
+       ["Al pulsarlas, cambian de color (efecto color)", (p) => p.objetos.filter((o) => o.guiones.some((g) => g.cabeza === "event_whenthisspriteclicked" && g.bloques.some((b) => /^looks_(change|set)effect/.test(b.opcode) && campo(b, "EFFECT").toUpperCase() === "COLOR"))).length >= 3]],
+      [["Al pulsarlas, giran o cambian de tamaño", (p) => p.objetos.filter((o) => o.todos.some(es(["motion_turnright", "motion_turnleft", "motion_pointindirection", "looks_changesizeby", "looks_setsizeto"]))).length >= 3]],
+      [["Al pulsarlas, suenan", (p) => p.objetos.filter((o) => o.todos.some(es(SONIDO))).length >= 3]]
+    ] },
+    P2: { ind: "3.2.4", rutas: [
+      [["Hay un fondo elegido para el país", (p) => fondosPropios(p) >= 1],
+       ["Al hacer clic en la bandera verde, Pini dice algo (bloque decir)", (p) => guionCon(p, "event_whenflagclicked", [DECIR]) >= 1]],
+      [["Pini se mueve con las flechas (al presionar tecla + movimiento, al menos 2 teclas)", (p) => guionCon(p, "event_whenkeypressed", [MOV]) >= 2]],
+      [["Pini cambia de disfraz", (p) => cuenta(p, ["looks_nextcostume", "looks_switchcostumeto"]) >= 1]]
+    ] },
+    P3: { ind: "3.2.2", rutas: [
+      [["Al pulsar la bandera verde, una letra gira dentro de un «repetir»", (p) => p.guiones.some((g) => g.cabeza === "event_whenflagclicked" && g.bloques.some((b) => b.opcode === "control_repeat") && g.ops.some((x) => /^motion_turn/.test(x)))]],
+      [["Al menos 2 letras cambian de color «por siempre»", (p) => p.objetos.filter((o) => o.guiones.some((g) => g.ops.indexOf("control_forever") >= 0 && g.bloques.some((b) => /^looks_changeeffect/.test(b.opcode)))).length >= 2]],
+      [["Al pulsar una tecla, las letras saltan: suben y bajan dentro de un «repetir»", (p) => p.guiones.some((g) => g.cabeza === "event_whenkeypressed" && g.ops.some((x) => BUCLE.indexOf(x) >= 0) && g.ops.some((x) => x === "motion_changeyby" || DESLIZAR.indexOf(x) >= 0))]]
+    ] },
+    P4: { ind: "3.2.4", rutas: [
+      [["Hay un fondo elegido para el país", (p) => fondosPropios(p) >= 1],
+       ["Al pulsar la bandera verde, el personaje cuenta 2 cosas (2 bloques decir)", (p) => p.guiones.some((g) => g.cabeza === "event_whenflagclicked" && g.ops.filter((x) => DECIR.indexOf(x) >= 0).length >= 2)]],
+      [["El personaje se desliza de un lugar a otro", (p) => cuenta(p, DESLIZAR) >= 1]],
+      [["Suena un sonido", (p) => cuenta(p, SONIDO) >= 1 || cuenta(p, "music_playNoteForBeats") + cuenta(p, "music_playDrumForBeats") >= 1],
+       ["La postal cambia a otro fondo", (p) => cuenta(p, FONDO) >= 1 && fondosPropios(p) >= 2]]
     ] }
   };
   const NOMBRES_RUTA = ["Sencilla", "Intermedia", "Avanzada"];

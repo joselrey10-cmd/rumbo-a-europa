@@ -1,7 +1,7 @@
 /*
   PINICRATCH · ENTREGAR UN RETO
   -----------------------------
-  - pinicratch/?reto=B1 … B6 (desde la ficha del reto en Programa, 6.º): barra con «Comprobar» y «Entregar a la profe».
+  - pinicratch/?reto=B1 … B6 (6.º) o P1 … P4 (5.º) (desde la ficha del reto en Programa): barra con «Comprobar» y «Entregar a la profe».
     Comprobar = corrige el proyecto con pinicratch-rubricas.js y enseña qué falta en cada ruta.
     Entregar  = guarda el .sb3 en el Drive del cole (accion «guardarProyecto» del script) y envía la nota del indicador
                 de programación (fila normal de Resultados, Personaje «Pinicratch»). El script solo la apunta si es mejor
@@ -12,14 +12,16 @@
   "use strict";
   const RETOS = {
     B1: "El nombre de mi país cobra vida", B2: "Mi guía turístico", B3: "Entrevista para La Piña 3.0",
-    B4: "La sintonía de Europa", B5: "EuroRuta 1: preparamos el equipaje", B6: "EuroRuta 2: ¡despegamos!"
+    B4: "La sintonía de Europa", B5: "EuroRuta 1: preparamos el equipaje", B6: "EuroRuta 2: ¡despegamos!",
+    // 5.º · 3.er trimestre (js/pinicratch-retos5.js)
+    P1: "Mi nombre cobra vida", P2: "Pini saluda en otro idioma", P3: "Letras en fiesta", P4: "Postal animada de Europa"
   };
   const q = new URLSearchParams(location.search);
   const reto = (q.get("reto") || "").toUpperCase();
   const abrir = q.get("abrir");
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
-  const destino = (id) => `Programación · Scratch ${id} · ${RETOS[id]}`.slice(0, 60);
+  const destino = (id) => `Programación · ${/^P/.test(id) ? "Pinicratch" : "Scratch"} ${id} · ${RETOS[id]}`.slice(0, 60);
 
   function vm() { return window.pinicratchVM; }
   function cuandoVM(fn) {

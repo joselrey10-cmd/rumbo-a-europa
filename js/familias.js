@@ -94,7 +94,7 @@ window.Familias = (function () {
     const S = window.SA;
     if (!S) return "si";
     if (x.rincon === "crea") { const m = /^(SA\d)/.exec(x.titulo); return !m || S.abierta(m[1]) ? "si" : "no"; }
-    if (x.rincon === "prog") return x.sa ? (S.abierta(x.sa) ? "si" : "no") : Number.isInteger(x.idx) ? (S.programa(x.grupo) ? "si" : "no") : "si";
+    if (x.rincon === "prog") return x.cerrado ? "no" : x.sa ? (S.abierta(x.sa) ? "si" : "no") : Number.isInteger(x.idx) ? (S.programa(x.grupo) ? "si" : "no") : "si";
     if (x.rincon === "rob") return S.robotica(x.grupo, x.n - 1) ? "si" : "no";
     if (x.rincon === "piensa") {
       const p = (window.PIENSA || []).find((q) => q.titulo === x.titulo) || {}, ses = (c === "6º" ? p.sa6 : p.sa5) || "";
