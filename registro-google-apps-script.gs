@@ -1,21 +1,19 @@
-/*
-  Registro de resultados de "Rumbo a Europa"
-  Pega este código en Extensiones → Apps Script de tu hoja de Google
-  y publícalo como aplicación web (mira LEEME.md).
-
-  Pestañas que crea:
-  - "Autoevaluación": lo que cada alumno dice que sabe hacer en Programa, Robótica y en cada reto de Crea (aparte de las notas).
-    Desde el 18-nov es obligatoria; la web la pide al terminar cada aventura de Programa, antes del siguiente reto
-    de Crea o al entrar en otro rincón. Desde el 21-nov cada aventura de Programa se abre sin terminar la anterior.
-  - "Alumnado": la lista importada por el profe (con el correo de la familia).
-  - "Resultados": una fila cada vez que un alumno termina (o intenta) una actividad.
-  - "Valoraciones": una fila por alumno (usuario Educacyl, o nombre + clase) y una columna por actividad
-    e indicador de los cuatro rincones (Crea, Programa, Robótica, Piensa), con la última nota enviada. Las casillas vacías son 0 (no hecho).
-  - "Medias por indicador": la media de cada indicador por alumno (se recalcula sola).
-  - "Progreso por rutas": nota proporcional por pantallas superadas en Programa y cada modalidad de Robótica.
-  - "Accesos alumnado": contraseñas elegidas por el alumnado, para recuperación por el profesor.
-  - "Avisos": mensajes del profe a cada alumno con lo que le falta (los ve al entrar y, si se marca, por correo).
-*/
+// Registro de resultados de "Rumbo a Europa"
+// Pega este código en Extensiones → Apps Script de tu hoja de Google
+// y publícalo como aplicación web (mira LEEME.md).
+//
+// Pestañas que crea:
+// - "Autoevaluación": lo que cada alumno dice que sabe hacer en Programa, Robótica y en cada reto de Crea (aparte de las notas).
+// Desde el 18-nov es obligatoria; la web la pide al terminar cada aventura de Programa, antes del siguiente reto
+// de Crea o al entrar en otro rincón. Desde el 21-nov cada aventura de Programa se abre sin terminar la anterior.
+// - "Alumnado": la lista importada por el profe (con el correo de la familia).
+// - "Resultados": una fila cada vez que un alumno termina (o intenta) una actividad.
+// - "Valoraciones": una fila por alumno (usuario Educacyl, o nombre + clase) y una columna por actividad
+// e indicador de los cuatro rincones (Crea, Programa, Robótica, Piensa), con la última nota enviada. Las casillas vacías son 0 (no hecho).
+// - "Medias por indicador": la media de cada indicador por alumno (se recalcula sola).
+// - "Progreso por rutas": nota proporcional por pantallas superadas en Programa y cada modalidad de Robótica.
+// - "Accesos alumnado": contraseñas elegidas por el alumnado, para recuperación por el profesor.
+// - "Avisos": mensajes del profe a cada alumno con lo que le falta (los ve al entrar y, si se marca, por correo).
 // CLAVE DEL PANEL DEL PROFESOR: cámbiala por una tuya (la pedirá la página "Profe" de la web).
 // Está solo aquí, en el script, así que el alumnado no la puede ver.
 const CLAVE_PROFE = "cambia-esta-clave";   // pon aquí tu clave SOLO en Apps Script, no en GitHub (el repo es público)
@@ -79,6 +77,9 @@ function doPost(e) {
   if (pedido.accion === "avisoLeido") return avisoLeido(libro, pedido);
   if (pedido.accion === "guardarProyecto") return guardarProyecto(libro, pedido);
   if (pedido.accion === "verProyecto") return verProyecto(libro, pedido);
+  // 22-dic · Pinicratch: borrador del alumno (se guarda solo y se recupera en cualquier ordenador).
+  if (pedido.accion === "borradorGuardar") return borradorGuardar(libro, pedido);
+  if (pedido.accion === "borradorLeer") return borradorLeer(libro, pedido);
   if (pedido.accion === "progresoGuardar") return progresoGuardar(libro, pedido);
   if (pedido.accion === "progresoLeer") return progresoLeer(libro, pedido);
   const hoja = libro.getSheetByName("Resultados") || libro.insertSheet("Resultados");
@@ -174,7 +175,7 @@ function trabajoAlumno(libro, d) {
   return json({ ok: true, filas: filas.slice(-3000) });
 }
 
-/* ---------- Autoevaluación (Programa y Robótica) ---------- */
+// ---------- Autoevaluación (Programa y Robótica) ----------
 // Pestaña "Autoevaluación": una fila por alumno y una columna por rincón e indicador ("Programa · Ind. 3.2.1"),
 // con lo que el alumno dice que sabe hacer (0-5). Va aparte: no cuenta en las medias de las notas.
 function guardarAutoevaluacion(libro, d) {
@@ -224,7 +225,7 @@ function autoevalEstado(libro, d) {
   return json({ ok: true, etapas: Object.keys(etapasAutoeval(s.usuario)) });
 }
 
-/* ---------- Alumnado (importado por el profe desde un CSV) ---------- */
+// ---------- Alumnado (importado por el profe desde un CSV) ----------
 const ALUMNADO = ["Nombre", "Apellidos", "Usuario Educacyl", "Clase", "Correo familia"];
 // Google Sheets convierte «1.1.1» en la fecha 1/1/2001. Esto devuelve el código del indicador aunque la celda sea una fecha.
 function codigoDe(v) {
@@ -297,7 +298,7 @@ function filaValoracionesVacia(libro, alumnado) {
   if (nuevas.length) { hoja.getRange(hoja.getLastRow() + 1, 1, nuevas.length, 3).setValues(nuevas); SpreadsheetApp.flush(); }
 }
 
-/* Guarda de forma directa los dos correos familiares de un alumno ya registrado. */
+// Guarda de forma directa los dos correos familiares de un alumno ya registrado.
 function guardarCorreosFamilia(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE)
     return json({ ok: false, error: "Clave incorrecta." });
@@ -318,7 +319,7 @@ function guardarCorreosFamilia(libro, d) {
   return json({ ok: true, correo: valor });
 }
 
-/* ---------- Consulta de las familias ---------- */
+// ---------- Consulta de las familias ----------
 // Separa y valida los correos de la familia (admite coma, punto y coma o espacios).
 function correosFamilia(valor) {
   return Array.from(new Set(String(valor || "").toLowerCase().split(/[;,\s]+/)
@@ -488,7 +489,7 @@ function calcularMedias(libro) {
   hoja.setFrozenRows(1); hoja.setFrozenColumns(3);
 }
 
-/* ---------- Orden por clase y apellidos ---------- */
+// ---------- Orden por clase y apellidos ----------
 // Las pestañas Alumnado, Valoraciones, Autoevaluación y Medias se ordenan por clase, luego apellidos y luego nombre.
 // Los apellidos salen de la pestaña Alumnado (por el usuario de Educacyl); si el alumno no está, de su nombre
 // escrito (todo lo que va detrás de la primera palabra). "Resultados" se queda por fecha, como un diario.
@@ -551,12 +552,12 @@ function ordenarTodo(libro) {
   calcularMedias(libro);
 }
 
-/* ---------- Notas para el Excel de evaluación ----------
-   Crea una pestaña por grupo («Excel P5A»…) con los alumnos por apellidos y los indicadores EN EL MISMO ORDEN que
-   las pestañas TIAC1, TIAC2 y TIAC3 del Excel de evaluación. Se copia el bloque de notas y se pega en el Excel (D9).
-   Nota de cada indicador = media de las notas de ese indicador en el trimestre (la última de cada actividad).
-   Trimestre: el de la SA de la actividad (Crea · SA1 → 1.º); si no tiene SA, por la fecha (sep-dic 1.º, ene-mar 2.º, abr-ago 3.º).
-   Se ejecuta con el botón «Notas para el Excel» del panel o eligiendo prepararExcel aquí arriba. */
+// ---------- Notas para el Excel de evaluación ----------
+// Crea una pestaña por grupo («Excel P5A»…) con los alumnos por apellidos y los indicadores EN EL MISMO ORDEN que
+// las pestañas TIAC1, TIAC2 y TIAC3 del Excel de evaluación. Se copia el bloque de notas y se pega en el Excel (D9).
+// Nota de cada indicador = media de las notas de ese indicador en el trimestre (la última de cada actividad).
+// Trimestre: el de la SA de la actividad (Crea · SA1 → 1.º); si no tiene SA, por la fecha (sep-dic 1.º, ene-mar 2.º, abr-ago 3.º).
+// Se ejecuta con el botón «Notas para el Excel» del panel o eligiendo prepararExcel aquí arriba.
 const ORDEN_EXCEL = {
   "5º": [
     "1.1.1 1.1.3 1.1.5 1.2.1 1.2.2 2.1.1 2.1.2 2.1.4 2.2.1 2.3.1 3.1.1 3.2.1 3.2.2 3.2.3 3.3.1 3.3.4 3.4.1 4.1.1 4.1.2 4.3.1 4.3.2 4.3.4 5.1.1 5.2.1 5.2.2 5.3.1 5.3.2 3.2.6 3.2.9",   // 8-dic: 3.2.6 y 3.2.9 (Robótica) añadidos al final de TIAC1 de 5º
@@ -577,8 +578,8 @@ function trimestreDe(actividad, fecha) {
   const mes = d.getMonth() + 1;
   return mes >= 9 ? 0 : mes <= 3 ? 1 : 2;
 }
-/* Indicador de las pantallas nuevas de Programa que llegaron a la hoja sin código
-   (mismo reparto que window.INDICADOR_PROGRAMACION de js/indicadores.js). */
+// Indicador de las pantallas nuevas de Programa que llegaron a la hoja sin código
+// (mismo reparto que window.INDICADOR_PROGRAMACION de js/indicadores.js).
 const IND_PROG_NUEVAS = {
   "5º": { "Londres": "3.2.2", "Zúrich": "3.2.2", "Luxemburgo": "3.2.2", "Reikiavik": "3.2.2", "Tallin": "3.2.2", "Riga": "3.2.2", "Vilna": "3.2.2", "Edimburgo": "3.2.2",
     "Bratislava": "3.2.2", "Liubliana": "3.2.2", "Zagreb": "3.2.2", "Sofía": "3.2.2", "Belgrado": "3.2.2" },
@@ -590,12 +591,12 @@ function indicadorProgSinCodigo(actividad, clase) {
   return m ? (IND_PROG_NUEVAS[/6/.test(normGrupo(clase)) ? "6º" : "5º"] || {})[m[1].trim()] || "" : "";
 }
 
-/* ---------- Indicadores automáticos de Programa y Robótica ----------
-   Mismo reparto que js/indicadores.js (INDICADOR_PROGRAMACION e INDICADOR_ROBOTICA). Cada indicador vale la suma
-   de la mejor nota de cada pantalla o reto que le corresponde, dividida entre cuántas son (las no hechas cuentan 0),
-   sin redondear (2 decimales como mucho, desde el 30-nov). En Robótica se toma la modalidad (Robot, Essential o Prime) en la que mejor va.
-   Con adaptación curricular, Programa son solo las 10 primeras pantallas; en Robótica cuentan Robot, Essential y Prime
-   (los 10 retos adaptados, sin techo; Prime adaptado desde el 2-dic). */
+// ---------- Indicadores automáticos de Programa y Robótica ----------
+// Mismo reparto que js/indicadores.js (INDICADOR_PROGRAMACION e INDICADOR_ROBOTICA). Cada indicador vale la suma
+// de la mejor nota de cada pantalla o reto que le corresponde, dividida entre cuántas son (las no hechas cuentan 0),
+// sin redondear (2 decimales como mucho, desde el 30-nov). En Robótica se toma la modalidad (Robot, Essential o Prime) en la que mejor va.
+// Con adaptación curricular, Programa son solo las 10 primeras pantallas; en Robótica cuentan Robot, Essential y Prime
+// (los 10 retos adaptados, sin techo; Prime adaptado desde el 2-dic).
 const PROG_ORDEN = ["Madrid", "Lisboa", "París", "Roma", "Berlín", "Ámsterdam", "Bruselas", "Londres", "Zúrich", "Luxemburgo",
   "Dublín", "Copenhague", "Estocolmo", "Oslo", "Helsinki", "Reikiavik", "Tallin", "Riga", "Vilna", "Edimburgo",
   "Praga", "Viena", "Varsovia", "Budapest", "Bucarest", "Bratislava", "Liubliana", "Zagreb", "Sofía", "Belgrado"];
@@ -610,10 +611,10 @@ const IND_ROB = {
     "SPIKE Prime": Array(5).fill("3.2.5").concat(Array(5).fill("3.2.6")) }
 };
 // mejor: { "Programación|Madrid": 5, "Robótica|Robot|3": 4, … } (mejor nota de cada pantalla o reto de un alumno).
-/* 30-nov (pedido del profe): nota MÁXIMA del indicador de Robótica según la modalidad, sobre 5.
-   Robot bien hecho = 2,5 (un 5 sobre 10), SPIKE Essential = 4 (un 8), SPIKE Prime = 5 (un 10). Vale la modalidad
-   que mejor nota dé (no hace falta hacerlas seguidas). La adaptación curricular no tiene techo.
-   Igual que window.TECHO_ROBOTICA de js/indicadores.js. */
+// 30-nov (pedido del profe): nota MÁXIMA del indicador de Robótica según la modalidad, sobre 5.
+// Robot bien hecho = 2,5 (un 5 sobre 10), SPIKE Essential = 4 (un 8), SPIKE Prime = 5 (un 10). Vale la modalidad
+// que mejor nota dé (no hace falta hacerlas seguidas). La adaptación curricular no tiene techo.
+// Igual que window.TECHO_ROBOTICA de js/indicadores.js.
 // 30-nov (pedido del profe): las notas del Excel NO se redondean a enteros; van tal cual, con 2 decimales como mucho.
 const dos = (x) => Math.round(Number(x) * 100) / 100;
 const TECHO_ROB = { "Robot": 2.5, "SPIKE Essential": 4, "SPIKE Prime": 5 };
@@ -630,9 +631,9 @@ function indicadoresAuto(curso, mejor, adaptado) {
   });
   return out;
 }
-/* El 10-nov (6.º B) la app de entonces guardaba en «Valoración» un reparto de 5 puntos entre las pantallas
-   (0,29; 0,59…) en vez de la nota de la pantalla. Esas notas con decimales se recalculan con las estrellas y los intentos,
-   igual que lo hace la app (js/valoraciones.js): 1-2 intentos = 5, 3-4 = 4, más = 3; −1 con 2 estrellas, −2 con 1; mínimo 3. */
+// El 10-nov (6.º B) la app de entonces guardaba en «Valoración» un reparto de 5 puntos entre las pantallas
+// (0,29; 0,59…) en vez de la nota de la pantalla. Esas notas con decimales se recalculan con las estrellas y los intentos,
+// igual que lo hace la app (js/valoraciones.js): 1-2 intentos = 5, 3-4 = 4, más = 3; −1 con 2 estrellas, −2 con 1; mínimo 3.
 function notaPantalla(valor, estrellas, intentos) {
   const v = Number(valor);
   if (v % 1 === 0) return v;
@@ -677,6 +678,23 @@ function paradaPiensa(actividad) {
   return null;
 }
 const paradaPiensaT1 = (actividad) => { const p = paradaPiensa(actividad); return p && p[0] === 0 ? p[1] : -1; };
+// 22-dic (pedido del profe): nota MÁXIMA de PiniCraft (5.º, 2.º trimestre) según la aventura superada, sobre 5.
+//   PiniCraft Aventurero = aprobado, hasta 2,5 (un 5 de 10) · El viaje del héroe = notable, hasta 4 (un 8) ·
+//   Viaje acuático = sobresaliente, hasta 5 (un 10). Manda la última aventura «bien» (sus 10 pantallas con nota y
+//   media de 2,5 o más); si ninguna, la primera. Se aplica a todas las pantallas de PiniCraft. AC sin techo.
+//   Igual que window.TECHO_PINICRAFT de js/indicadores.js.
+const PC_AVENTURAS = ["PiniCraft Aventurero", "El viaje del héroe", "Viaje acuático"];
+const TECHO_PC = [2.5, 4, 5];
+function aventuraPC(actividad) {
+  const m = /^Programación · (PiniCraft Aventurero|El viaje del héroe|Viaje acuático) (\d+)\./.exec(String(actividad || ""));
+  return m ? PC_AVENTURAS.indexOf(m[1]) : -1;
+}
+function factorPC(notasPorAventura, adaptado) {
+  if (adaptado) return 1;
+  const bien = (l) => { const v = (l || []).filter((x) => x != null && !isNaN(x)); return v.length >= 10 && v.reduce((a, b) => a + b, 0) / v.length >= 2.5; };
+  let k = 0; for (let i = TECHO_PC.length - 1; i > 0; i--) if (bien(notasPorAventura[i])) { k = i; break; }
+  return TECHO_PC[k] / 5;
+}
 function prepararExcel(libro) {
   libro = libro || abrirLibro();
   const res = libro.getSheetByName("Resultados");
@@ -713,6 +731,14 @@ function prepararExcel(libro) {
   const adaptadosT1 = leerAdaptados();
   const factorTri = (id, tri) => factorPiensa(tri, (piensaTri[id] || [[], [], []])[tri] || [], adaptadosT1.indexOf(id.replace(/^u:/, "")) >= 0);
   const factorT1 = (id) => factorTri(id, 0);
+  // 22-dic: techo de PiniCraft por alumno (factorPC): mejor nota de cada pantalla de cada aventura.
+  const pcNotas = {};   // id -> [[notas de Aventurero], [Héroe], [Acuático]]
+  Object.keys(ultima).forEach((k) => {
+    const f = ultima[k].f, av = aventuraPC(f[iA]), v = Number(f[iV]); if (av < 0 || isNaN(v)) return;
+    const id = idDe(f[iU], f[iN], f[iC]), x = pcNotas[id] = pcNotas[id] || [{}, {}, {}], n = String(f[iA]);
+    if (!(n in x[av]) || v > x[av][n]) x[av][n] = v;
+  });
+  const factorPCde = (id) => factorPC((pcNotas[id] || [{}, {}, {}]).map((o) => Object.keys(o).map((n) => o[n])), adaptadosT1.indexOf(id.replace(/^u:/, "")) >= 0);
   // 2) Media por alumno, trimestre e indicador. Programa y Robótica no se promedian aquí: van aparte (indicadores automáticos).
   const suma = {}, adaptados = leerAdaptados();
   const auto = {};   // id -> { curso, adaptado, mejor: {clave: nota}, fecha: {prog, rob} }
@@ -785,7 +811,7 @@ function prepararExcel(libro) {
     // (primero los siguientes y, si no, los anteriores). Así no queda ninguna nota aparte.
     const en = (t) => ORDEN_EXCEL[curso][t].split(" ").indexOf(cod) >= 0;
     if (!en(tri)) { const otro = [tri + 1, tri + 2, tri - 1, tri - 2].find((t) => t >= 0 && t < 3 && en(t)); if (otro != null) tri = otro; }
-    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]) * (pp ? factorTri(id, pp[0]) : 1));
+    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]) * (pp ? factorTri(id, pp[0]) : aventuraPC(f[iA]) >= 0 ? factorPCde(id) : 1));
   });
   const notaDe = (id, tri, cod) => { const l = suma[id + "#" + tri + "#" + cod]; return l ? dos(l.reduce((a, b) => a + b, 0) / l.length) : ""; };   // tal cual sale, con 2 decimales como mucho (30-nov)
   // 3) Una pestaña por grupo.
@@ -831,10 +857,10 @@ function excelProfe(libro, d) {
   return json({ ok: true, pestanas: prepararExcel(libro), url: libro.getUrl() });
 }
 
-/* ---------- Recuperar notas en Valoraciones ----------
-   Ejecútala a mano (elige «recuperarNotas» arriba y pulsa ▶ Ejecutar). Lee TODAS las filas de Resultados que tienen
-   nota y las vuelve a poner en Valoraciones (la última nota de cada alumno e indicador). No borra nada.
-   En «Registro de ejecución» verás cuántas notas del profe hay por día y grupo. */
+// ---------- Recuperar notas en Valoraciones ----------
+// Ejecútala a mano (elige «recuperarNotas» arriba y pulsa ▶ Ejecutar). Lee TODAS las filas de Resultados que tienen
+// nota y las vuelve a poner en Valoraciones (la última nota de cada alumno e indicador). No borra nada.
+// En «Registro de ejecución» verás cuántas notas del profe hay por día y grupo.
 function recuperarNotas() {
   const libro = abrirLibro(), res = libro.getSheetByName("Resultados");
   if (!res || res.getLastRow() < 2) { console.log("Resultados está vacía."); return; }
@@ -869,7 +895,7 @@ function recuperarNotas() {
   ordenarTodo(libro);
 }
 
-/* ---------- Dar de baja a un alumno (panel del profe) ---------- */
+// ---------- Dar de baja a un alumno (panel del profe) ----------
 // Borra al alumno de Alumnado, Valoraciones, Autoevaluación y Resultados (por su usuario; si no tiene, por nombre y clase).
 function borrarAlumno(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta." });
@@ -898,7 +924,7 @@ function borrarAlumno(libro, d) {
   } finally { lock.releaseLock(); }
 }
 
-/* ---------- Prueba del correo de las familias ---------- */
+// ---------- Prueba del correo de las familias ----------
 // Elige "probarCorreo" arriba y pulsa Ejecutar: te envía un correo de prueba a ti y te dice
 // en el registro cuántos correos de familias hay guardados en la pestaña Alumnado.
 function probarCorreo() {
@@ -913,7 +939,7 @@ function probarCorreo() {
   conCorreo.slice(0, 5).forEach((f) => console.log("  " + f[1] + ", " + f[0] + " (" + f[3] + "): " + f[4]));
 }
 
-/* ---------- Lista de nombres para el alumnado ---------- */
+// ---------- Lista de nombres para el alumnado ----------
 const GRUPOS_VALIDOS = ["P5A", "P5B", "P6A", "P6B"];
 function filasAlumnado(libro) {
   const h = libro.getSheetByName("Alumnado");
@@ -945,7 +971,7 @@ function usuarioDeLista(libro, nombre, usuario, clase) {
   return f ? String(f[2]) : usuario;
 }
 
-/* ---------- El profe envía el código a las familias desde el panel ---------- */
+// ---------- El profe envía el código a las familias desde el panel ----------
 function enviarCodigos(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta." });
   const quienes = (d.usuarios || []).map(minus);
@@ -986,9 +1012,9 @@ function probarEntrega() {
   console.log("Enviados A, B y C a " + PRUEBA_A + ". Quedan " + MailApp.getRemainingDailyQuota() + " envíos hoy.");
 }
 
-/* ---------- Textos cambiados por el profe ----------
-   Pestaña «Textos»: Pantalla | Texto original | Texto nuevo | Fecha. La lee toda la web al cargar (no tiene datos del alumnado).
-   Se puede corregir a mano: si borras una fila, vuelve el texto original. */
+// ---------- Textos cambiados por el profe ----------
+// Pestaña «Textos»: Pantalla | Texto original | Texto nuevo | Fecha. La lee toda la web al cargar (no tiene datos del alumnado).
+// Se puede corregir a mano: si borras una fila, vuelve el texto original.
 const COL_TEXTOS = ["Pantalla", "Texto original", "Texto nuevo", "Fecha"];
 function hojaTextos(libro) {
   let h = libro.getSheetByName("Textos");
@@ -1046,11 +1072,10 @@ function guardarTexto(libro, d) {
   return json({ ok: true });
 }
 
-/* ---------- Entrada del alumnado con contraseña elegida ----------
-   El primer acceso crea la contraseña que el alumno elige. Se guarda también en la pestaña
-   «Accesos alumnado» para que el docente pueda recuperarla si se olvida. El acceso queda
-   limitado a alumnos incluidos en la pestaña Alumnado (sin bloqueo por fallos).
-*/
+// ---------- Entrada del alumnado con contraseña elegida ----------
+// El primer acceso crea la contraseña que el alumno elige. Se guarda también en la pestaña
+// «Accesos alumnado» para que el docente pueda recuperarla si se olvida. El acceso queda
+// limitado a alumnos incluidos en la pestaña Alumnado (sin bloqueo por fallos).
 function filaAlumno(libro, clase, nombre, usuario) {
   clase = normGrupo(clase);
   return filasAlumnado(libro).find((x) => normGrupo(x[3]) === clase && minus(textoAlumno(x)) === minus(nombre) && minus(x[2]) === minus(usuario));
@@ -1130,7 +1155,7 @@ function alumnoDeSesion(libro, d) {
   return f ? { usuario, nombre: textoAlumno(f), clase: normGrupo(f[3]), adaptado: leerAdaptados().indexOf(usuario) >= 0 } : null;
 }
 
-/* Resultados del alumno autenticado: solo devuelve sus propias notas e hitos. */
+// Resultados del alumno autenticado: solo devuelve sus propias notas e hitos.
 function alumnoResultados(libro, d) {
   const s = alumnoDeSesion(libro, d);
   if (!s) return json({ ok: false, error: "Tu sesión ha caducado. Sal y vuelve a entrar." });
@@ -1151,10 +1176,10 @@ function alumnoSesion(libro, d) {
   return json({ ok: true, valida: !!s, requiere: CODIGO_ALUMNO, alumno: s });
 }
 
-/* ---------- Adaptación curricular ----------
-   El profe marca en la ficha del alumno «Adaptación curricular». Se guarda en las propiedades del script
-   (no en la hoja, para no cambiar sus columnas). Ese alumno entra solo con elegir su nombre (sin código)
-   y la web le muestra los contenidos adaptados. */
+// ---------- Adaptación curricular ----------
+// El profe marca en la ficha del alumno «Adaptación curricular». Se guarda en las propiedades del script
+// (no en la hoja, para no cambiar sus columnas). Ese alumno entra solo con elegir su nombre (sin código)
+// y la web le muestra los contenidos adaptados.
 function leerAdaptados() { return JSON.parse(PropertiesService.getScriptProperties().getProperty("adaptados") || "[]"); }
 function ponerAdaptacion(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta." });
@@ -1173,12 +1198,12 @@ function alumnoDirecto(libro, d) {
 }
 
 
-/* ---------- Valoración proporcional de Programa y Robótica ----------
-   Una pestaña de resumen por alumno. Cada pantalla superada aporta la misma fracción
-   del máximo de su ruta: Programa 5/30; Robot 2,5/10; Essential 4/10 (30-nov); Prime 5/10.
-   La adaptación curricular mantiene el máximo de 2,5 puntos en Robot con 10 pantallas adaptadas. */
-/* 19-nov · Adaptación curricular: Programa son las 10 pantallas de la primera aventura (Madrid … Luxemburgo) y se superan
-   con nota 3 o más. Se guardan las ciudades superadas en ScriptProperties («acprog_» + base64 usuario). */
+// ---------- Valoración proporcional de Programa y Robótica ----------
+// Una pestaña de resumen por alumno. Cada pantalla superada aporta la misma fracción
+// del máximo de su ruta: Programa 5/30; Robot 2,5/10; Essential 4/10 (30-nov); Prime 5/10.
+// La adaptación curricular mantiene el máximo de 2,5 puntos en Robot con 10 pantallas adaptadas.
+// 19-nov · Adaptación curricular: Programa son las 10 pantallas de la primera aventura (Madrid … Luxemburgo) y se superan
+// con nota 3 o más. Se guardan las ciudades superadas en ScriptProperties («acprog_» + base64 usuario).
 function progresoAC(libro, alumno, filas) {
   const props = PropertiesService.getScriptProperties();
   const clave = "acprog_" + Utilities.base64EncodeWebSafe(minus(alumno.usuario)).replace(/=+$/g, "");
@@ -1263,10 +1288,10 @@ function actualizarResumenRutas(libro, alumno, programaAC) {
   return salida;
 }
 
-/* ---------- Pantallas superadas según el servidor (18-nov) ----------
-   El progreso de los retos encadenados vive en ScriptProperties («cadena_» + base64(usuario|secuencia)).
-   Es lo que de verdad dice si una pantalla está superada: la fila de Resultados o la nota de Valoraciones
-   se pueden perder si la hoja está muy ocupada, pero esto no. */
+// ---------- Pantallas superadas según el servidor (18-nov) ----------
+// El progreso de los retos encadenados vive en ScriptProperties («cadena_» + base64(usuario|secuencia)).
+// Es lo que de verdad dice si una pantalla está superada: la fila de Resultados o la nota de Valoraciones
+// se pueden perder si la hoja está muy ocupada, pero esto no.
 function todasLasCadenas() {
   const todas = PropertiesService.getScriptProperties().getProperties(), o = {};
   Object.keys(todas).forEach((k) => {
@@ -1289,8 +1314,8 @@ function cadenasDe(usuario) {
   });
   return o;
 }
-/* 6.º B (10-nov): las notas de Programa se guardaron como reparto de 5 puntos (0,29; 0,59…) y parecían suspensas.
-   Se cambian una sola vez por la nota de la pantalla calculada con sus estrellas e intentos (como en el Excel). */
+// 6.º B (10-nov): las notas de Programa se guardaron como reparto de 5 puntos (0,29; 0,59…) y parecían suspensas.
+// Se cambian una sola vez por la nota de la pantalla calculada con sus estrellas e intentos (como en el Excel).
 function arreglarDecimalesProgramacion(libro) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty("decimales_prog_ok")) return;
@@ -1322,9 +1347,9 @@ function arreglarDecimalesProgramacion(libro) {
   } finally { lock.releaseLock(); }
 }
 
-/* ---------- Retos encadenados: progreso y códigos individuales por alumno ----------
-   Secuencias independientes: programa, piensa, robot-robot, robot-essential y robot-prime.
-   El navegador nunca decide qué reto está desbloqueado: lo valida este servidor. */
+// ---------- Retos encadenados: progreso y códigos individuales por alumno ----------
+// Secuencias independientes: programa, piensa, robot-robot, robot-essential y robot-prime.
+// El navegador nunca decide qué reto está desbloqueado: lo valida este servidor.
 function gestionarRetoCadena(libro, d) {
   const alumno = alumnoDeSesion(libro, d);
   if (!alumno) return json({ ok: false, sesion: true, error: "La sesión del alumno no es válida. Vuelve a entrar." });
@@ -1445,7 +1470,7 @@ function gestionarRetoCadena(libro, d) {
 }
 
 
-/* ---------- Comentarios del profe por indicador (Crea) ---------- */
+// ---------- Comentarios del profe por indicador (Crea) ----------
 // Pestaña «Comentarios»: una fila por alumno y columna de Valoraciones («Crea · SA1 S2 · … · Ind. 2.1.1»),
 // con el texto que leen el alumno (Mis notas) y su familia. Un comentario vacío borra la fila.
 const COL_COMENTARIOS = ["Nombre", "Usuario Educacyl", "Clase", "Actividad e indicador", "Comentario", "Fecha"];
@@ -1492,7 +1517,7 @@ function comentarioProfe(libro, d) {
   return json({ ok: true });
 }
 
-/* ---------- Notas del profe en lote (importar un CSV de correcciones) ---------- */
+// ---------- Notas del profe en lote (importar un CSV de correcciones) ----------
 // notas: [{ nombre, usuario, clase, destino, ciudad, indicador, valoracion, comentario }]
 // Escribe todo de una vez: filas en Resultados («Nota del profe»), celdas de Valoraciones y comentarios.
 function notasLote(libro, d) {
@@ -1538,10 +1563,10 @@ function notasLote(libro, d) {
   } finally { lock.releaseLock(); }
 }
 
-/* ---------- Avisos del profe al alumno (lo que le falta y lo que tiene con 2 o menos) ----------
-   Pestaña «Avisos»: una fila por aviso. El alumno lo ve en la portada al entrar con su contraseña
-   hasta que pulsa «Entendido» (se apunta en «Leído»). Si el profe marca las casillas, también va por correo
-   a usuario@educa.jcyl.es y a los correos de la familia guardados en «Alumnado». */
+// ---------- Avisos del profe al alumno (lo que le falta y lo que tiene con 2 o menos) ----------
+// Pestaña «Avisos»: una fila por aviso. El alumno lo ve en la portada al entrar con su contraseña
+// hasta que pulsa «Entendido» (se apunta en «Leído»). Si el profe marca las casillas, también va por correo
+// a usuario@educa.jcyl.es y a los correos de la familia guardados en «Alumnado».
 const COL_AVISOS = ["Fecha", "Nombre", "Usuario Educacyl", "Clase", "Mensaje", "Correo", "Leído", "Id"];
 const DIAS_AVISO = 60;   // días que el aviso sin leer sigue saliendo en la portada
 function hojaAvisos(libro) {
@@ -1734,14 +1759,14 @@ function avisoLeido(libro, d) {
 }
 
 
-/* =====================================================================
-   PINICRATCH (19-nov): proyectos entregados desde pinicratch/?reto=B1…B6
-   - guardarProyecto: el alumno (con su sesión) manda el .sb3 en base64; se guarda en la carpeta
-     «Pinicratch · proyectos del alumnado» / <clase> del Drive de esta cuenta. Devuelve el id del archivo.
-   - verProyecto: el panel del profe (con su clave) pide un proyecto de esa carpeta para abrirlo en Pinicratch.
-   - hayNotaProfe: si el profe ya ha puesto nota a ese indicador, la nota automática no la pisa.
-   La primera vez, ejecuta «autorizarDrive» desde el editor y acepta el permiso de Google Drive.
-   ===================================================================== */
+// =====================================================================
+// PINICRATCH (19-nov): proyectos entregados desde pinicratch/?reto=B1…B6
+// - guardarProyecto: el alumno (con su sesión) manda el .sb3 en base64; se guarda en la carpeta
+// «Pinicratch · proyectos del alumnado» / <clase> del Drive de esta cuenta. Devuelve el id del archivo.
+// - verProyecto: el panel del profe (con su clave) pide un proyecto de esa carpeta para abrirlo en Pinicratch.
+// - hayNotaProfe: si el profe ya ha puesto nota a ese indicador, la nota automática no la pisa.
+// La primera vez, ejecuta «autorizarDrive» desde el editor y acepta el permiso de Google Drive.
+// =====================================================================
 const CARPETA_PROYECTOS = "Pinicratch · proyectos del alumnado";
 // Si pones aquí tu correo, la carpeta se comparte contigo (solo lectura) para verla en tu Drive. Vacío = no se comparte.
 const CORREO_PROFE_PROYECTOS = "";
@@ -1799,9 +1824,9 @@ function verProyecto(libro, d) {
 }
 
 // ¿Ha puesto ya el profe nota a este indicador de esta actividad? (filas «Nota del profe» de Resultados)
-/* 8-dic (pedido del profe): quitar una nota del profe pulsando otra vez el mismo número en el panel.
-   Borra de Resultados las filas «Nota del profe» de ese alumno, actividad e indicador, y en Valoraciones deja
-   la última nota que quede (la del alumno, si la tiene) o la casilla vacía. */
+// 8-dic (pedido del profe): quitar una nota del profe pulsando otra vez el mismo número en el panel.
+// Borra de Resultados las filas «Nota del profe» de ese alumno, actividad e indicador, y en Valoraciones deja
+// la última nota que quede (la del alumno, si la tiene) o la casilla vacía.
 function borrarNotaProfe(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta." });
   const destino = String(d.destino || "").slice(0, 60), ind = String(d.indicador || "").slice(0, 10), clase = normGrupo(d.clase);
@@ -1856,9 +1881,9 @@ function hayNotaProfe(libro, usuario, nombre, destino, indicador) {
   return false;
 }
 
-/* 9-dic (pedido del profe): el avance de cada alumno en una actividad de Piensa (ITV de mi PC) se guarda
-   en la pestaña «Progreso Piensa» (una fila por alumno y parada) para que no se pierda al salir o al
-   cambiar de ordenador. Lo escribe y lo lee js/piensa-progreso.js con la sesión del alumno. */
+// 9-dic (pedido del profe): el avance de cada alumno en una actividad de Piensa (ITV de mi PC) se guarda
+// en la pestaña «Progreso Piensa» (una fila por alumno y parada) para que no se pierda al salir o al
+// cambiar de ordenador. Lo escribe y lo lee js/piensa-progreso.js con la sesión del alumno.
 const HOJA_PROGRESO = "Progreso Piensa";
 function filaProgreso(h, usuario, parada) {
   const n = h.getLastRow();
@@ -1896,4 +1921,60 @@ function progresoLeer(libro, d) {
   if (!h || !parada) return json({ ok: true, estado: "" });
   const fila = filaProgreso(h, s.usuario, parada);
   return json({ ok: true, estado: fila ? String(h.getRange(fila, 6).getValue() || "") : "" });
+}
+
+// ---------------------------------------------------------------------------------------------
+// PINICRATCH · BORRADORES (22-dic): el proyecto que el alumno tiene a medias se guarda solo cada
+// poco (desde pinicratch/pinicratch-entregar.js) en «Pinicratch · proyectos del alumnado» /
+// «Borradores (guardado automático)», un archivo por alumno y reto (se sustituye cada vez).
+// Al abrir Pinicratch en otro ordenador, borradorLeer devuelve el borrador o, si no hay, su última entrega.
+// ---------------------------------------------------------------------------------------------
+const CARPETA_BORRADORES = "Borradores (guardado automático)";
+
+function carpetaBorradores() {
+  const raiz = carpetaProyectos();
+  const it = raiz.getFoldersByName(CARPETA_BORRADORES);
+  return it.hasNext() ? it.next() : raiz.createFolder(CARPETA_BORRADORES);
+}
+
+function prefijoBorrador(d) {
+  return String(d.reto || "LIBRE").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "LIBRE";
+}
+
+function borradorGuardar(libro, d) {
+  const s = alumnoDeSesion(libro, d);
+  if (!s) return json({ ok: false, sesion: true, error: "Tu sesión ha caducado. Vuelve a entrar con tu contraseña." });
+  const reto = prefijoBorrador(d), b64 = String(d.b64 || "");
+  if (!b64) return json({ ok: false, error: "Falta el proyecto." });
+  if (b64.length > 28 * 1024 * 1024) return json({ ok: false, error: "El proyecto es demasiado grande." });
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) { return json({ ok: false, error: "El servidor está ocupado." }); }
+  try {
+    const carpeta = carpetaBorradores();
+    const nombre = `borrador_${reto}_${s.usuario}.sb3`;
+    const viejos = [];
+    const it = carpeta.getFilesByName(nombre);
+    while (it.hasNext()) viejos.push(it.next());
+    const f = carpeta.createFile(Utilities.newBlob(Utilities.base64Decode(b64), "application/x.scratch.sb3", nombre));
+    f.setDescription(`Pinicratch · borrador · ${s.nombre} (${s.clase}) · ${reto}`);
+    viejos.forEach((v) => { try { v.setTrashed(true); } catch (e) {} });
+    return json({ ok: true, fecha: f.getLastUpdated().toISOString() });
+  } finally { lock.releaseLock(); }
+}
+
+function borradorLeer(libro, d) {
+  const s = alumnoDeSesion(libro, d);
+  if (!s) return json({ ok: false, sesion: true, error: "Tu sesión ha caducado. Vuelve a entrar con tu contraseña." });
+  const reto = prefijoBorrador(d);
+  let mejor = null;
+  const mirar = (it, valido) => { while (it.hasNext()) { const f = it.next(); if (valido(f.getName()) && (!mejor || f.getLastUpdated() > mejor.getLastUpdated())) mejor = f; } };
+  mirar(carpetaBorradores().getFilesByName(`borrador_${reto}_${s.usuario}.sb3`), () => true);
+  let tipo = mejor ? "borrador" : "";
+  // Sin borrador: su última entrega de ese reto (archivos «RETO_usuario_fecha.sb3» de la carpeta de su clase).
+  if (!mejor && reto !== "LIBRE" && reto !== "FACIL") {
+    const it = carpetaProyectos().getFoldersByName(s.clase || "sin-clase");
+    if (it.hasNext()) { mirar(it.next().getFiles(), (n) => n.indexOf(`${reto}_${s.usuario}_`) === 0); if (mejor) tipo = "entrega"; }
+  }
+  if (!mejor) return json({ ok: true, b64: "" });
+  return json({ ok: true, tipo, fecha: mejor.getLastUpdated().toISOString(), b64: Utilities.base64Encode(mejor.getBlob().getBytes()) });
 }

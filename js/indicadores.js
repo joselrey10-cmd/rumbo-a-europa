@@ -154,6 +154,13 @@ window.INDICADOR_PROGRAMACION = {
    Si cambias estos números, cámbialos también en TECHO_ROB del script de la hoja. */
 window.TECHO_ROBOTICA = { robot: 2.5, essential: 4, prime: 5 };
 
+/* NOTA MÁXIMA DE PINICRAFT (5.º, 2.º trimestre) SEGÚN LA AVENTURA SUPERADA (22-dic, pedido del profe; sobre 5):
+   Aventurero = aprobado, hasta 2,5 (un 5 sobre 10) · El viaje del héroe = notable, hasta 4 (un 8) ·
+   Viaje acuático = sobresaliente, hasta 5 (un 10). Las aventuras van seguidas: manda la última superada
+   (sus 10 pantallas con media de 2,5 o más). Se aplica en el Excel a todas las pantallas de PiniCraft.
+   Si cambias estos números, cámbialos también en TECHO_PC del script de la hoja. */
+window.TECHO_PINICRAFT = { pc1: 2.5, pc2: 4, pc3: 5 };
+
 window.INDICADOR_ROBOTICA = {
   "5º": {
     // Robot básico: secuencias y planificación de rutas (indicadores 3.2.3 y 3.2.6).

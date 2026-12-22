@@ -4,7 +4,7 @@
   para que js/pinicraft.js los anime. Así la lógica se puede probar sin navegador.
 
   Programa: { main: [bloques], eventos: { placa: [...], estrella: [...], agua: [...], lava: [...], arbol: [...] } }
-  Bloque: { t: "avanzar" | "girar" | "romper" | "colocar" | "repetir" | "si" | "sisino" | "hasta", id, d: "izq"|"der",
+  Bloque: { t: "avanzar" | "girar" | "romper" | "colocar" | "repetir" | "si" | "sisino" | "hasta" | "mientras", id, d: "izq"|"der",
             n (veces), c (condición), cuerpo: [...], sino: [...] }
 */
 (function (raiz) {
@@ -12,6 +12,17 @@
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const PISABLE = ".PGC=KNEQF";
   const MAX_PASOS = 400;
+  // Textos según el paisaje: en tierra (Aventurero y Héroe) o bajo el mar (Viaje acuático, tema "mar").
+  // En el mar: A = sima del fondo, L = fumarola volcánica, T = alga gigante, R = roca, X = coral, N = perla.
+  const TXT = {
+    tierra: { agua: "¡Plaf! Pini se ha caído al agua. Usa Colocar para hacer un puente.", lava: "¡Cuidado! Eso es lava. Usa Colocar para enfriarla antes de pasar.",
+      arbol: "Hay un árbol delante. Usa Romper o busca otro camino.", roca: "Hay una roca delante. Usa Romper o busca otro camino.", choque: "Pini se ha chocado: por ahí no se puede pasar.",
+      n: ["piña", "piñas"], madera: "troncos" },
+    mar: { agua: "¡Pini se hunde en la sima! Usa Colocar para taparla con un bloque antes de pasar.", lava: "¡Cuidado! Esa fumarola echa agua hirviendo. Tápala con Colocar antes de pasar.",
+      arbol: "Hay un alga gigante delante. Usa Romper para abrirte paso.", roca: "Hay una roca delante. Usa Romper o busca otro camino.", choque: "Pini se ha chocado con el coral: el coral está protegido y no se rompe.",
+      n: ["perla", "perlas"], madera: "algas" }
+  };
+  const txt = (nivel) => TXT[(nivel && nivel.tema) || "tierra"] || TXT.tierra;
 
   function estadoInicial(nivel) {
     const mapa = nivel.mapa.map((f) => f.split(""));
@@ -40,12 +51,12 @@
       (!s.meta || s.mapa[s.y][s.x] === "G");
   }
   // Lo que falta, para explicarlo al alumno si el programa termina sin conseguirlo.
-  function falta(s) {
+  function falta(s, T) {
     const L = [];
-    if (s.pinas < s.totalPinas) L.push(`te faltan ${s.totalPinas - s.pinas} piña${s.totalPinas - s.pinas === 1 ? "" : "s"}`);
+    if (s.pinas < s.totalPinas) L.push(`te falta${s.totalPinas - s.pinas === 1 ? "" : "n"} ${s.totalPinas - s.pinas} ${T.n[s.totalPinas - s.pinas === 1 ? 0 : 1]}`);
     if (s.estrellas < s.totalEstrellas) L.push(`te falta${s.totalEstrellas - s.estrellas === 1 ? "" : "n"} ${s.totalEstrellas - s.estrellas} estrella${s.totalEstrellas - s.estrellas === 1 ? "" : "s"}`);
     if (s.cimientos > 0) L.push(`quedan ${s.cimientos} cimiento${s.cimientos === 1 ? "" : "s"} sin muro`);
-    if (s.madera < s.maderaPedida) L.push(`tienes ${s.madera} de ${s.maderaPedida} troncos`);
+    if (s.madera < s.maderaPedida) L.push(`tienes ${s.madera} de ${s.maderaPedida} ${T.madera}`);
     if (s.meta && s.mapa[s.y][s.x] !== "G") L.push("no has llegado al portal");
     return L;
   }
@@ -53,7 +64,7 @@
   class Fin { constructor(ok, motivo) { this.ok = ok; this.motivo = motivo; } }
 
   function simular(nivel, prog) {
-    const s = estadoInicial(nivel), pasos = [];
+    const s = estadoInicial(nivel), pasos = [], T = txt(nivel);
     const ev = (prog && prog.eventos) || {};
     let n = 0;
     const foto = (accion, id, extra) => pasos.push(Object.assign({ accion, id, x: s.x, y: s.y, dir: s.dir, madera: s.madera, piedra: s.piedra, pinas: s.pinas, estrellas: s.estrellas }, extra || {}));
@@ -74,9 +85,9 @@
       if (b.t === "avanzar") {
         const d = delante(s);
         if (d.c === null) { foto("choque", b.id); throw new Fin(false, "¡Pini se sale del mapa!"); }
-        if (d.c === "A") { s.x = d.x; s.y = d.y; foto("agua", b.id); throw new Fin(false, "¡Plaf! Pini se ha caído al agua. Usa Colocar para hacer un puente."); }
-        if (d.c === "L") { s.x = d.x; s.y = d.y; foto("lava", b.id); throw new Fin(false, "¡Cuidado! Eso es lava. Usa Colocar para enfriarla antes de pasar."); }
-        if (PISABLE.indexOf(d.c) < 0) { foto("choque", b.id); throw new Fin(false, d.c === "T" ? "Hay un árbol delante. Usa Romper o busca otro camino." : d.c === "R" ? "Hay una roca delante. Usa Romper o busca otro camino." : "Pini se ha chocado: por ahí no se puede pasar."); }
+        if (d.c === "A") { s.x = d.x; s.y = d.y; foto("agua", b.id); throw new Fin(false, T.agua); }
+        if (d.c === "L") { s.x = d.x; s.y = d.y; foto("lava", b.id); throw new Fin(false, T.lava); }
+        if (PISABLE.indexOf(d.c) < 0) { foto("choque", b.id); throw new Fin(false, d.c === "T" ? T.arbol : d.c === "R" ? T.roca : T.choque); }
         s.x = d.x; s.y = d.y;
         const llegada = {};
         if (d.c === "N") { s.pinas++; s.mapa[d.y][d.x] = "."; llegada.recoge = "N"; }
@@ -110,6 +121,9 @@
           for (let i = 0; i < (b.n || 0); i++) { contar(); foto("bucle", b.id); correr(b.cuerpo, enEvento); }
         } else if (b.t === "hasta") {
           while (!(s.meta ? s.mapa[s.y][s.x] === "G" : objetivosCumplidos(s))) { contar(); foto("bucle", b.id); correr(b.cuerpo, enEvento); }
+        } else if (b.t === "mientras") {
+          // Repetir mientras se cumpla la condición (se mira antes de cada vuelta).
+          while (true) { contar(); const ok = cumple(s, b.c); foto("si", b.id, { cumple: ok }); if (!ok) break; correr(b.cuerpo, enEvento); }
         } else if (b.t === "si" || b.t === "sisino") {
           contar();
           const ok = cumple(s, b.c);
@@ -126,7 +140,7 @@
       comprobar();
       correr(prog.main || [], false);
       comprobar();
-      const f = falta(s);
+      const f = falta(s, T);
       motivo = f.length ? "El programa ha terminado, pero " + f.join(", ") + "." : "";
     } catch (e) {
       if (!(e instanceof Fin)) throw e;

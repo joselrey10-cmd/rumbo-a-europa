@@ -1,7 +1,7 @@
 /*
   PINICRAFT · AVENTURAS DE PROGRAMA DEL 2.º TRIMESTRE (5.º)
   ---------------------------------------------------------
-  Dos aventuras de 10 pantallas cada una, con niveles, dibujos e historia propios del cole
+  Tres aventuras de 10 pantallas cada una (Aventurero, El viaje del héroe y Viaje acuático), con niveles, dibujos e historia propios del cole
   (no son copia de ningún juego comercial). Pini recorre paisajes y monumentos de Europa.
 
   Leyenda del mapa (vista desde arriba):
@@ -16,8 +16,12 @@
     N = piña (se recoge al pisarla)     E = estrella de la bandera europea (se recoge al pisarla)
     Q = placa de presión (activa el evento «Cuando pise una placa»)
     F = flores (decoración, se puede pisar)
+  Viaje acuático (tema "mar", bajo el agua): las mismas letras se dibujan y se explican así:
+    T = alga gigante (se rompe: da 1 alga)   A = sima del fondo (se tapa con COLOCAR)
+    L = fumarola volcánica (se tapa con COLOCAR)   X = coral (protegido: no se rompe)
+    N = perla   E = estrella de mar   G = portal de burbujas   F = anémonas (decoración)
   dir: hacia dónde mira Pini al empezar: 0 derecha, 1 abajo, 2 izquierda, 3 arriba.
-  bloques: bloques de la caja (avanzar, girar, romper, colocar, repetir, si, sisino, hasta).
+  bloques: bloques de la caja (avanzar, girar, romper, colocar, repetir, si, sisino, hasta, mientras).
   eventos: eventos que se pueden usar (placa, estrella, agua, lava, arbol).
   conds: condiciones de los bloques Si (camino, agua, lava, arbol, roca).
   madera: troncos que hay que conseguir (si se pide).
@@ -32,6 +36,7 @@ window.PINICRAFT = [
     nombre: "PiniCraft Aventurero",
     resumen: "Pini explora bosques, canales, montañas y volcanes de Europa: rompe, coloca y usa bucles y condicionales.",
     indicador: "3.2.5",
+    fin: "Se abre «El viaje del héroe».",
     niveles: [
       {
         lugar: "Selva de Irati", pais: "España", fondo: "irati", suelo: "hierba",
@@ -110,6 +115,7 @@ window.PINICRAFT = [
     nombre: "PiniCraft: El viaje del héroe",
     resumen: "Las 12 estrellas de la bandera europea se han perdido. Pini las recupera programando eventos: «Cuando pise una placa», «Cuando haya agua delante»…",
     indicador: "3.2.4",
+    fin: "¡La bandera europea vuelve a tener sus 12 estrellas! Se abre «Viaje acuático».",
     niveles: [
       {
         lugar: "Atomium", pais: "Bélgica", fondo: "bruselas", suelo: "adoquin",
@@ -180,6 +186,86 @@ window.PINICRAFT = [
         objetivo: "¡La última estrella! Usa todos los eventos que necesites: placas, agua y árboles.",
         mapa: ["P.T.A.Q", "XXXXXX.", "XXXXXXA", "GE.T..Q"], dir: 0,
         bloques: ["avanzar", "girar", "colocar", "romper", "repetir", "si", "hasta"], eventos: ["placa", "agua", "arbol", "lava", "estrella"], conds: ["camino", "agua", "arbol"], reto: 8
+      }
+    ]
+  },
+  {
+    id: "pc3",
+    nombre: "PiniCraft: Viaje acuático",
+    resumen: "Pini se pone las gafas de buceo y recorre los mares de Europa: perlas, algas gigantes, simas y fumarolas. Bucles dentro de bucles, «si / si no», «repetir mientras» y eventos. Es la aventura del sobresaliente.",
+    indicador: "3.2.5",
+    tema: "mar",
+    fin: "¡Has recorrido los mares de Europa de punta a punta!",
+    niveles: [
+      {
+        lugar: "Cabo de Gata", pais: "España (Almería)", fondo: "cabogata", suelo: "mar",
+        dato: "El fondo marino de Cabo de Gata es reserva marina: allí viven praderas de posidonia, meros y pulpos.",
+        objetivo: "Primera inmersión: recoge las 3 perlas y entra en el portal de burbujas. Usa Repetir para no poner tantos Avanzar.",
+        mapa: ["P.N.N.N", "XXXXXX.", "XXXXXXG"], dir: 0,
+        bloques: ["avanzar", "girar", "repetir"], reto: 5
+      },
+      {
+        lugar: "Islas Cíes", pais: "España (Galicia)", fondo: "cies", suelo: "mar",
+        dato: "Las Islas Cíes forman parte del Parque Nacional de las Islas Atlánticas. Su playa de Rodas tiene arena blanquísima.",
+        objetivo: "Baja la escalera de rocas submarinas recogiendo perlas. ¿Qué 4 bloques se repiten?",
+        mapa: ["P.XXX", "XN.XX", "XXN.X", "XXXN.", "XXXXG"], dir: 0,
+        bloques: ["avanzar", "girar", "repetir"], reto: 5
+      },
+      {
+        lugar: "Azores", pais: "Portugal", fondo: "azores", suelo: "mar",
+        dato: "En las islas Azores, en mitad del Atlántico, se pueden ver ballenas y delfines casi todo el año.",
+        objetivo: "Da la vuelta al arrecife y recoge todas las perlas. Necesitas un Repetir DENTRO de otro Repetir.",
+        mapa: ["PNNN", "NXXN", "NXXN", "NNNN"], dir: 0,
+        bloques: ["avanzar", "girar", "repetir"], reto: 4
+      },
+      {
+        lugar: "Posidonia de Formentera", pais: "España (Baleares)", fondo: "formentera", suelo: "mar",
+        dato: "La pradera de posidonia entre Ibiza y Formentera es uno de los seres vivos más grandes y antiguos del planeta.",
+        objetivo: "Las algas gigantes cortan el paso. Dentro de un Repetir: si hay un alga delante, Romper; y después Avanzar.",
+        mapa: ["XXXXXXXXX", "P.T..T.TG", "XXXXXXXXX"], dir: 0,
+        bloques: ["avanzar", "girar", "romper", "repetir", "si"], conds: ["arbol", "camino", "agua"], reto: 4
+      },
+      {
+        lugar: "Bosque de laminarias", pais: "Francia (Bretaña)", fondo: "bretana", suelo: "mar",
+        dato: "En la costa de Bretaña están los bosques de algas laminarias más grandes de Europa: ¡algunas miden más de 3 metros!",
+        objetivo: "Recoge 3 algas: están encima del camino. Mete los giros DENTRO del Repetir.",
+        mapa: ["XTXTXTX", "P.....G", "XXXXXXX"], dir: 0, madera: 3,
+        bloques: ["avanzar", "girar", "romper", "repetir"], reto: 6
+      },
+      {
+        lugar: "Gruta Azul de Capri", pais: "Italia", fondo: "capri", suelo: "mar",
+        dato: "En la Gruta Azul de Capri la luz del sol entra por debajo del agua y lo tiñe todo de azul brillante.",
+        objetivo: "Nuevo: Repetir hasta llegar. Si hay una sima delante, tápala con Colocar; si no, Avanzar.",
+        mapa: ["XXXXXXXXX", "P.A.AA.AG", "XXXXXXXXX"], dir: 0,
+        bloques: ["avanzar", "girar", "colocar", "repetir", "si", "sisino", "hasta"], conds: ["agua", "camino", "arbol"], reto: 4
+      },
+      {
+        lugar: "Grieta de Silfra", pais: "Islandia", fondo: "silfra", suelo: "mar",
+        dato: "Silfra es una grieta entre dos placas de la Tierra: buceando puedes tocar América con una mano y Europa con la otra.",
+        objetivo: "Nuevo bloque: «Repetir mientras hay camino delante». Los pasillos de la grieta miden distinto: avanza mientras puedas y gira a la derecha.",
+        mapa: ["P.....", "XXXXX.", ".NNGX.", ".XXXX.", "......"], dir: 0,
+        bloques: ["avanzar", "girar", "repetir", "mientras"], conds: ["camino", "roca", "agua"], reto: 4
+      },
+      {
+        lugar: "Volcán Kolumbo", pais: "Grecia (Santorini)", fondo: "santorini", suelo: "mar",
+        dato: "Kolumbo es un volcán submarino junto a Santorini. Sus fumarolas echan agua caliente llena de burbujas.",
+        objetivo: "Fumarolas, simas y algas mezcladas. Piensa al revés: si hay camino, Avanzar; si no… ¿qué dos bloques lo arreglan todo?",
+        mapa: ["XXXXXXXXXXX", "P.LAT.LTA.G", "XXXXXXXXXXX"], dir: 0,
+        bloques: ["avanzar", "girar", "romper", "colocar", "repetir", "si", "sisino", "hasta", "mientras"], conds: ["camino", "agua", "lava", "arbol"], reto: 5
+      },
+      {
+        lugar: "Islas Lofoten", pais: "Noruega", fondo: "lofoten", suelo: "mar",
+        dato: "Junto a las islas Lofoten, en invierno, llegan bancos enormes de bacalao y detrás vienen las orcas.",
+        objetivo: "Eventos con condición: en cada placa Pini gira a la derecha, pero si después tiene una roca delante, da media vuelta.",
+        mapa: ["P..QXXX", "XXX.XXX", "XXX.XXX", "XXRQ.EG"], dir: 0,
+        bloques: ["avanzar", "girar", "repetir", "si", "sisino", "hasta", "mientras"], eventos: ["placa", "estrella"], conds: ["roca", "camino", "agua"], reto: 7
+      },
+      {
+        lugar: "Estrecho de Gibraltar", pais: "España", fondo: "gibraltar", suelo: "mar",
+        dato: "Por el Estrecho de Gibraltar el agua del Atlántico entra en el Mediterráneo. Solo 14 km separan Europa de África.",
+        objetivo: "Reto final: recorre el laberinto con «Repetir mientras» y usa eventos para las algas y las simas que te encuentres.",
+        mapa: ["P.T.A..", "XXXXXX.", ".NEGXX.", ".XXXXXA", "...T..."], dir: 0,
+        bloques: ["avanzar", "girar", "romper", "colocar", "repetir", "si", "sisino", "hasta", "mientras"], eventos: ["arbol", "agua", "lava", "placa"], conds: ["camino", "arbol", "agua"], reto: 8
       }
     ]
   }

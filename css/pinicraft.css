@@ -46,3 +46,9 @@
 #scratch-reto .estado.error { color: #b3261e; font-weight: 700; }
 #scratch-reto .estado.ok { color: var(--green); font-weight: 700; }
 @media (max-width: 600px) { .pc-toast { font-size: 12px; } .sc-caja { padding: 12px; } }
+
+/* Viaje acuático (22-dic): nota máxima de cada aventura y tablero bajo el mar */
+.pc-techo { margin: 6px 0 0; font-weight: 800; font-size: 14px; color: #14225a; background: #fff6d6; border: 1px solid #f0d77a; border-radius: 10px; padding: 4px 10px; display: inline-block; }
+#pinicraft.pc-mar .pc-tablero { background: #0e4f7a; }
+#pinicraft.pc-mar .pc-sprite img { filter: drop-shadow(0 0 4px #bdf2ff); }
+@media (prefers-color-scheme: dark) { .pc-techo { color: #14225a; } }

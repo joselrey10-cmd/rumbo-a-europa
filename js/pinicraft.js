@@ -16,6 +16,10 @@
   "use strict";
   const AVS = window.PINICRAFT || [];
   const M = window.PiniCraftMotor;
+  // El tema de la aventura («mar» en Viaje acuático) pasa a cada pantalla: cambia dibujos, textos de los bloques y avisos.
+  AVS.forEach((av) => av.niveles.forEach((n) => { if (av.tema && !n.tema) n.tema = av.tema; }));
+  let temaActual = "tierra";
+  const enMar = () => temaActual === "mar";
   if (!AVS.length || !M) return;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -52,6 +56,13 @@
   const destino = (ai, i) => `Programación · ${AVS[ai].nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${AVS[ai].niveles[i].lugar}`.slice(0, 60);
   const actividad = (ai, i) => `${AVS[ai].nombre} · ${AVS[ai].niveles[i].lugar}`;
   const indicadorDe = (ai) => (((window.INDICADOR_PINICRAFT || {})["5º"] || {})[AVS[ai].id]) || AVS[ai].indicador;
+  // Nota máxima del indicador según la aventura superada (window.TECHO_PINICRAFT de js/indicadores.js, sobre 5).
+  const fmtN = (x) => String(x).replace(".", ",");
+  function techoTxt(a) {
+    const T = window.TECHO_PINICRAFT || {}, t = T[AVS[a] && AVS[a].id];
+    if (!t || window.ADAPTADO) return "";
+    return `Al superar esta aventura, tu nota de PiniCraft puede llegar hasta ${fmtN(t)} de 5 (un ${fmtN(t * 2)} sobre 10).`;
+  }
   const etapa = (ai) => ({ etapa: "prog-" + AVS[ai].id, titulo: `Programa · ${AVS[ai].nombre}`, rincon: `Programa · ${AVS[ai].nombre}`.slice(0, 40), codigos: [indicadorDe(ai)] });
 
   // Actividades para «Mis notas», el Excel del alumno y las insignias (una por aventura).
@@ -66,6 +77,61 @@
     AVS.forEach((av, ai) => av.niveles.forEach((n, i) => L.push({ rincon: "prog", titulo: `${av.nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${n.lugar}`, destino: destino(ai, i), ciudad: n.lugar, inds: [indicadorDe(ai)], grupo: av.id, nombreGrupo: av.nombre, sa: "SA" + (((window.SA_DE || {}).pinicraft || [])[ai] || 2) })));
     return L;
   };
+
+  /* ---------- Programas a medias: se guardan en este ordenador y en la hoja (22-dic, pedido del profe) ----------
+     Cada pantalla guarda sus bloques tal como estén (aunque no estén terminados) en localStorage y, cada pocos
+     segundos, en la pestaña «Progreso Piensa» de la hoja (acciones progresoGuardar / progresoLeer del Apps Script,
+     que ya existen: no hay que cambiar el script). Una fila por alumno y aventura: parada «pinicraft-pc1», «-pc2», «-pc3».
+     Al abrir una pantalla en cualquier ordenador salen sus bloques como los dejó (vale el guardado más reciente). */
+  const BLQ = "rumbo-pinicraft-bloques-v1";
+  const leerBlq = () => { try { return JSON.parse(localStorage.getItem(BLQ) || "{}") || {}; } catch (e) { return {}; } };
+  const misBlq = () => leerBlq()[quien()] || {};
+  function guardarBlqLocal(k, estado, t) {
+    const o = leerBlq(), u = quien();
+    o[u] = o[u] || {}; o[u][k] = { t: t || Date.now(), b: estado };
+    try { localStorage.setItem(BLQ, JSON.stringify(o)); } catch (e) {}
+  }
+  const paradaDe = (a) => "pinicraft-" + AVS[a].id;
+  const sesion = () => (window.Acceso && window.Acceso.sesion ? window.Acceso.sesion() : null);
+  const leidasHoja = {};   // aventuras ya consultadas en la hoja en esta visita
+  async function recuperarBloques(a) {
+    const R0 = window.REGISTRO || {}, s = sesion();
+    if (!R0.url || !s || !s.token || leidasHoja[a]) return;
+    leidasHoja[a] = true;
+    try {
+      const pet = fetch(R0.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ accion: "progresoLeer", parada: paradaDe(a), usuario: s.usuario, token: s.token }) }).then((r) => r.text());
+      const txt = await Promise.race([pet, espera(6000).then(() => "")]);
+      const j = txt ? JSON.parse(txt) : null;
+      if (!j || !j.ok || !j.estado) { if (!txt) leidasHoja[a] = false; return; }
+      const nube = JSON.parse(j.estado) || {}, aqui = misBlq();
+      Object.keys(nube).forEach((k) => { if (nube[k] && nube[k].b && (!aqui[k] || (aqui[k].t || 0) < (nube[k].t || 0))) guardarBlqLocal(k, nube[k].b, nube[k].t); });
+    } catch (e) { leidasHoja[a] = false; /* sin conexión: vale lo de este ordenador */ }
+  }
+  let tLocal = 0, tNube = 0;
+  function programarGuardado() {
+    if (!ws || !nivel) return;
+    const a = ai, k = clave(ai, ni), w = ws;
+    clearTimeout(tLocal);
+    tLocal = setTimeout(() => { if (w === ws) { try { guardarBlqLocal(k, window.Blockly.serialization.workspaces.save(w)); } catch (e) {} } }, 800);
+    clearTimeout(tNube);
+    tNube = setTimeout(() => subirBloques(a), 6000);
+  }
+  async function subirBloques(a) {
+    const R0 = window.REGISTRO || {}, s = sesion();
+    if (!R0.url || !s || !s.token) return;
+    const mios = misBlq(), est = {};
+    AVS[a].niveles.forEach((_, i) => { const k = clave(a, i); if (mios[k]) est[k] = mios[k]; });
+    if (!Object.keys(est).length) return;
+    try { await fetch(R0.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ accion: "progresoGuardar", parada: paradaDe(a), estado: JSON.stringify(est), usuario: s.usuario, token: s.token }) }); } catch (e) {}
+  }
+  // Al salir de la pantalla o cerrar la pestaña, lo pendiente se guarda ya.
+  function guardarYa() {
+    if (!ws || !nivel) return;
+    try { guardarBlqLocal(clave(ai, ni), window.Blockly.serialization.workspaces.save(ws)); } catch (e) {}
+    if (tNube) { clearTimeout(tNube); tNube = 0; subirBloques(ai); }
+  }
+  window.addEventListener("pagehide", guardarYa);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarYa(); });
 
   /* ---------- Avance guardado en la hoja ---------- */
   let ultimaHoja = 0, pidiendo = null;
@@ -101,7 +167,8 @@
     nieve: { base: "#eef4fb", p: ["#dde8f4", "#ffffff"] },
     roca: { base: "#6c6a70", p: ["#5d5b62", "#7a7880"] },
     arena: { base: "#e6cf98", p: ["#d8bf85", "#f0dcab"] },
-    adoquin: { base: "#cfc6b6", p: ["#bdb3a1", "#ddd5c7"] }
+    adoquin: { base: "#cfc6b6", p: ["#bdb3a1", "#ddd5c7"] },
+    mar: { base: "#9fc4bd", p: ["#8db6ae", "#b3d3c8"] }   // arena del fondo del mar vista a través del agua
   };
   function pixeles(cols, semilla) {
     // Cuadraditos de color fijos (pseudoaleatorios) para que el suelo parezca de bloques.
@@ -121,7 +188,28 @@
   }
   const PINA = `<g transform="translate(20 21)"><ellipse rx="8" ry="11" fill="#8a5426" stroke="#3d2410" stroke-width="1.5"/><path d="M-7-4H7M-8 2H8M-6 8H6M-4-9V9M4-9V9" stroke="#3d2410" stroke-width="1.2"/><path d="M-3-12L0-17L3-12Z" fill="#4c8a2f"/></g>`;
   const ESTRELLA = (op) => `<g transform="translate(20 20)" opacity="${op || 1}"><circle r="15" fill="#ffe680" opacity=".45"/><path d="M0-13L3.8-4.2L13-4L5.8 2.2L8 11.5L0 6.3L-8 11.5L-5.8 2.2L-13-4L-3.8-4.2Z" fill="#ffcc00" stroke="#b58900" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+  // Casillas bajo el mar (Viaje acuático): mismas letras, otros dibujos.
+  const BURBUJAS = `<g fill="none" stroke="#e8fbff" stroke-width="1.2" opacity=".8"><circle cx="31" cy="9" r="2.2"/><circle cx="34" cy="16" r="1.4"/><circle cx="28" cy="4" r="1.2"/></g>`;
+  function casillaMar(c, xy) {
+    const fondo = suelo("mar", xy) + `<path d="M0 34q10-4 20 0t20 0V40H0Z" fill="#87ada5" opacity=".6"/>`;
+    switch (c) {
+      case "T": return fondo + `<path d="M12 38C8 28 16 22 11 12S14 2 15 2M20 38C24 28 17 20 22 11S20 2 21 1M28 38C25 30 32 24 28 15S31 6 31 4" stroke="#2f7d3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M12 38C8 28 16 22 11 12M28 38C25 30 32 24 28 15" stroke="#58b04d" stroke-width="1.6" fill="none"/>`;
+      case "R": return fondo + `<path d="M4 36L7 14L16 6L30 8L36 20L35 36Z" fill="#6f7f86"/><path d="M7 14L16 6L30 8L26 14Z" fill="#8a9aa1"/><circle cx="14" cy="24" r="2.5" fill="#d97a8f"/><circle cx="27" cy="28" r="2" fill="#f2c14e"/>`;
+      case "A": return `<rect width="40" height="40" fill="#0d3557"/><ellipse cx="20" cy="20" rx="15" ry="13" fill="#071f36"/><ellipse cx="20" cy="21" rx="9" ry="7" fill="#020b16"/><path d="M5 20q2-8 8-11M35 20q-2-8-8-11" stroke="#2c6a92" stroke-width="2" fill="none"/>`;
+      case "L": return `<rect width="40" height="40" fill="#3b3138"/><path d="M8 38L14 18H26L32 38Z" fill="#594a52"/><ellipse cx="20" cy="18" rx="6" ry="3" fill="#ff7a1a"/><g fill="none" stroke="#ffe0b3" stroke-width="1.4"><circle cx="20" cy="11" r="2.4"/><circle cx="16" cy="6" r="1.6"/><circle cx="24" cy="4" r="1.3"/></g>`;
+      case "C": return fondo + `<rect x="5" y="5" width="30" height="30" fill="none" stroke="#1d5b73" stroke-width="2.5" stroke-dasharray="5 3"/><text x="20" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="#1d5b73">+</text>`;
+      case "M": case "=": case "K": return (c === "K" ? `<rect width="40" height="40" fill="#3b3138"/>` : c === "=" ? `<rect width="40" height="40" fill="#0d3557"/>` : fondo) + `<rect x="2" y="2" width="36" height="36" rx="3" fill="#3f9e93"/><rect x="2" y="2" width="36" height="36" rx="3" fill="none" stroke="#24665f" stroke-width="2"/><path d="M2 14H38M2 26H38M14 2V14M26 14V26M14 26V38" stroke="#2c7d74" stroke-width="1.6"/><rect x="6" y="5" width="6" height="5" fill="#7fd3c6"/>`;
+      case "X": return fondo + `<path d="M8 38V24M8 26L3 18M8 28L13 16M20 38V12M20 18L14 8M20 22L27 10M32 38V22M32 26L37 16M32 30L27 20" stroke="#ef6f6c" stroke-width="4.5" stroke-linecap="round" fill="none"/><circle cx="20" cy="12" r="3" fill="#f7a072"/><circle cx="13" cy="16" r="2.5" fill="#f7a072"/>`;
+      case "N": return fondo + `<g transform="translate(20 23)"><path d="M-13 2Q-12-12 0-12Q12-12 13 2Z" fill="#c9a7c7" stroke="#7b5a7a" stroke-width="1.4"/><path d="M-14 3Q0 12 14 3Q0 8-14 3Z" fill="#b48fb2" stroke="#7b5a7a" stroke-width="1.4"/><circle cx="0" cy="0" r="5" fill="#fffaf0" stroke="#d8cbb8"/><circle cx="-1.6" cy="-1.6" r="1.5" fill="#fff"/></g>`;
+      case "E": return fondo + `<g transform="translate(20 21)"><path d="M0-14L4-4L14-3L6 3L9 13L0 7L-9 13L-6 3L-14-3L-4-4Z" fill="#ff8a3d" stroke="#b84d12" stroke-width="1.5" stroke-linejoin="round"/>${[[0, -7], [5, 1], [-5, 1], [3, 6], [-3, 6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#ffe0c2"/>`).join("")}</g>`;
+      case "Q": return fondo + `<rect x="7" y="7" width="26" height="26" rx="13" fill="#d9c27a" stroke="#8a7638" stroke-width="2"/><rect x="12" y="12" width="16" height="16" rx="8" fill="#efdca0"/><text x="20" y="24.5" text-anchor="middle" font-size="11" fill="#8a7638">⚡</text>`;
+      case "F": return fondo + [[10, 12, "#ff6fa8"], [28, 10, "#ffd166"], [18, 26, "#a37cff"], [32, 30, "#ff6fa8"]].map(([x, y, col]) => `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4, 5].map((k) => `<line x1="0" y1="0" x2="${5 * Math.cos(k * 1.047)}" y2="${5 * Math.sin(k * 1.047)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`).join("")}</g>`).join("");
+      case "G": return fondo + `<circle cx="20" cy="20" r="15" fill="#bdf2ff" opacity=".45"/><circle cx="20" cy="20" r="11" fill="none" stroke="#e8fbff" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="#4cc3e6"/><circle cx="15" cy="15" r="2.5" fill="#fff"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${20 + 15 * Math.cos(k * 1.047)}" cy="${20 + 15 * Math.sin(k * 1.047)}" r="1.8" fill="#fff"/>`).join("")}`;
+      default: return fondo + (xy % 5 === 0 ? BURBUJAS : "");
+    }
+  }
   function casilla(c, tipo, xy) {
+    if (tipo === "mar") return casillaMar(c, xy);
     const fondo = suelo(tipo, xy);
     switch (c) {
       case "T": return fondo + (tipo === "nieve"
@@ -156,7 +244,26 @@
   const nubes = `<g fill="#fff" opacity=".85"><ellipse cx="140" cy="38" rx="34" ry="11"/><ellipse cx="165" cy="31" rx="20" ry="10"/><ellipse cx="560" cy="30" rx="30" ry="9"/><ellipse cx="585" cy="25" rx="18" ry="9"/></g>`;
   const estrellasCielo = Array.from({ length: 26 }, (_, k) => `<circle cx="${(k * 131) % 800}" cy="${(k * 47) % 90 + 6}" r="${k % 3 ? 1.2 : 1.8}" fill="#fff"/>`).join("");
   const molino = (x, y) => `<g transform="translate(${x} ${y})"><polygon points="-12,0 12,0 7,-46 -7,-46" fill="#6d4c33"/><polygon points="-9,-46 9,-46 0,-58" fill="#3d2b1f"/><g transform="translate(0 -48)"><rect x="-2" y="-40" width="4" height="80" fill="#f1e7d0" transform="rotate(25)"/><rect x="-2" y="-40" width="4" height="80" fill="#f1e7d0" transform="rotate(115)"/></g><rect x="-4" y="-12" width="8" height="12" fill="#2b1d14"/></g>`;
+  // Fondos del Viaje acuático: arriba, la costa o el monumento que se ve sobre el agua; abajo, el mar.
+  let idMar = 0;   // cada dibujo con sus propios degradados (en la lista hay muchos a la vez)
+  const marino = (cieloA, cieloB, arriba, aguaA, aguaB, abajo) => { const k = ++idMar; return `<defs><linearGradient id="pc-mar-c${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cieloA}"/><stop offset="1" stop-color="${cieloB}"/></linearGradient><linearGradient id="pc-mar-a${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${aguaA}"/><stop offset="1" stop-color="${aguaB}"/></linearGradient></defs>` +
+    `<rect width="800" height="60" fill="url(#pc-mar-c${k})"/>${arriba}<rect y="56" width="800" height="114" fill="url(#pc-mar-a${k})"/><path d="M0 56q25-6 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0" stroke="#e8fbff" stroke-width="2" fill="none" opacity=".7"/>` +
+    `<g fill="#fff" opacity=".07">${[80, 240, 420, 610].map((x) => `<polygon points="${x},58 ${x + 40},58 ${x + 120},170 ${x + 50},170"/>`).join("")}</g>${abajo}` +
+    `<g fill="none" stroke="#e8fbff" stroke-width="1.5" opacity=".6">${[[120, 140], [130, 124], [610, 130], [618, 112], [470, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${3 + (x % 3)}"/>`).join("")}</g>`; };
+  const pez = (x, y, col, s, izq) => `<g transform="translate(${x} ${y}) scale(${izq ? -s : s} ${s})"><ellipse rx="12" ry="6" fill="${col}"/><polygon points="-10,0 -20,-7 -20,7" fill="${col}"/><circle cx="6" cy="-1.5" r="1.6" fill="#13253a"/></g>`;
+  const arenaFondo = (col) => `<path d="M0 170V150q100-16 200-4t200-6t200 6t200-8V170Z" fill="${col}"/>`;
+  const posidonia = (x0, n, col) => Array.from({ length: n }, (_, k) => `<path d="M${x0 + k * 9} 168q${(k % 2 ? 6 : -6)}-18 ${(k % 3) - 1}-${30 + (k % 4) * 6}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round"/>`).join("");
   const FONDOS = {
+    cabogata: () => marino("#8fd0f5", "#e9f6ff", `<polygon points="560,58 600,22 660,30 720,14 800,30 800,58" fill="#b5835a"/><rect x="640" y="0" width="12" height="26" fill="#f4f4f4"/><rect x="636" y="0" width="20" height="5" fill="#d94b3d"/><polygon points="0,58 70,40 160,48 230,58" fill="#c99a6a"/>`, "#2f9fd0", "#0e4f7a", arenaFondo("#d9c48e") + posidonia(80, 14, "#3c8a4a") + posidonia(520, 12, "#3c8a4a") + pez(330, 100, "#7a8a99", 1.4) + pez(400, 120, "#7a8a99", 1.1) + `<g transform="translate(250 150)"><ellipse rx="16" ry="10" fill="#c96a5a"/>${[-12, -6, 0, 6, 12].map((x) => `<path d="M${x} 6q${x / 2} 12 ${x} 18" stroke="#c96a5a" stroke-width="3" fill="none"/>`).join("")}<circle cx="-5" cy="-2" r="2" fill="#fff"/></g>`),
+    cies: () => marino("#a3d3f2", "#f0f8ff", `<polygon points="80,58 160,26 240,40 320,58" fill="#5f7d5a"/><polygon points="420,58 500,30 580,38 640,58" fill="#5f7d5a"/><rect x="235" y="50" width="200" height="8" fill="#fbf4e2"/>`, "#2a8fb8", "#0b3f63", arenaFondo("#f1e9d2") + `<g fill="#56666e">${[[100, 150], [180, 138], [640, 146], [700, 132]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="34" ry="18"/>`).join("")}</g>` + pez(380, 96, "#e9c46a", 1.1) + pez(430, 110, "#e9c46a", 0.9) + pez(470, 98, "#e9c46a", 1)),
+    azores: () => marino("#9fc9ea", "#eaf4fb", `<polygon points="520,58 600,10 680,58" fill="#3f5b48"/><polygon points="586,18 600,10 614,18" fill="#fff"/>`, "#1f74a8", "#082e4d", arenaFondo("#41505a") + `<g transform="translate(330 108)"><path d="M-130 0Q-60-34 40-14Q80-6 100 6Q60 26-40 22Q-110 20-130 0Z" fill="#33516b"/><path d="M-120 8Q-40 20 60 14" stroke="#8aa6b9" stroke-width="3" fill="none"/><path d="M100 6L130-14L124 10L130 30Z" fill="#33516b"/><circle cx="-90" cy="-2" r="3" fill="#0d1a26"/></g>` + pez(640, 140, "#9fb3c4", 1.2) + pez(680, 128, "#9fb3c4", 1)),
+    formentera: () => marino("#a8dbf6", "#f4fbff", `<rect x="0" y="48" width="800" height="10" fill="#f6ecd0"/><g fill="#fff">${[90, 160, 230].map((x) => `<rect x="${x}" y="34" width="34" height="16"/>`).join("")}</g>`, "#45c0d8", "#0f6f8f", arenaFondo("#f3e7c4") + posidonia(10, 40, "#2f7d3a") + posidonia(400, 44, "#3f9a49") + pez(300, 90, "#3a86ff", 1) + pez(560, 100, "#3a86ff", 0.9, true)),
+    bretana: () => marino("#a6c5da", "#e6eef4", `<polygon points="0,58 0,30 90,36 160,58" fill="#7b7f83"/><rect x="680" y="14" width="14" height="44" fill="#fff"/><rect x="680" y="24" width="14" height="6" fill="#222"/><rect x="680" y="38" width="14" height="6" fill="#222"/>`, "#2e7f8f", "#0c3a45", arenaFondo("#8a8f7a") + Array.from({ length: 18 }, (_, k) => `<path d="M${30 + k * 44} 170C${20 + k * 44} 130 ${50 + k * 44} 110 ${34 + k * 44} ${70 + (k % 3) * 8}" stroke="${k % 2 ? "#7a6a2a" : "#93802f"}" stroke-width="7" fill="none" stroke-linecap="round"/>`).join("") + pez(400, 110, "#c0c8cf", 1.2, true)),
+    capri: () => marino("#7fc4ef", "#e3f4ff", `<polygon points="200,58 230,8 260,58" fill="#9b8a76"/><polygon points="290,58 312,18 334,58" fill="#9b8a76"/><polygon points="480,58 600,20 800,30 800,58" fill="#7d8c62"/>`, "#1fb7ff", "#0a4fbf", `<path d="M0 170V60H800V170H600Q500 80 400 80Q300 80 200 170Z" fill="#06244d" opacity=".55"/>` + arenaFondo("#9ed0e8") + pez(380, 130, "#ffffff", 0.9) + pez(420, 140, "#ffffff", 0.7, true)),
+    silfra: () => marino("#b9cde0", "#eef3f8", `<polygon points="0,58 0,34 120,40 260,58" fill="#54606a"/><polygon points="540,58 680,36 800,40 800,58" fill="#54606a"/><g fill="#fff"><ellipse cx="160" cy="36" rx="30" ry="6"/></g>`, "#68b8e0", "#123b5c", `<polygon points="0,60 300,60 340,170 0,170" fill="#3f4a52"/><polygon points="800,60 470,60 430,170 800,170" fill="#4a5660"/><text x="140" y="120" font-size="16" font-weight="800" fill="#c8d6e0" opacity=".8">AMÉRICA</text><text x="560" y="120" font-size="16" font-weight="800" fill="#c8d6e0" opacity=".8">EUROPA</text><path d="M380 60V170" stroke="#e8fbff" stroke-dasharray="6 6" opacity=".6"/>`),
+    santorini: () => marino("#8fcaf2", "#fff1dc", `<polygon points="420,58 460,20 800,16 800,58" fill="#8a5a4a"/>${[470, 510, 550, 600, 650, 700, 750].map((x, k) => `<rect x="${x}" y="${12 + (k % 3) * 6}" width="30" height="18" fill="#fff"/>${k === 3 ? `<circle cx="${x + 15}" cy="10" r="10" fill="#2a5db0"/>` : ""}`).join("")}`, "#2a86c8", "#0a2f55", arenaFondo("#4a3f45") + `<g transform="translate(300 170)"><polygon points="-80,0 -20,-60 20,-60 80,0" fill="#3a3036"/><ellipse cx="0" cy="-60" rx="22" ry="6" fill="#ff7a1a"/></g><g fill="none" stroke="#ffe0b3" stroke-width="1.6">${[[300, 96], [290, 80], [312, 70], [298, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`).join("")}</g>` + pez(560, 110, "#f4a261", 1.1, true)),
+    lofoten: () => marino("#1c2e52", "#5d6f9a", `<polygon points="0,58 80,14 160,40 240,4 330,58" fill="#2e3b4c"/><polygon points="72,20 80,14 88,20" fill="#fff"/><polygon points="232,10 240,4 248,10" fill="#fff"/>${[420, 470, 520].map((x) => `<rect x="${x}" y="38" width="36" height="20" fill="#b3261e"/><polygon points="${x - 4},38 ${x + 40},38 ${x + 18},26" fill="#5a1410"/>`).join("")}<path d="M0 16Q300-6 800 20" stroke="#5cf2a0" stroke-width="6" fill="none" opacity=".5"/>`, "#24547a", "#06182b", arenaFondo("#33414d") + Array.from({ length: 10 }, (_, k) => pez(380 + (k % 5) * 34, 90 + Math.floor(k / 5) * 22, "#a7b4bf", 0.8)).join("") + `<g transform="translate(160 120)"><path d="M-60 0Q-20-26 40-8Q60 0 70 8Q30 22-30 18Q-56 14-60 0Z" fill="#0d1117"/><ellipse cx="-30" cy="-4" rx="10" ry="5" fill="#fff"/><path d="M-6-14L4-38L12-12Z" fill="#0d1117"/><path d="M-20 12Q10 20 40 10" stroke="#fff" stroke-width="5" fill="none"/></g>`),
+    gibraltar: () => marino("#8cc6ee", "#eef6ff", `<polygon points="80,58 150,10 200,14 260,58" fill="#9a9a8a"/><polygon points="560,58 620,32 700,28 800,40 800,58" fill="#b89a6a"/><text x="160" y="52" font-size="11" font-weight="800" fill="#fff">EUROPA</text><text x="640" y="54" font-size="11" font-weight="800" fill="#fff">ÁFRICA</text>`, "#2c8fd0", "#0a2c52", arenaFondo("#cdb88a") + `<path d="M0 100Q200 84 400 100T800 96" stroke="#bfe8ff" stroke-width="3" fill="none" opacity=".6" stroke-dasharray="10 8"/><polygon points="790,96 776,90 776,102" fill="#bfe8ff" opacity=".6"/>` + pez(300, 130, "#5b8fb9", 1.4) + pez(520, 120, "#5b8fb9", 1.2) + `<g transform="translate(420 80)"><path d="M-30 0Q0-14 30 0Q0 12-30 0Z" fill="#6c7a89"/><path d="M28 0L40-8L38 8Z" fill="#6c7a89"/><path d="M-4-8L2-18L8-8Z" fill="#6c7a89"/></g>`),
     irati: () => cielo("#9fd3f5", "#e7f6ff") + sol(690, 40) + nubes + montes("#7aa86b", "0,110 120,70 260,100 380,60 520,95 650,58 800,92") + montes("#4f8a46", "0,140 150,110 300,130 450,105 600,128 800,112") + bosque(150, "#2f6b2a", 20, 1) + suelo0("#4f8a46"),
     selvanegra: () => cielo("#a7cfe8", "#eaf5ec") + nubes + montes("#3e6b45", "0,100 140,75 300,95 460,70 620,92 800,72") + bosque(140, "#1f4a2a", 24, 1.1) + `<g transform="translate(560 150)"><rect x="-40" y="-36" width="80" height="36" fill="#c99a64"/><polygon points="-50,-36 50,-36 0,-72" fill="#6b3b1f"/><circle cx="0" cy="-48" r="9" fill="#fff" stroke="#3a2412" stroke-width="2"/><path d="M0-48V-54M0-48H5" stroke="#3a2412" stroke-width="2"/><rect x="-28" y="-26" width="12" height="12" fill="#fff6dc"/><rect x="16" y="-26" width="12" height="12" fill="#fff6dc"/></g>` + suelo0("#2f5d36"),
     kinderdijk: () => cielo("#8fc8f0", "#fdf3d8") + sol(110, 42) + nubes + `<rect y="118" width="800" height="52" fill="#7fbf55"/><rect y="132" width="800" height="12" fill="#3d8fd6"/>` + molino(220, 118) + molino(420, 116) + molino(620, 118) + `<g>${Array.from({ length: 40 }, (_, k) => `<circle cx="${k * 20 + 6}" cy="${156 + (k % 2) * 6}" r="4" fill="${["#e53935", "#fdd835", "#ab47bc", "#fb8c00"][k % 4]}"/>`).join("")}</g>`,
@@ -183,7 +290,12 @@
   /* ---------- Bloques (Blockly) ---------- */
   const COND_TXT = { camino: "hay camino delante", agua: "hay agua delante", lava: "hay lava delante", arbol: "hay un árbol delante", roca: "hay una roca delante" };
   const EV_TXT = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella", agua: "🌊 Cuando haya agua delante", lava: "🌋 Cuando haya lava delante", arbol: "🌲 Cuando haya un árbol delante" };
-  const NOMBRES = { avanzar: "Avanzar", izq: "Girar a la izquierda", der: "Girar a la derecha", romper: "Romper", colocar: "Colocar", repetir: "Repetir", si: "Si", sisino: "Si / si no", hasta: "Repetir hasta llegar" };
+  // Bajo el mar (Viaje acuático) las mismas condiciones y eventos se llaman de otra forma.
+  const COND_MAR = { camino: "hay camino delante", agua: "hay una sima delante", lava: "hay una fumarola delante", arbol: "hay un alga delante", roca: "hay una roca delante" };
+  const EV_MAR = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella de mar", agua: "🕳️ Cuando haya una sima delante", lava: "♨️ Cuando haya una fumarola delante", arbol: "🌿 Cuando haya un alga delante" };
+  const condTxt = (k) => (enMar() ? COND_MAR : COND_TXT)[k] || k;
+  const evTxt = (k) => (enMar() ? EV_MAR : EV_TXT)[k] || k;
+  const NOMBRES = { avanzar: "Avanzar", izq: "Girar a la izquierda", der: "Girar a la derecha", romper: "Romper", colocar: "Colocar", repetir: "Repetir", si: "Si", sisino: "Si / si no", hasta: "Repetir hasta llegar", mientras: "Repetir mientras" };
   let bloquesDefinidos = false;
   function definirBloques() {
     if (bloquesDefinidos || !window.Blockly) return;
@@ -191,6 +303,8 @@
     const B = window.Blockly;
     const COL = { inicio: "#14225a", mov: "#3a7bd5", giro: "#8a4fd8", romper: "#8d6e63", colocar: "#c0392b", rep: "#2f8f5b", si: "#c2477a", ev: "#e09a00" };
     const conds = Object.keys(COND_TXT).map((k) => [COND_TXT[k], k]);
+    // El desplegable de condiciones se escribe con los nombres del tema de la pantalla (tierra o mar).
+    const opcionesCond = () => Object.keys(COND_TXT).map((k) => [condTxt(k), k]);
     B.defineBlocksWithJsonArray([
       { type: "pc_inicio", message0: "▶ Al empezar", nextStatement: null, colour: COL.inicio, tooltip: "El programa principal empieza aquí." },
       { type: "pc_avanzar", message0: "↑ Avanzar", previousStatement: null, nextStatement: null, colour: COL.mov, tooltip: "Da un paso hacia delante." },
@@ -200,8 +314,23 @@
       { type: "pc_repetir", message0: "Repetir %1 veces", args0: [{ type: "field_number", name: "N", value: 3, min: 1, max: 20, precision: 1 }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.rep, tooltip: "Repite los bloques de dentro." },
       { type: "pc_hasta", message0: "Repetir hasta llegar al portal", message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.rep, tooltip: "Repite lo de dentro hasta que Pini está en el portal." },
       { type: "pc_si", message0: "Si %1", args0: [{ type: "field_dropdown", name: "COND", options: conds }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.si, tooltip: "Hace lo de dentro solo si se cumple." },
-      { type: "pc_sisino", message0: "Si %1", args0: [{ type: "field_dropdown", name: "COND", options: conds }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], message2: "si no %1", args2: [{ type: "input_statement", name: "SINO" }], previousStatement: null, nextStatement: null, colour: COL.si, tooltip: "Si se cumple hace lo primero; si no, lo segundo." }
-    ].concat(Object.keys(EV_TXT).map((k) => ({ type: "pc_ev_" + k, message0: EV_TXT[k], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], colour: COL.ev, tooltip: "Evento: lo de dentro se hace cada vez que pasa esto." }))));
+      { type: "pc_sisino", message0: "Si %1", args0: [{ type: "field_dropdown", name: "COND", options: conds }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], message2: "si no %1", args2: [{ type: "input_statement", name: "SINO" }], previousStatement: null, nextStatement: null, colour: COL.si, tooltip: "Si se cumple hace lo primero; si no, lo segundo." },
+      { type: "pc_mientras", message0: "Repetir mientras %1", args0: [{ type: "field_dropdown", name: "COND", options: conds }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.rep, tooltip: "Repite lo de dentro mientras se cumpla. Lo mira antes de cada vuelta." }
+    ]);
+    // Condiciones y eventos con el texto del tema (los bloques se crean de nuevo en cada pantalla).
+    ["pc_si", "pc_sisino", "pc_mientras"].forEach((t) => {
+      const ini = B.Blocks[t].init;
+      B.Blocks[t].init = function () {
+        ini.call(this);
+        const f = this.getField("COND"), inp = f && f.getParentInput(), v = f && f.getValue();
+        if (!inp) return;
+        inp.removeField("COND"); inp.appendField(new B.FieldDropdown(opcionesCond), "COND");
+        if (v) this.setFieldValue(v, "COND");
+      };
+    });
+    Object.keys(EV_TXT).forEach((k) => {
+      B.Blocks["pc_ev_" + k] = { init() { this.jsonInit({ message0: evTxt(k), message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], colour: COL.ev, tooltip: "Evento: lo de dentro se hace cada vez que pasa esto." }); } };
+    });
   }
   function caja(n) {
     const c = [], b = n.bloques || [], tiene = (t) => b.indexOf(t) >= 0;
@@ -214,6 +343,7 @@
     if (tiene("hasta")) c.push({ kind: "block", type: "pc_hasta" });
     if (tiene("si")) c.push({ kind: "block", type: "pc_si", fields: { COND: condsNivel[0] } });
     if (tiene("sisino")) c.push({ kind: "block", type: "pc_sisino", fields: { COND: condsNivel[0] } });
+    if (tiene("mientras")) c.push({ kind: "block", type: "pc_mientras", fields: { COND: "camino" } });
     (n.eventos || []).forEach((e) => c.push({ kind: "block", type: "pc_ev_" + e }));
     return { kind: "flyoutToolbox", contents: c };
   }
@@ -232,12 +362,13 @@
         case "pc_hasta": out.push(Object.assign(base, { t: "hasta", cuerpo: dentro("HACER") })); break;
         case "pc_si": out.push(Object.assign(base, { t: "si", c: b.getFieldValue("COND"), cuerpo: dentro("HACER") })); break;
         case "pc_sisino": out.push(Object.assign(base, { t: "sisino", c: b.getFieldValue("COND"), cuerpo: dentro("HACER"), sino: dentro("SINO") })); break;
+        case "pc_mientras": out.push(Object.assign(base, { t: "mientras", c: b.getFieldValue("COND"), cuerpo: dentro("HACER") })); break;
       }
     }
     return out;
   }
   function textoPrograma(l) {
-    return (l || []).map((b) => b.t === "repetir" ? `Repetir ${b.n} [${textoPrograma(b.cuerpo)}]` : b.t === "hasta" ? `Repetir hasta llegar [${textoPrograma(b.cuerpo)}]` : b.t === "si" ? `Si ${COND_TXT[b.c]} [${textoPrograma(b.cuerpo)}]` : b.t === "sisino" ? `Si ${COND_TXT[b.c]} [${textoPrograma(b.cuerpo)}] si no [${textoPrograma(b.sino)}]` : b.t === "girar" ? NOMBRES[b.d] : NOMBRES[b.t]).join(", ");
+    return (l || []).map((b) => b.t === "repetir" ? `Repetir ${b.n} [${textoPrograma(b.cuerpo)}]` : b.t === "hasta" ? `Repetir hasta llegar [${textoPrograma(b.cuerpo)}]` : b.t === "mientras" ? `Repetir mientras ${condTxt(b.c)} [${textoPrograma(b.cuerpo)}]` : b.t === "si" ? `Si ${condTxt(b.c)} [${textoPrograma(b.cuerpo)}]` : b.t === "sisino" ? `Si ${condTxt(b.c)} [${textoPrograma(b.cuerpo)}] si no [${textoPrograma(b.sino)}]` : b.t === "girar" ? NOMBRES[b.d] : NOMBRES[b.t]).join(", ");
   }
 
   /* ---------- Pantalla de juego ---------- */
@@ -286,10 +417,11 @@
   }
   function abrir(a, i) {
     montarPantalla();
+    if (nivel) guardarYa();   // la pantalla anterior, antes de cambiar
     corriendo++;
-    ai = a; ni = i; nivel = AVS[a].niveles[i]; intentos = 0;
+    ai = a; ni = i; nivel = AVS[a].niveles[i]; intentos = 0; temaActual = nivel.tema || "tierra";
     ["#inicio", "#juego", "#robotica", "#rincones"].forEach((s) => { const e = $(s); if (e) e.hidden = true; });
-    raiz.hidden = false;
+    raiz.hidden = false; raiz.classList.toggle("pc-mar", enMar());
     document.body.dataset.seccion = "programa";
     document.body.classList.add("en-pinicraft");
     const av = AVS[a], p = personaje();
@@ -326,9 +458,16 @@
     const bloqueado = { deletable: false, movable: false, editable: false };
     const ini = { type: "pc_inicio", x: 20, y: 20, deletable: false };
     if (nivel.fijo === "hasta-avanzar") Object.assign(ini, { movable: false, next: { block: Object.assign({ type: "pc_hasta", inputs: { HACER: { block: Object.assign({ type: "pc_avanzar" }, bloqueado) } } }, bloqueado) } });
-    B.serialization.blocks.append(ini, ws);
+    // Si el alumno ya tenía bloques en esta pantalla (aunque fuera a medias), salen como los dejó.
+    const guardado = (misBlq()[clave(ai, ni)] || {}).b;
+    let puesto = false;
+    if (guardado && JSON.stringify(guardado).indexOf('"pc_inicio"') >= 0) {
+      try { B.serialization.workspaces.load(guardado, ws); puesto = ws.getTopBlocks(false).some((b) => b.type === "pc_inicio"); } catch (e) { puesto = false; }
+      if (!puesto) ws.clear();
+    }
+    if (!puesto) B.serialization.blocks.append(ini, ws);
     ws.addChangeListener(B.Events.disableOrphans);
-    ws.addChangeListener((e) => { if (!e.isUiEvent) cuenta(); });
+    ws.addChangeListener((e) => { if (!e.isUiEvent) { cuenta(); programarGuardado(); } });
     cuenta();
     setTimeout(() => { try { B.svgResize(ws); } catch (e) {} }, 60);
   }
@@ -339,7 +478,7 @@
       if (b.type === "pc_inicio") prog.main = cadena(b.getNextBlock());
       else if (b.type.indexOf("pc_ev_") === 0) {
         const k = b.type.slice(6);
-        if (prog.eventos[k]) dobles.push(EV_TXT[k]); else prog.eventos[k] = cadena(b.getInputTargetBlock("HACER"));
+        if (prog.eventos[k]) dobles.push(evTxt(k)); else prog.eventos[k] = cadena(b.getInputTargetBlock("HACER"));
       }
     });
     return { prog, dobles };
@@ -379,9 +518,9 @@
   }
   function hud(p) {
     const s0 = M.estadoInicial(nivel), L = [];
-    if (s0.totalPinas) L.push(`🌰 ${p.pinas || 0}/${s0.totalPinas}`);
-    if (s0.totalEstrellas) L.push(`⭐ ${p.estrellas || 0}/${s0.totalEstrellas}`);
-    if (s0.maderaPedida || (nivel.bloques || []).indexOf("romper") >= 0) L.push(`🪵 ${p.madera || 0}${s0.maderaPedida ? "/" + s0.maderaPedida : ""}`);
+    if (s0.totalPinas) L.push(`${enMar() ? "🦪" : "🌰"} ${p.pinas || 0}/${s0.totalPinas}`);
+    if (s0.totalEstrellas) L.push(`${enMar() ? "🌟" : "⭐"} ${p.estrellas || 0}/${s0.totalEstrellas}`);
+    if (s0.maderaPedida || (nivel.bloques || []).indexOf("romper") >= 0) L.push(`${enMar() ? "🌿" : "🪵"} ${p.madera || 0}${s0.maderaPedida ? "/" + s0.maderaPedida : ""}`);
     if ((p.piedra || 0) > 0) L.push(`🪨 ${p.piedra}`);
     if (s0.cimientos) L.push(`🧱 muros`);
     $("#pc-hud").textContent = L.join("  ·  ");
@@ -403,7 +542,7 @@
     for (const p of r.pasos) {
       if (yo !== corriendo) return;
       if (p.id) ws.highlightBlock(p.id);
-      if (p.accion === "evento") toast(EV_TXT[p.evento]);
+      if (p.accion === "evento") toast(evTxt(p.evento));
       if (p.cambio) cambiarCasilla(p.cambio[0], p.cambio[1], p.cambio[3]);
       if (p.recoge) cambiarCasilla(p.x, p.y, ".");
       if (["avanzar", "girar", "agua", "lava", "choque", "inicio"].indexOf(p.accion) >= 0) colocar(p.x, p.y, p.dir);
@@ -429,18 +568,18 @@
     const nota = V() ? V().nota({ completado: true, parcial: false, intentos, bloques: n, reto: nivel.reto }) : null;
     const reg = V() ? V().registrar(clave(ai, ni), { nota, intentos, bloques: n, codigo: cod, pantalla: "Programación", actividad: actividad(ai, ni) }) : null;
     if (V()) V().enviar({ destino: destino(ai, ni), ciudad: nivel.lugar, estrellas: est, bloques: n, intentos, personaje: personaje().nombre,
-      programa: (textoPrograma(prog.main) + Object.keys(prog.eventos).map((k) => ` | ${EV_TXT[k].replace(/^\S+ /, "")}: [${textoPrograma(prog.eventos[k])}]`).join("")).slice(0, 480),
+      programa: (textoPrograma(prog.main) + Object.keys(prog.eventos).map((k) => ` | ${evTxt(k).replace(/^\S+ /, "")}: [${textoPrograma(prog.eventos[k])}]`).join("")).slice(0, 480),
       indicador: cod, valoracion: nota });
     const av = AVS[ai], ultimo = ni === av.niveles.length - 1, todas = todasHechas(ai);
     const estrellasEU = ai === 1 ? estrellasRecogidas() : 0;
-    let h = `<div class="pc-premio">${ai === 1 ? banderaEstrellas(estrellasEU) : `<svg viewBox="0 0 40 40" width="110" height="110">${casilla("N", "hierba", 1)}</svg>`}</div>
+    let h = `<div class="pc-premio">${ai === 1 ? banderaEstrellas(estrellasEU) : `<svg viewBox="0 0 40 40" width="110" height="110">${casilla("N", enMar() ? "mar" : "hierba", 1)}</svg>`}</div>
       <h2>¡${esc(nivel.lugar)} superado!</h2>
       <div class="grandes" aria-label="${est} de 3 estrellas"><b>${"★".repeat(est)}</b>${"★".repeat(3 - est)}</div>
       <p>${est === 3 ? `Programa perfecto: ${n} bloques.` : `Lo has hecho con ${n} bloques. ¿Puedes conseguirlo con ${nivel.reto}?`}</p>
       ${reg ? `<p class="val-ind">Indicador ${esc(cod)}: <b>${Math.max(nota, reg.nota)} de 5</b></p>` : ""}
       ${ai === 1 ? `<p>Estrellas de la bandera europea recuperadas: <b>${estrellasEU} de 12</b></p>` : ""}`;
-    if (ultimo && todas) h += `<div class="diploma"><span class="etiqueta">Insignia</span><strong>${esc(alumno().nombre || "Viajero/a")}: ${esc(av.nombre)} completada</strong><p style="margin:4px 0 0">Has superado las ${av.niveles.length} pantallas. ${ai === 0 ? "Se abre «El viaje del héroe»." : "¡La bandera europea vuelve a tener sus 12 estrellas!"}</p></div>`;
-    h += `<div class="acciones"><button class="btn sec" id="pcv-repetir">Repetir</button>${ultimo ? `<button class="btn" id="pcv-volver">${ai === 0 && todas ? "Ir a El viaje del héroe" : "Volver a Programa"}</button>` : `<button class="btn" id="pcv-sig">Siguiente: ${esc(av.niveles[ni + 1].lugar)}</button>`}</div>`;
+    if (ultimo && todas) h += `<div class="diploma"><span class="etiqueta">Insignia</span><strong>${esc(alumno().nombre || "Viajero/a")}: ${esc(av.nombre)} completada</strong><p style="margin:4px 0 0">Has superado las ${av.niveles.length} pantallas. ${esc(av.fin || "")}${techoTxt(ai) ? " " + esc(techoTxt(ai)) : ""}</p></div>`;
+    h += `<div class="acciones"><button class="btn sec" id="pcv-repetir">Repetir</button>${ultimo ? `<button class="btn" id="pcv-volver">${AVS[ai + 1] && todas ? "Ir a " + esc(AVS[ai + 1].nombre.replace(/^PiniCraft: /, "")) : "Volver a Programa"}</button>` : `<button class="btn" id="pcv-sig">Siguiente: ${esc(av.niveles[ni + 1].lugar)}</button>`}</div>`;
     const velo = $("#velo"), ven = $("#ventana");
     ven.innerHTML = h; velo.hidden = false;
     const cerrar = () => { velo.hidden = true; };
@@ -448,7 +587,7 @@
     const sig = $("#pcv-sig"); if (sig) sig.onclick = () => { cerrar(); location.hash = `programa-pinicraft-${ai + 1}-${ni + 2}`; };
     const vol = $("#pcv-volver"); if (vol) vol.onclick = async () => {
       cerrar();
-      if (ai === 0 && todas) { if (await pedirAutoeval(0)) location.hash = "programa-pinicraft-2-1"; else location.hash = "programa"; }
+      if (AVS[ai + 1] && todas) { if (await pedirAutoeval(ai)) location.hash = `programa-pinicraft-${ai + 2}-1`; else location.hash = "programa"; }
       else { if (todas) await pedirAutoeval(ai); location.hash = "programa"; }
     };
     $("#pcv-repetir").focus();
@@ -486,7 +625,7 @@
     $("#pc-sec-tit", s).textContent = c === "6º" ? "Retos Scratch · Agencia EuroRuta" : "PiniCraft";
     $("#pc-sec-intro", s).textContent = c === "6º"
       ? "Seis retos de Scratch: cada uno con su ruta sencilla, intermedia y avanzada. Haz el proyecto en Pinicratch (o en scratch.mit.edu), guárdalo en OneDrive y márcalo aquí como terminado."
-      : "Dos aventuras nuevas de bloques por los paisajes y monumentos de Europa. Completa cada pantalla para abrir la siguiente.";
+      : "Tres aventuras de bloques por los paisajes, monumentos y mares de Europa. Completa cada pantalla para abrir la siguiente. Aventurero llega hasta el aprobado, El viaje del héroe hasta el notable y Viaje acuático hasta el sobresaliente.";
     const L = $("#pc-sec-lista", s);
     if (c !== "5º" || window.ADAPTADO) { L.innerHTML = ""; return; }
     L.innerHTML = AVS.map((av, a) => {
@@ -501,7 +640,7 @@
           <span class="estrellas">${!ok ? "Bloqueado" : est ? "<b>" + "★".repeat(est) + "</b>" + "★".repeat(3 - est) : hecho(a, i) ? "<b>✓ Hecha</b>" : "★★★"}</span>
         </button>`;
       }).join("");
-      return `<div class="aventura pc-aventura"><div class="aventura-cab"><span class="etiqueta">Aventura ${4 + a}</span><h3>${esc(av.nombre)}</h3><p>${esc(av.resumen)}${window.SA && !window.SA.pinicraft(a) ? " · " + esc(window.SA.aviso((window.SA_DE.pinicraft || [])[a])) : !abiertaAv ? (a === 0 ? " · Se abre al terminar las aventuras de los países." : " · Se abre al superar las 10 pantallas de PiniCraft Aventurero.") : ""}</p><span class="aventura-cuenta">${hechas} / ${av.niveles.length}</span></div><div class="destinos">${tarjetas}</div></div>`;
+      return `<div class="aventura pc-aventura"><div class="aventura-cab"><span class="etiqueta">Aventura ${4 + a}</span><h3>${esc(av.nombre)}</h3><p>${esc(av.resumen)}${window.SA && !window.SA.pinicraft(a) ? " · " + esc(window.SA.aviso((window.SA_DE.pinicraft || [])[a])) : !abiertaAv ? (a === 0 ? " · Se abre al terminar las aventuras de los países." : ` · Se abre al superar las 10 pantallas de ${AVS[a - 1].nombre}.`) : ""}</p>${techoTxt(a) ? `<p class="pc-techo">🎯 ${esc(techoTxt(a))}</p>` : ""}<span class="aventura-cuenta">${hechas} / ${av.niveles.length}</span></div><div class="destinos">${tarjetas}</div></div>`;
     }).join("");
     L.querySelectorAll(".pc-destino").forEach((b) => (b.onclick = () => { location.hash = `programa-pinicraft-${+b.dataset.a + 1}-${+b.dataset.i + 1}`; }));
   }
@@ -510,7 +649,7 @@
   async function enrutar() {
     const m = HASH.exec(location.hash);
     if (!m) {
-      if (raiz && !raiz.hidden) { raiz.hidden = true; corriendo++; document.body.classList.remove("en-pinicraft"); if (location.hash === "#programa") { const i = $("#inicio"); if (i) i.hidden = false; } }
+      if (raiz && !raiz.hidden) { guardarYa(); raiz.hidden = true; corriendo++; document.body.classList.remove("en-pinicraft"); if (location.hash === "#programa") { const i = $("#inicio"); if (i) i.hidden = false; } }
       if (location.hash === "#programa") { pintarSeccion(); recuperarHoja().then(pintarSeccion); }
       return;
     }
@@ -520,8 +659,9 @@
     if (!alumno().nombre) { location.replace("#programa"); return; }
     await recuperarHoja();
     if (!abierta(a, i)) { alert(aventuraAbierta(a) ? "Esta pantalla está bloqueada: supera antes la anterior." : "Esta aventura todavía está cerrada."); location.replace("#programa"); return; }
-    // Para entrar en El viaje del héroe hay que haber hecho la autoevaluación de Aventurero.
-    if (a === 1 && !(await pedirAutoeval(0))) { location.replace("#programa"); return; }
+    // Para entrar en una aventura hay que haber hecho la autoevaluación de la anterior.
+    if (a > 0 && !(await pedirAutoeval(a - 1))) { location.replace("#programa"); return; }
+    await recuperarBloques(a);   // bloques a medias guardados desde otro ordenador
     abrir(a, i);
   }
   window.addEventListener("hashchange", enrutar);

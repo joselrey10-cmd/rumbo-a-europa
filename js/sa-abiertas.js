@@ -30,8 +30,8 @@ window.PINICRATCH_5_ABIERTO = false;   // 22-dic: cerrados hasta el 3.er trimest
 window.SA_DE = {
   // Programa: las 3 aventuras de los países (Occidental, Norte, Este) son de la SA1 (lo dijo el profe el 24-nov).
   programa: [1, 1, 1],
-  // PiniCraft (5.º, 2.º trimestre): Aventurero y El viaje del héroe.
-  pinicraft: [2, 2],
+  // PiniCraft (5.º, 2.º trimestre): Aventurero, El viaje del héroe y Viaje acuático.
+  pinicraft: [2, 2, 2],
   // Robótica: las 3 modalidades (Robot, SPIKE Essential, SPIKE Prime) son de la SA1 en 5.º y 6.º (profe, 24-nov).
   // Si algún reto fuera de otra SA, pon aquí su número, p. ej. "5º": { prime: [1, 1, 2, 2, ...] }.
   robotica: {}
