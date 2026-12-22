@@ -2,14 +2,14 @@
   RETOS PINICRATCH DE 5.º (3.er trimestre · Programa)
   ----------------------------------------------------
   Cuatro retos sencillos en Pinicratch (pinicratch/, editor de bloques con Pini), del estilo de los retos Scratch de 6.º
-  (js/scratch-retos.js) pero más fáciles: animar las letras del nombre, Pini saluda en otro idioma, letras en fiesta
+  (js/scratch-retos.js) pero más fáciles: animar las letras del nombre de un país, Pini saluda en otro idioma, letras en fiesta
   con bucles y una postal animada de Europa.
   - ★ CERRADOS hasta el 3.er trimestre: interruptor window.PINICRATCH_5_ABIERTO en js/sa-abiertas.js (false → cerrado).
   - Se ven en #programa (apartado propio «3.er trimestre») y cada reto en #programa-pinicratch-P1…P4.
   - Cada reto se abre al terminar el anterior y hacer su autoevaluación (window.Autoeval).
   - En Pinicratch (pinicratch/?reto=P1…) hay «🔍 Comprobar» y «📤 Entregar a la profe»: la corrección automática
     está en pinicratch/pinicratch-rubricas.js (P1–P4) y pone la nota del indicador del reto (cuenta la mejor entrega).
-  - Filas a la hoja: «Programación · Pinicratch P1 · Mi nombre cobra vida» con Programa «Terminado · Ruta sencilla»
+  - Filas a la hoja: «Programación · Pinicratch P1 · Un nombre de país cobra vida» con Programa «Terminado · Ruta sencilla»
     y otra con el billete de salida (igual que los retos Scratch de 6.º). No hace falta tocar el Apps Script.
   Indicadores (5.º, js/indicadores.js): 3.2.4 = eventos para que los personajes reaccionen; 3.2.2 = bucles.
 */
@@ -23,13 +23,13 @@
 
   const RETOS = [
     {
-      id: "P1", titulo: "Mi nombre cobra vida", ico: "🔤",
-      mision: "Escribe tu nombre con las letras de Pinicratch y haz que cada letra haga algo cuando la pulses.",
-      antes: ["Abre Pinicratch (botón de abajo).", "Borra a Pini (clic derecho → borrar) o déjalo para que te acompañe.", "Elige un objeto → Letras: añade una a una las letras de tu nombre (si es muy largo, vale tu apodo).", "Colócalas en fila en el escenario."],
+      id: "P1", titulo: "Un nombre de país cobra vida", ico: "🔤",
+      mision: "Elige un país de Europa, escribe su nombre con las letras de Pinicratch y haz que cada letra haga algo cuando la pulses.",
+      antes: ["Abre Pinicratch (botón de abajo).", "Borra a Pini (clic derecho → borrar) o déjalo para que te acompañe.", "Elige un país de Europa con un nombre corto (Italia, Francia, Grecia, Malta…) y añade una a una sus letras: Elige un objeto → Letras.", "Colócalas en fila en el escenario."],
       rutas: [["Sencilla", "Al hacer clic en cada letra, cambia de color."], ["Intermedia", "Además, la letra gira o se hace más grande."], ["Avanzada", "Además, la letra suena cuando la pulsas."]],
       compruebo: ["Al menos 3 letras reaccionan al hacer clic.", "Pruebo cada letra y arreglo la que no funciona."],
       ind: [["3.2.4", "Uso el bloque «al hacer clic en este objeto» para que cada letra reaccione."]],
-      billete: "¿Qué bloque amarillo hace que una letra reaccione cuando la pulsas?"
+      billete: "¿Qué país has elegido y qué bloque amarillo hace que una letra reaccione cuando la pulsas?"
     },
     {
       id: "P2", titulo: "Pini saluda en otro idioma", ico: "👋",
@@ -42,8 +42,8 @@
     },
     {
       id: "P3", titulo: "Letras en fiesta", ico: "🎉",
-      mision: "Las letras de tu nombre se van de fiesta: bailan una y otra vez sin que tengas que copiar los bloques.",
-      antes: ["Abre tu proyecto del reto P1 (Archivo → Cargar desde tu ordenador) o escribe tu nombre otra vez con las Letras.", "Busca en Control (naranja) los bloques «repetir» y «por siempre».", "Recuerda: lo que metes dentro de «repetir» se hace varias veces."],
+      mision: "Las letras del nombre de tu país se van de fiesta: bailan una y otra vez sin que tengas que copiar los bloques.",
+      antes: ["Abre tu proyecto del reto P1 (Archivo → Cargar desde tu ordenador) o escribe otra vez el nombre de un país con las Letras.", "Busca en Control (naranja) los bloques «repetir» y «por siempre».", "Recuerda: lo que metes dentro de «repetir» se hace varias veces."],
       rutas: [["Sencilla", "Al pulsar la bandera verde, una letra da vueltas: gira dentro de un «repetir»."], ["Intermedia", "Además, al menos 2 letras cambian de color «por siempre»."], ["Avanzada", "Además, al pulsar la tecla espacio las letras saltan: suben y bajan dentro de un «repetir»."]],
       compruebo: ["Uso «repetir» en lugar de copiar el mismo bloque muchas veces.", "Pulso la bandera verde y lo pruebo todo."],
       ind: [["3.2.2", "Uso bucles («repetir» y «por siempre») en lugar de repetir bloques."]],
@@ -129,7 +129,7 @@
     if (!ref) return null;
     s = document.createElement("section");
     s.className = "seccion pc-seccion"; s.id = "pcr5-seccion";
-    s.innerHTML = `<div class="envoltura"><span class="etiqueta">3.er trimestre</span><h2>Retos Pinicratch</h2><p class="intro">Cuatro retos para programar en <b>Pinicratch</b>, el editor de bloques con Pini: animar las letras de tu nombre, saludar en otro idioma, hacer una fiesta con bucles y una postal animada. Cada reto tiene ruta sencilla, intermedia y avanzada.</p><div id="pcr5-lista"></div></div>`;
+    s.innerHTML = `<div class="envoltura"><span class="etiqueta">3.er trimestre</span><h2>Retos Pinicratch</h2><p class="intro">Cuatro retos para programar en <b>Pinicratch</b>, el editor de bloques con Pini: animar las letras del nombre de un país, saludar en otro idioma, hacer una fiesta con bucles y una postal animada. Cada reto tiene ruta sencilla, intermedia y avanzada.</p><div id="pcr5-lista"></div></div>`;
     ref.parentNode.insertBefore(s, ref.nextSibling);
     return s;
   }
