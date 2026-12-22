@@ -186,6 +186,22 @@
     if (tipo === "adoquin") h += `<path d="M0 13H40M0 27H40M13 0V13M30 13V27M8 27V40M26 27V40" stroke="#b3a893" stroke-width="1.2"/>`;
     return h;
   }
+  // Surco, brote, tulipán y oveja (dibujos propios, 22-dic).
+  const SURCO = `<rect x="4" y="6" width="32" height="28" rx="3" fill="#7a4f2a"/><path d="M6 13H34M6 20H34M6 27H34" stroke="#5c3a1d" stroke-width="2.5"/><path d="M6 11H34M6 18H34M6 25H34" stroke="#9a6a3e" stroke-width="1.2"/>`;
+  const BROTE = `<path d="M20 30V18" stroke="#3f8f35" stroke-width="2.5"/><path d="M20 22Q12 20 12 13Q19 14 20 22ZM20 19Q27 17 28 10Q21 11 20 19Z" fill="#6cc04a" stroke="#3f8f35" stroke-width="1"/>`;
+  const TULIPAN = `<path d="M20 31V18" stroke="#3f8f35" stroke-width="2.5"/><path d="M20 27Q13 25 14 20Q19 22 20 27Z" fill="#5aa83e"/><path d="M14 10L16 17Q20 21 24 17L26 10L23 13L20 8L17 13Z" fill="#e53935" stroke="#a52623" stroke-width="1"/>`;
+  const OVEJA = (lana) => `<g transform="translate(20 21)">${lana ? `<g fill="#f6f3ea" stroke="#cfc8b6" stroke-width="1">${[[-8, -3], [0, -6], [8, -3], [-7, 4], [1, 5], [8, 4], [0, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}</g>` : `<ellipse rx="11" ry="7" fill="#f2d3c4" stroke="#c99a86" stroke-width="1"/>`}<rect x="-8" y="8" width="3" height="6" fill="#3a3330"/><rect x="5" y="8" width="3" height="6" fill="#3a3330"/><ellipse cx="13" cy="-4" rx="5" ry="6" fill="#3a3330"/><circle cx="14.5" cy="-5" r="1.2" fill="#fff"/><path d="M9-8Q7-12 10-12" stroke="#3a3330" stroke-width="2" fill="none"/></g>`;
+  // Trajes de Pini para cada aventura y su compañero (personajes inventados para PiniCraft, 22-dic).
+  const TRAJES = {
+    pc1: `<svg class="pc-traje" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9Q20 -1 31 9L33 12H7Z" fill="#a8743f" stroke="#5c3a1d" stroke-width="1.2"/><rect x="7" y="10" width="26" height="3" rx="1.5" fill="#5c3a1d"/><circle cx="20" cy="6" r="2.6" fill="#ffe27a" stroke="#b58900" stroke-width=".8"/></svg>`,
+    pc2: `<svg class="pc-traje pc-traje-atras" viewBox="0 0 40 40" aria-hidden="true"><path d="M10 14Q20 10 30 14L36 38Q20 33 4 38Z" fill="#c0392b" stroke="#7b241c" stroke-width="1"/></svg><svg class="pc-traje" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="27" r="4.5" fill="#003399" stroke="#ffcc00" stroke-width="1"/><path transform="translate(20 27) scale(.22)" d="M0-13L3.8-4.2L13-4L5.8 2.2L8 11.5L0 6.3L-8 11.5L-5.8 2.2L-13-4L-3.8-4.2Z" fill="#ffcc00"/></svg>`,
+    pc3: `<svg class="pc-traje" viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="11" width="22" height="9" rx="4.5" fill="#bdf2ff" fill-opacity=".55" stroke="#ff8a3d" stroke-width="2"/><path d="M31 15H34V4" stroke="#ffcc00" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="none" stroke="#e8fbff" stroke-width="1"><circle cx="35" cy="1.5" r="1.4"/></g></svg>`
+  };
+  const COMPAS = {
+    pc1: { nombre: "Rufo, el zorro explorador", svg: `<svg viewBox="0 0 40 40"><path d="M8 10L14 20H26L32 10L26 15H14Z" fill="#e07a2e"/><ellipse cx="20" cy="23" rx="10" ry="9" fill="#e07a2e"/><path d="M12 24Q20 34 28 24Q24 30 20 30Q16 30 12 24Z" fill="#fff"/><circle cx="16" cy="21" r="1.6" fill="#222"/><circle cx="24" cy="21" r="1.6" fill="#222"/><circle cx="20" cy="27" r="1.8" fill="#222"/></svg>` },
+    pc2: { nombre: "Nébula, la lechuza de las estrellas", svg: `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="12" ry="14" fill="#7a5a8a"/><path d="M8 10L13 15M32 10L27 15" stroke="#7a5a8a" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="18" r="5" fill="#fff"/><circle cx="25" cy="18" r="5" fill="#fff"/><circle cx="15" cy="18" r="2.2" fill="#14225a"/><circle cx="25" cy="18" r="2.2" fill="#14225a"/><path d="M18 23L20 27L22 23Z" fill="#ffcc00"/><path transform="translate(20 31) scale(.3)" d="M0-13L3.8-4.2L13-4L5.8 2.2L8 11.5L0 6.3L-8 11.5L-5.8 2.2L-13-4L-3.8-4.2Z" fill="#ffcc00"/></svg>` },
+    pc3: { nombre: "Marea, la tortuga boba", svg: `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="12" ry="9" fill="#8a6a3a"/><path d="M12 22H28M20 14V30M14 17L26 27M26 17L14 27" stroke="#6b4f26" stroke-width="1.4"/><ellipse cx="34" cy="20" rx="5" ry="4" fill="#9cbf7a"/><circle cx="35.5" cy="19" r="1" fill="#222"/><path d="M10 15L4 10M10 29L4 34M28 29L32 34" stroke="#9cbf7a" stroke-width="4" stroke-linecap="round"/></svg>` }
+  };
   const PINA = `<g transform="translate(20 21)"><ellipse rx="8" ry="11" fill="#8a5426" stroke="#3d2410" stroke-width="1.5"/><path d="M-7-4H7M-8 2H8M-6 8H6M-4-9V9M4-9V9" stroke="#3d2410" stroke-width="1.2"/><path d="M-3-12L0-17L3-12Z" fill="#4c8a2f"/></g>`;
   const ESTRELLA = (op) => `<g transform="translate(20 20)" opacity="${op || 1}"><circle r="15" fill="#ffe680" opacity=".45"/><path d="M0-13L3.8-4.2L13-4L5.8 2.2L8 11.5L0 6.3L-8 11.5L-5.8 2.2L-13-4L-3.8-4.2Z" fill="#ffcc00" stroke="#b58900" stroke-width="1.5" stroke-linejoin="round"/></g>`;
   // Casillas bajo el mar (Viaje acuático): mismas letras, otros dibujos.
@@ -204,6 +220,9 @@
       case "E": return fondo + `<g transform="translate(20 21)"><path d="M0-14L4-4L14-3L6 3L9 13L0 7L-9 13L-6 3L-14-3L-4-4Z" fill="#ff8a3d" stroke="#b84d12" stroke-width="1.5" stroke-linejoin="round"/>${[[0, -7], [5, 1], [-5, 1], [3, 6], [-3, 6]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#ffe0c2"/>`).join("")}</g>`;
       case "Q": return fondo + `<rect x="7" y="7" width="26" height="26" rx="13" fill="#d9c27a" stroke="#8a7638" stroke-width="2"/><rect x="12" y="12" width="16" height="16" rx="8" fill="#efdca0"/><text x="20" y="24.5" text-anchor="middle" font-size="11" fill="#8a7638">⚡</text>`;
       case "F": return fondo + [[10, 12, "#ff6fa8"], [28, 10, "#ffd166"], [18, 26, "#a37cff"], [32, 30, "#ff6fa8"]].map(([x, y, col]) => `<g transform="translate(${x} ${y})">${[0, 1, 2, 3, 4, 5].map((k) => `<line x1="0" y1="0" x2="${5 * Math.cos(k * 1.047)}" y2="${5 * Math.sin(k * 1.047)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`).join("")}</g>`).join("");
+      case "S": return fondo + `<ellipse cx="20" cy="22" rx="13" ry="8" fill="#7d9b8f"/><ellipse cx="20" cy="22" rx="9" ry="5" fill="#6b8a7e"/>`;
+      case "s": return fondo + `<ellipse cx="20" cy="30" rx="12" ry="5" fill="#7d9b8f"/>` + `<path d="M14 32q-3-12 0-24M20 32q2-14-1-27M26 32q3-11 1-22" stroke="#3f9a49" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      case "W": case "w": return fondo + `<g transform="translate(20 22)"><ellipse rx="13" ry="9" fill="#5f8f5a"/><path d="M-11-2Q0-14 11-2" fill="#7fb06b"/><circle cx="13" cy="-2" r="4" fill="#5f8f5a"/></g>`;
       case "G": return fondo + `<circle cx="20" cy="20" r="15" fill="#bdf2ff" opacity=".45"/><circle cx="20" cy="20" r="11" fill="none" stroke="#e8fbff" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="#4cc3e6"/><circle cx="15" cy="15" r="2.5" fill="#fff"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${20 + 15 * Math.cos(k * 1.047)}" cy="${20 + 15 * Math.sin(k * 1.047)}" r="1.8" fill="#fff"/>`).join("")}`;
       default: return fondo + (xy % 5 === 0 ? BURBUJAS : "");
     }
@@ -229,6 +248,10 @@
       case "E": return fondo + ESTRELLA();
       case "Q": return fondo + `<rect x="7" y="7" width="26" height="26" rx="3" fill="#b9b9c1" stroke="#7d7d86" stroke-width="2"/><rect x="11" y="11" width="18" height="18" rx="2" fill="#d6d6dc"/><text x="20" y="25" text-anchor="middle" font-size="11" fill="#7d7d86">⚡</text>`;
       case "F": return fondo + `<circle cx="10" cy="11" r="3.4" fill="#e53935"/><circle cx="27" cy="9" r="3.4" fill="#fdd835"/><circle cx="18" cy="22" r="3.4" fill="#e53935"/><circle cx="31" cy="27" r="3.4" fill="#ab47bc"/><circle cx="8" cy="31" r="3.4" fill="#fdd835"/>`;
+      case "S": return fondo + SURCO;
+      case "s": return fondo + SURCO + (tipo === "prado" ? TULIPAN : BROTE);
+      case "W": return fondo + OVEJA(true);
+      case "w": return fondo + OVEJA(false);
       case "G": return fondo + `<circle cx="20" cy="20" r="15" fill="#14225a"/><circle cx="20" cy="20" r="11" fill="#3a63d8"/><circle cx="20" cy="20" r="6" fill="#9fc0ff"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<circle cx="${20 + 13 * Math.cos(k * Math.PI / 4)}" cy="${20 + 13 * Math.sin(k * Math.PI / 4)}" r="1.6" fill="#ffcc00"/>`).join("")}`;
       default: return fondo;
     }
@@ -288,14 +311,14 @@
   const fondoSVG = (k) => `<svg class="pc-fondo-svg" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(FONDOS[k] || FONDOS.irati)()}</svg>`;
 
   /* ---------- Bloques (Blockly) ---------- */
-  const COND_TXT = { camino: "hay camino delante", agua: "hay agua delante", lava: "hay lava delante", arbol: "hay un árbol delante", roca: "hay una roca delante" };
-  const EV_TXT = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella", agua: "🌊 Cuando haya agua delante", lava: "🌋 Cuando haya lava delante", arbol: "🌲 Cuando haya un árbol delante" };
+  const COND_TXT = { camino: "hay camino delante", agua: "hay agua delante", lava: "hay lava delante", arbol: "hay un árbol delante", roca: "hay una roca delante", oveja: "hay una oveja delante" };
+  const EV_TXT = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella", agua: "🌊 Cuando haya agua delante", lava: "🌋 Cuando haya lava delante", arbol: "🌲 Cuando haya un árbol delante", oveja: "🐑 Cuando haya una oveja delante", surco: "🌱 Cuando pise un surco" };
   // Bajo el mar (Viaje acuático) las mismas condiciones y eventos se llaman de otra forma.
-  const COND_MAR = { camino: "hay camino delante", agua: "hay una sima delante", lava: "hay una fumarola delante", arbol: "hay un alga delante", roca: "hay una roca delante" };
-  const EV_MAR = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella de mar", agua: "🕳️ Cuando haya una sima delante", lava: "♨️ Cuando haya una fumarola delante", arbol: "🌿 Cuando haya un alga delante" };
+  const COND_MAR = { camino: "hay camino delante", agua: "hay una sima delante", lava: "hay una fumarola delante", arbol: "hay un alga delante", roca: "hay una roca delante", oveja: "hay un animal delante" };
+  const EV_MAR = { placa: "⚡ Cuando pise una placa", estrella: "⭐ Cuando recoja una estrella de mar", agua: "🕳️ Cuando haya una sima delante", lava: "♨️ Cuando haya una fumarola delante", arbol: "🌿 Cuando haya un alga delante", oveja: "🐢 Cuando haya un animal delante", surco: "🌱 Cuando pase por un hueco sin posidonia" };
   const condTxt = (k) => (enMar() ? COND_MAR : COND_TXT)[k] || k;
   const evTxt = (k) => (enMar() ? EV_MAR : EV_TXT)[k] || k;
-  const NOMBRES = { avanzar: "Avanzar", izq: "Girar a la izquierda", der: "Girar a la derecha", romper: "Romper", colocar: "Colocar", repetir: "Repetir", si: "Si", sisino: "Si / si no", hasta: "Repetir hasta llegar", mientras: "Repetir mientras" };
+  const NOMBRES = { avanzar: "Avanzar", izq: "Girar a la izquierda", der: "Girar a la derecha", romper: "Romper", colocar: "Colocar", repetir: "Repetir", si: "Si", sisino: "Si / si no", hasta: "Repetir hasta llegar", mientras: "Repetir mientras", plantar: "Plantar", esquilar: "Esquilar" };
   let bloquesDefinidos = false;
   function definirBloques() {
     if (bloquesDefinidos || !window.Blockly) return;
@@ -310,6 +333,8 @@
       { type: "pc_avanzar", message0: "↑ Avanzar", previousStatement: null, nextStatement: null, colour: COL.mov, tooltip: "Da un paso hacia delante." },
       { type: "pc_girar", message0: "Girar a la %1", args0: [{ type: "field_dropdown", name: "DIR", options: [["izquierda ↺", "izq"], ["derecha ↻", "der"]] }], previousStatement: null, nextStatement: null, colour: COL.giro, tooltip: "Gira sin moverte." },
       { type: "pc_romper", message0: "⛏ Romper", previousStatement: null, nextStatement: null, colour: COL.romper, tooltip: "Rompe el árbol o la roca que tienes delante y te lo guardas." },
+      { type: "pc_plantar", message0: "🌱 Plantar", previousStatement: null, nextStatement: null, colour: "#5a9e2f", tooltip: "Siembra en la casilla en la que está Pini (tiene que ser un surco o un hueco del fondo)." },
+      { type: "pc_esquilar", message0: "✂️ Esquilar", previousStatement: null, nextStatement: null, colour: "#b07a3a", tooltip: "Quita la lana a la oveja que tienes delante (no le hace daño: es como cortarle el pelo)." },
       { type: "pc_colocar", message0: "🧱 Colocar", previousStatement: null, nextStatement: null, colour: COL.colocar, tooltip: "Pone un bloque delante: puente sobre el agua, piedra sobre la lava o muro sobre un cimiento." },
       { type: "pc_repetir", message0: "Repetir %1 veces", args0: [{ type: "field_number", name: "N", value: 3, min: 1, max: 20, precision: 1 }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.rep, tooltip: "Repite los bloques de dentro." },
       { type: "pc_hasta", message0: "Repetir hasta llegar al portal", message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: COL.rep, tooltip: "Repite lo de dentro hasta que Pini está en el portal." },
@@ -319,14 +344,11 @@
     ]);
     // Condiciones y eventos con el texto del tema (los bloques se crean de nuevo en cada pantalla).
     ["pc_si", "pc_sisino", "pc_mientras"].forEach((t) => {
-      const ini = B.Blocks[t].init;
-      B.Blocks[t].init = function () {
-        ini.call(this);
-        const f = this.getField("COND"), inp = f && f.getParentInput(), v = f && f.getValue();
-        if (!inp) return;
-        inp.removeField("COND"); inp.appendField(new B.FieldDropdown(opcionesCond), "COND");
-        if (v) this.setFieldValue(v, "COND");
-      };
+      const texto = t === "pc_mientras" ? "Repetir mientras %1" : "Si %1";
+      const def = { message0: texto, args0: [{ type: "input_dummy", name: "C" }], message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], previousStatement: null, nextStatement: null, colour: t === "pc_mientras" ? COL.rep : COL.si,
+        tooltip: t === "pc_mientras" ? "Repite lo de dentro mientras se cumpla. Lo mira antes de cada vuelta." : t === "pc_si" ? "Hace lo de dentro solo si se cumple." : "Si se cumple hace lo primero; si no, lo segundo." };
+      if (t === "pc_sisino") Object.assign(def, { message2: "si no %1", args2: [{ type: "input_statement", name: "SINO" }] });
+      B.Blocks[t] = { init() { this.jsonInit(def); this.getInput("C").appendField(new B.FieldDropdown(opcionesCond), "COND"); } };
     });
     Object.keys(EV_TXT).forEach((k) => {
       B.Blocks["pc_ev_" + k] = { init() { this.jsonInit({ message0: evTxt(k), message1: "%1", args1: [{ type: "input_statement", name: "HACER" }], colour: COL.ev, tooltip: "Evento: lo de dentro se hace cada vez que pasa esto." }); } };
@@ -339,6 +361,8 @@
     if (tiene("girar")) { c.push({ kind: "block", type: "pc_girar", fields: { DIR: "izq" } }); c.push({ kind: "block", type: "pc_girar", fields: { DIR: "der" } }); }
     if (tiene("romper")) c.push({ kind: "block", type: "pc_romper" });
     if (tiene("colocar")) c.push({ kind: "block", type: "pc_colocar" });
+    if (tiene("plantar")) c.push({ kind: "block", type: "pc_plantar" });
+    if (tiene("esquilar")) c.push({ kind: "block", type: "pc_esquilar" });
     if (tiene("repetir")) c.push({ kind: "block", type: "pc_repetir" });
     if (tiene("hasta")) c.push({ kind: "block", type: "pc_hasta" });
     if (tiene("si")) c.push({ kind: "block", type: "pc_si", fields: { COND: condsNivel[0] } });
@@ -358,6 +382,8 @@
         case "pc_girar": out.push(Object.assign(base, { t: "girar", d: b.getFieldValue("DIR") })); break;
         case "pc_romper": out.push(Object.assign(base, { t: "romper" })); break;
         case "pc_colocar": out.push(Object.assign(base, { t: "colocar" })); break;
+        case "pc_plantar": out.push(Object.assign(base, { t: "plantar" })); break;
+        case "pc_esquilar": out.push(Object.assign(base, { t: "esquilar" })); break;
         case "pc_repetir": out.push(Object.assign(base, { t: "repetir", n: +b.getFieldValue("N") || 1, cuerpo: dentro("HACER") })); break;
         case "pc_hasta": out.push(Object.assign(base, { t: "hasta", cuerpo: dentro("HACER") })); break;
         case "pc_si": out.push(Object.assign(base, { t: "si", c: b.getFieldValue("COND"), cuerpo: dentro("HACER") })); break;
@@ -385,7 +411,7 @@
       </div></div>
       <div class="envoltura">
         <div class="pc-fondo" id="pc-fondo"></div>
-        <div class="objetivo"><div class="cara" id="pc-cara"></div><p><strong id="pc-objetivo"></strong><br><span class="dato" id="pc-dato"></span><span class="indicador" id="pc-ind"></span></p></div>
+        <div class="objetivo"><div class="cara" id="pc-cara"></div><div class="pc-compa" id="pc-compa"></div><p><strong id="pc-objetivo"></strong><br><span class="dato" id="pc-dato"></span><span class="indicador" id="pc-ind"></span></p></div>
         <div class="juego con-puzle pc-juego">
           <div class="tablero-marco"><div class="pc-tablero" id="pc-tablero"></div><div class="pc-toast" id="pc-toast" hidden></div></div>
           <div class="editor">
@@ -432,6 +458,8 @@
     const cod = indicadorDe(a), txt = (((window.INDICADORES || {})["5º"] || {})[cod]) || "";
     $("#pc-ind").innerHTML = `<b>Indicador ${esc(cod)}</b> ${esc(txt)}`;
     $("#pc-cara").innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">` : "";
+    const compa = COMPAS[av.id];
+    $("#pc-compa").innerHTML = compa ? `${compa.svg}<span>${esc(compa.nombre)}</span>` : "";
     $("#pc-fondo").innerHTML = fondoSVG(nivel.fondo) + `<span class="pc-fondo-txt">${esc(nivel.lugar)} · ${esc(nivel.pais)}</span>`;
     $("#pc-ayuda").textContent = nivel.fijo
       ? "El programa principal ya está puesto (con candado). Arrastra un evento amarillo «Cuando…» y mete dentro lo que Pini tiene que hacer."
@@ -495,7 +523,7 @@
     let h = "";
     nivel.mapa.forEach((f, y) => f.split("").forEach((c, x) => { h += `<div class="pc-celda" data-xy="${x},${y}"><svg viewBox="0 0 40 40">${casilla(c, nivel.suelo, x * 7 + y * 13)}</svg></div>`; }));
     const p = personaje();
-    h += `<div class="pc-sprite" id="pc-sprite"><div class="pc-sombra"></div>${p.foto ? `<img src="${esc(p.foto)}" alt="" draggable="false">` : ""}<span class="pc-flecha">➜</span></div>`;
+    h += `<div class="pc-sprite" id="pc-sprite"><div class="pc-sombra"></div>${p.foto ? `<img src="${esc(p.foto)}" alt="" draggable="false">` : ""}${TRAJES[AVS[ai].id] || ""}<span class="pc-flecha">➜</span></div>`;
     t.innerHTML = h;
     const s0 = M.estadoInicial(nivel);
     colocar(s0.x, s0.y, s0.dir, true);
@@ -523,6 +551,8 @@
     if (s0.maderaPedida || (nivel.bloques || []).indexOf("romper") >= 0) L.push(`${enMar() ? "🌿" : "🪵"} ${p.madera || 0}${s0.maderaPedida ? "/" + s0.maderaPedida : ""}`);
     if ((p.piedra || 0) > 0) L.push(`🪨 ${p.piedra}`);
     if (s0.cimientos) L.push(`🧱 muros`);
+    if (s0.surcos) L.push(`🌱 ${s0.surcos - (p.surcos != null ? p.surcos : s0.surcos)}/${s0.surcos}`);
+    if (s0.lanaPedida) L.push(`🧶 ${p.lana || 0}/${s0.lanaPedida}`);
     $("#pc-hud").textContent = L.join("  ·  ");
   }
   function aviso(t, tipo) { const a = $("#pc-aviso"); a.hidden = !t; a.textContent = t || ""; a.className = "aviso" + (tipo ? " " + tipo : ""); }

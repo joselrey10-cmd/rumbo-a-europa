@@ -16,15 +16,18 @@
     N = piña (se recoge al pisarla)     E = estrella de la bandera europea (se recoge al pisarla)
     Q = placa de presión (activa el evento «Cuando pise una placa»)
     F = flores (decoración, se puede pisar)
+    S = surco de tierra (con PLANTAR encima se siembra; hay que sembrarlos todos)
+    W = oveja con lana (no se puede pasar; con ESQUILAR delante da 1 ovillo de lana)
   Viaje acuático (tema "mar", bajo el agua): las mismas letras se dibujan y se explican así:
     T = alga gigante (se rompe: da 1 alga)   A = sima del fondo (se tapa con COLOCAR)
     L = fumarola volcánica (se tapa con COLOCAR)   X = coral (protegido: no se rompe)
     N = perla   E = estrella de mar   G = portal de burbujas   F = anémonas (decoración)
   dir: hacia dónde mira Pini al empezar: 0 derecha, 1 abajo, 2 izquierda, 3 arriba.
-  bloques: bloques de la caja (avanzar, girar, romper, colocar, repetir, si, sisino, hasta, mientras).
+  bloques: bloques de la caja (avanzar, girar, romper, colocar, plantar, esquilar, repetir, si, sisino, hasta, mientras).
+  eventos también: oveja («Cuando haya una oveja delante») y surco («Cuando pise un surco»).
   eventos: eventos que se pueden usar (placa, estrella, agua, lava, arbol).
   conds: condiciones de los bloques Si (camino, agua, lava, arbol, roca).
-  madera: troncos que hay que conseguir (si se pide).
+  madera: troncos que hay que conseguir (si se pide).   lana: ovillos de lana que hay que conseguir (si se pide).
   fijo: programa principal que ya viene puesto y no se puede tocar (pantallas de eventos).
   reto: número de bloques de la solución corta (para las 3 estrellas). Los bloques fijos no cuentan;
         cada evento («Cuando…») cuenta como un bloque.
@@ -54,10 +57,10 @@ window.PINICRAFT = [
       },
       {
         lugar: "Kinderdijk", pais: "Países Bajos", fondo: "kinderdijk", suelo: "prado",
-        dato: "En Kinderdijk hay 19 molinos de viento que durante siglos sacaron el agua de los campos.",
-        objetivo: "Cruza los canales: ponte delante del agua y usa Colocar para hacer un puente.",
-        mapa: ["FXFXFXF", "P.A.A.G", "FXFXFXF"], dir: 0,
-        bloques: ["avanzar", "girar", "romper", "colocar"], reto: 8
+        dato: "En Kinderdijk hay 19 molinos de viento que durante siglos sacaron el agua de los campos. Los Países Bajos son famosos por sus tulipanes.",
+        objetivo: "Siembra tulipanes en los 2 surcos (ponte encima y usa Plantar) y cruza el canal con Colocar.",
+        mapa: ["FXFXFXF", "P.SA.SG", "FXFXFXF"], dir: 0,
+        bloques: ["avanzar", "girar", "romper", "colocar", "plantar"], reto: 9
       },
       {
         lugar: "Cervino", pais: "Suiza", fondo: "alpes", suelo: "nieve",
@@ -75,10 +78,10 @@ window.PINICRAFT = [
       },
       {
         lugar: "Toscana", pais: "Italia", fondo: "toscana", suelo: "hierba",
-        dato: "En la Toscana están los cipreses, los viñedos y la famosa torre inclinada de Pisa.",
-        objetivo: "Levanta la muralla de la villa: coloca un bloque en cada cimiento de tu izquierda y llega al portal.",
-        mapa: ["TTTTTT", "TCCCCT", "P....G", "TTTTTT"], dir: 0,
-        bloques: ["avanzar", "girar", "romper", "colocar", "repetir"], reto: 6
+        dato: "En la Toscana están los cipreses, los viñedos y la torre inclinada de Pisa. Con la leche de sus ovejas se hace el queso pecorino.",
+        objetivo: "Esquila las 4 ovejas de tu izquierda (Esquilar con la oveja delante) y llega al portal. Mete los giros dentro del Repetir.",
+        mapa: ["TTTTTT", "TWWWWT", "P....G", "TTTTTT"], dir: 0, lana: 4,
+        bloques: ["avanzar", "girar", "romper", "colocar", "esquilar", "repetir"], reto: 6
       },
       {
         lugar: "Lago Ness", pais: "Reino Unido (Escocia)", fondo: "highlands", suelo: "hierba",
@@ -148,9 +151,9 @@ window.PINICRAFT = [
       {
         lugar: "Bosque de Viena", pais: "Austria", fondo: "viena", suelo: "hierba",
         dato: "En Viena vivieron Mozart y Beethoven. Su noria gigante del Prater tiene más de 100 años.",
-        objetivo: "Dos eventos a la vez: gira en las placas y rompe los árboles que te cortan el paso.",
-        mapa: ["TTGEQT", "TTTTTT", "TTTT.T", "P.T.QT", "TTTTTT"], dir: 0,
-        bloques: ["girar", "romper", "colocar"], eventos: ["placa", "arbol", "agua"], fijo: "hasta-avanzar", reto: 4
+        objetivo: "Tres eventos a la vez: gira en las placas, rompe los árboles que te cortan el paso y siembra en cada surco que pises.",
+        mapa: ["TTGEQT", "TTTTTT", "TTTT.T", "PSTSQT", "TTTTTT"], dir: 0,
+        bloques: ["girar", "romper", "colocar", "plantar"], eventos: ["placa", "arbol", "surco", "agua"], fijo: "hasta-avanzar", reto: 6
       },
       {
         lugar: "Partenón", pais: "Grecia", fondo: "atenas", suelo: "arena",
@@ -221,9 +224,9 @@ window.PINICRAFT = [
       {
         lugar: "Posidonia de Formentera", pais: "España (Baleares)", fondo: "formentera", suelo: "mar",
         dato: "La pradera de posidonia entre Ibiza y Formentera es uno de los seres vivos más grandes y antiguos del planeta.",
-        objetivo: "Las algas gigantes cortan el paso. Dentro de un Repetir: si hay un alga delante, Romper; y después Avanzar.",
-        mapa: ["XXXXXXXXX", "P.T..T.TG", "XXXXXXXXX"], dir: 0,
-        bloques: ["avanzar", "girar", "romper", "repetir", "si"], conds: ["arbol", "camino", "agua"], reto: 4
+        objetivo: "Las algas gigantes cortan el paso y hay 2 huecos sin posidonia. Dentro de un Repetir: si hay un alga delante, Romper; Avanzar; y Plantar (solo planta donde hay hueco).",
+        mapa: ["XXXXXXXXX", "P.T.ST.SG", "XXXXXXXXX"], dir: 0,
+        bloques: ["avanzar", "girar", "romper", "plantar", "repetir", "si"], conds: ["arbol", "camino", "agua"], reto: 5
       },
       {
         lugar: "Bosque de laminarias", pais: "Francia (Bretaña)", fondo: "bretana", suelo: "mar",
