@@ -472,7 +472,7 @@ window.Profe = (function () {
     const cab0 = filas[0].map((t) => String(t).trim()), cab = cab0.map(normal);
     const iM = cab.findIndex((c) => /correo|e-?mail/.test(c)), iN = cab.findIndex((c) => c === "nombre" || c === "name");
     const preg = [];
-    cab.forEach((c, i) => { const m = /^(puntos|points|puntuacion)\s*[:\-–]\s*(.+)$/.exec(c); if (m) preg.push({ i, t: cab0[i].replace(/^[^:\-–]*[:\-–]\s*/, "") }); });
+    cab.forEach((c, i) => { const m = /^(puntos|points|puntuacion)\s*[:\-–]\s*(.+)$/.exec(c); if (m && m[2].trim() !== "curso") preg.push({ i, t: cab0[i].replace(/^[^:\-–]*[:\-–]\s*/, "") }); });
     if (!preg.length) return error("No encuentro las columnas de puntos de cada pregunta («Puntos: …»). Comprueba que el Forms es un cuestionario con puntos y que subes el Excel de respuestas.");
     const num = (v) => { const n = Number(String(v).replace(",", ".")); return String(v).trim() !== "" && isFinite(n) ? n : null; };
     const resp = filas.slice(1).filter((f) => f.some((v) => String(v).trim()));
@@ -480,7 +480,7 @@ window.Profe = (function () {
     preg.forEach((q) => {
       const g = guardado[q.t] || {}, obs = Math.max(0, ...resp.map((f) => num(f[q.i]) || 0));
       q.max = g.max > 0 ? g.max : obs || 1;
-      const pr = Object.entries(FORMS_PRESET[p.slug] || {}).find(([t]) => normal(t).trim() === normal(q.t).trim());
+      const pr = Object.entries(FORMS_PRESET[p.slug] || {}).find(([t]) => normal(t).replace(/\s+/g, "") === normal(q.t).replace(/\s+/g, ""));
       const base = g.i5 != null ? g : pr ? pr[1] : { i5: p.i5.length === 1 ? p.i5[0][0] : "", i6: p.i6.length === 1 ? p.i6[0][0] : "" };
       if (!(g.max > 0) && pr) q.max = pr[1].max;
       ["i5", "i5b", "i6", "i6b"].forEach((c) => (q[c] = base[c] || ""));
