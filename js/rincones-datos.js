@@ -53,7 +53,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S1",
    "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua.",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con algún dato o cifra de ahorro y su fuente.",
    "rutas": [
     "Cartel sencillo con letras e iconos",
     "Cartel complejo con letras, iconos, imágenes y fondos",
@@ -62,6 +62,7 @@ window.CREA = {
    "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
     "1.2.3",
+    "3.1.2",
     "3.1.3",
     "3.3.2",
     "5.1.2"
@@ -88,7 +89,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S2",
    "titulo": "Las aves de nuestro patio",
-   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
+   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Busca la información en una web fiable y compruébala en otra. Aprendes a hacer el QR en una web.",
    "rutas": [
     "Cartel con el nombre del ave, una foto y el QR",
     "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
@@ -127,6 +128,8 @@ window.CREA = {
     "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ],
    "ind": [
+    "1.1.2",
+    "1.1.3",
     "1.2.3",
     "2.2.2",
     "3.1.3",
@@ -209,7 +212,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S1",
    "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con título, información e imagen.",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con título, información, imagen y una tabla o gráfico con datos de ahorro (y de dónde salen).",
    "rutas": [
     "Cartel sencillo con letras e iconos",
     "Cartel complejo con letras, iconos, imágenes y fondos",
@@ -217,6 +220,7 @@ window.CREA = {
    ],
    "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
+    "3.1.1",
     "3.1.2",
     "3.3.1",
     "3.4.1",
@@ -244,7 +248,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S2",
    "titulo": "Las aves de nuestro patio",
-   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
+   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Apunta tu ave y la web del QR en la lista compartida de tu tripulación. Aprendes a hacer el QR en una web.",
    "rutas": [
     "Cartel con el nombre del ave, una foto y el QR",
     "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
@@ -286,6 +290,7 @@ window.CREA = {
     "1.1.2",
     "2.1.3",
     "2.2.2",
+    "2.3.2",
     "3.1.2",
     "3.3.1"
    ]
