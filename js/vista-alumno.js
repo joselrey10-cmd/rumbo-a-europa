@@ -4,7 +4,7 @@
   Desde el panel del profe, «👁 Vista de alumno» deja recorrer la web como la ve un alumno de un grupo
   (P5A, P5B, P6A, P6B), con o sin adaptación curricular, para ver cómo quedan las pantallas.
   - NO se envía nada a la hoja de Google: todas las llamadas al Apps Script se responden aquí mismo con
-    datos vacíos (solo se dejan pasar las de solo lectura: textos editados y nombres del grupo).
+    datos vacíos (solo se deja pasar la de los textos editados, que es de solo lectura).
   - «🔓 Todo abierto» salta los candados (SA cerradas, orden de retos, Piensa una a una, códigos).
     «🔒 Como el alumnado» enseña solo lo que hoy tiene abierto el alumnado (js/sa-abiertas.js).
   - Al entrar se guarda una copia de lo que había en este navegador y se deja limpio; al pulsar
@@ -20,7 +20,9 @@ window.VistaAlumno = (function () {
   const enPiensa = /\/piensa\//.test(location.pathname);
   const raiz = enPiensa ? "../index.html" : "index.html";
   const GRUPOS = ["P5A", "P5B", "P6A", "P6B"];
-  const SOLO_LECTURA = ["textos", "nombresGrupo"];
+  // 22-dic: «nombresGrupo» ya no pasa: con la lista real del grupo, el desplegable borraba «Alumno de prueba»
+  // (no está en la lista) y Programa pedía el nombre en vez de abrir la pantalla.
+  const SOLO_LECTURA = ["textos"];
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const leerJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   const ponerJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -106,6 +108,8 @@ window.VistaAlumno = (function () {
     switch (a) {
       case "alumnoSesion": return { ok: true, valida: true, requiere: true, alumno: { usuario: s.usuario, nombre: s.nombre, clase: s.clase, adaptado: !!s.adaptado } };
       case "alumnoEntrar": case "alumnoDirecto": return { ok: true, token: s.token, usuario: s.usuario, nombre: s.nombre, clase: s.clase, adaptado: !!s.adaptado };
+      case "nombresGrupo": return { ok: true, nombres: [] };   // sin lista: se queda «Alumno de prueba» escrito
+      case "comprobarAlumno": return { ok: true, enLista: false };
       case "alumnoResultados": return { ok: true, cab: [], fila: [], adaptado: !!s.adaptado };
       case "alumnoAvisos": return { ok: true, avisos: [] };
       case "autoevalEstado": return est.todo ? { ok: false } : { ok: true, etapas: [] };
