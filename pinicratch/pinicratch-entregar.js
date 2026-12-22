@@ -144,10 +144,77 @@
     try { if (!localStorage.getItem("pinicratch-facil-visto")) { ayuda(); localStorage.setItem("pinicratch-facil-visto", "1"); } } catch (e) { ayuda(); }
   }
 
+  /* ---------- Guardado automático y recuperación (22-dic) ----------
+     Si el alumno ha entrado en Rumbo a Europa, su proyecto se guarda solo cada 30 s (si ha cambiado) y al cambiar de pestaña,
+     en el Drive del cole (acciones «borradorGuardar» / «borradorLeer» del script) y, si cabe, también en este navegador.
+     Al abrir Pinicratch (en este u otro ordenador) se recupera el más reciente: borrador o, si no hay, su última entrega.
+     Un borrador por alumno y reto (?reto=B1…, P1…; sin reto = LIBRE, modo fácil = FACIL). */
+  const clave = reto && RETOS[reto] ? reto : (q.get("facil") === "1" ? "FACIL" : "LIBRE");
+  const sesion = () => { const s = leer("rumbo-sesion-alumno"); return s && s.token ? s : null; };
+  const claveLocal = (s) => `pinicratch-borrador-${String(s.usuario || "").toLowerCase()}-${clave}`;
+  const hora = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("es-ES", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }); };
+  let estadoEl = null, ultimoJSON = "", guardando = false, scriptSinBorradores = false;
+  function estado(t) {
+    if (!estadoEl) {
+      let b = document.querySelector(".pc-barra");
+      if (!b) b = barra(`<span class="pc-tit">🐿️ <b>Pinicratch</b></span>`);
+      estadoEl = document.createElement("span"); estadoEl.className = "pc-guardado"; b.appendChild(estadoEl);
+    }
+    estadoEl.textContent = t;
+  }
+  function deB64(b64) { const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf.buffer; }
+  async function guardarBorrador(forzar) {
+    const s = sesion(); if (!s || !vm() || guardando) return;
+    let js; try { js = vm().toJSON(); } catch (e) { return; }
+    if (!forzar && js === ultimoJSON) return;
+    guardando = true;
+    try {
+      const buf = await (await vm().saveProjectSb3()).arrayBuffer();
+      if (buf.byteLength > 20 * 1024 * 1024) { estado("⚠️ Proyecto muy grande: guárdalo en tu ordenador"); return; }
+      const b64 = enBase64(buf), fecha = new Date().toISOString();
+      try { if (b64.length < 2.5 * 1024 * 1024) localStorage.setItem(claveLocal(s), JSON.stringify({ fecha, b64 })); } catch (e) {}
+      if (scriptSinBorradores) { ultimoJSON = js; estado("💾 Guardado en este ordenador " + hora(fecha)); return; }
+      estado("💾 Guardando…");
+      const t = await llamar({ accion: "borradorGuardar", reto: clave, b64, token: s.token, usuario: s.usuario });
+      let j = null; try { j = JSON.parse(t); } catch (e) {}
+      if (j && j.ok) { ultimoJSON = js; estado("💾 Guardado " + hora(j.fecha || fecha)); }
+      else if (j && j.sesion) estado("⚠️ Sin guardar: vuelve a entrar en Rumbo a Europa");
+      else if (!j && t === "ok") { scriptSinBorradores = true; ultimoJSON = js; estado("💾 Guardado en este ordenador " + hora(fecha)); }
+      else estado("⚠️ No se ha podido guardar; se reintentará");
+    } catch (e) { estado("⚠️ Sin conexión; se reintentará"); }
+    finally { guardando = false; }
+  }
+  async function recuperar() {
+    const s = sesion(); if (!s) return;
+    estado("🔄 Buscando tu proyecto…");
+    let loc = leer(claveLocal(s)), nube = null;
+    try {
+      const t = await llamar({ accion: "borradorLeer", reto: clave, token: s.token, usuario: s.usuario });
+      const j = JSON.parse(t);
+      if (j && j.ok && j.b64) nube = j;
+    } catch (e) { /* sin conexión o script antiguo */ }
+    const elegido = nube && (!loc || new Date(nube.fecha) >= new Date(loc.fecha)) ? nube : loc && loc.b64 ? loc : null;
+    if (!elegido) { ultimoJSON = vm().toJSON(); estado("💾 Tu proyecto se guardará solo"); return; }
+    try {
+      await vm().loadProject(deB64(elegido.b64));
+      ultimoJSON = vm().toJSON();
+      estado(`✓ Recuperado (${elegido.tipo === "entrega" ? "tu última entrega" : "guardado"} ${hora(elegido.fecha)})`);
+    } catch (e) { estado("⚠️ No se ha podido recuperar tu proyecto"); }
+  }
+  function autoguardado() {
+    if (abrir === "profe" || !sesion()) return;
+    cuandoVM(async () => {
+      await recuperar();
+      setInterval(() => guardarBorrador(false), 30000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarBorrador(false); });
+    });
+  }
+
   function iniciar() {
     if (abrir === "profe") { modoProfe(); return; }
-    if (q.get("facil") === "1") { modoFacil(); return; }
-    if (RETOS[reto]) modoReto();
+    if (q.get("facil") === "1") modoFacil();
+    else if (RETOS[reto]) modoReto();
+    autoguardado();
   }
   // La corrección vive en otro archivo; se carga aquí para no tocar index.html al recompilar.
   const sc = document.createElement("script");
