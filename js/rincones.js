@@ -852,5 +852,6 @@ window.Rincones = (function () {
   // Si la actividad de Piensa está abierta en otra pestaña, al volver se ve la llave nueva.
   window.addEventListener("storage", (e) => { if ((e.key === LLAVES || e.key === "rumbo-valoraciones-v1") && location.hash === "#piensa") pintarPiensa(); });
   window.addEventListener("focus", () => { if (location.hash === "#piensa") pintarPiensa(); });
+  document.addEventListener("piensa-abiertas-profe", () => { if (location.hash === "#piensa") pintarPiensa(); });   // 22-dic
   return { ruta, leerLlave };
 })();

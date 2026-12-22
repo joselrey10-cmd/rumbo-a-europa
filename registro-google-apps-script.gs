@@ -58,6 +58,7 @@ function doPost(e) {
   if (pedido.accion === "comprobarAlumno") return comprobarAlumno(libro, pedido);
   if (pedido.accion === "enviarCodigos") return enviarCodigos(libro, pedido);
   if (pedido.accion === "textos") return leerTextos(libro);
+  if (pedido.accion === "piensaAbrir") return piensaAbrir(pedido);
   if (pedido.accion === "alumnoCodigo") return json({ ok: false, error: "El acceso del alumnado ahora se realiza con una contraseña elegida por cada alumno." });
   if (pedido.accion === "alumnoEntrar") return alumnoEntrar(libro, pedido);
   if (pedido.accion === "alumnoSesion") return alumnoSesion(libro, pedido);
@@ -1007,7 +1008,24 @@ function leerTextos(libro) {
       if (f[1] !== "" && nuevo) textos[String(f[0] || "#") + "|" + String(f[1]).replace(/\s+/g, " ").trim()] = nuevo;
     });
   }
-  return json({ ok: true, textos: textos });
+  return json({ ok: true, textos: textos, piensaAbiertas: leerPiensaAbiertas() });
+}
+// 22-dic (pedido del profe): paradas de Piensa abiertas por el profe a TODO el alumnado (aunque su trimestre esté cerrado
+// o no hayan superado la anterior). Se guardan en ScriptProperties «piensa_abiertas» y van con la respuesta de «textos».
+function leerPiensaAbiertas() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("piensa_abiertas") || "[]") || []; } catch (e) { return []; }
+}
+function piensaAbrir(d) {
+  if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta: entra otra vez en el panel del profe." });
+  const slug = String(d.slug || "").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+  if (!slug) return json({ ok: false, error: "Falta la parada." });
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    let l = leerPiensaAbiertas().filter((x) => x !== slug);
+    if (d.abrir) l.push(slug);
+    PropertiesService.getScriptProperties().setProperty("piensa_abiertas", JSON.stringify(l));
+    return json({ ok: true, piensaAbiertas: l });
+  } finally { lock.releaseLock(); }
 }
 function guardarTexto(libro, d) {
   if (CLAVE_PROFE === "cambia-esta-clave" || String(d.clave || "") !== CLAVE_PROFE) return json({ ok: false, error: "Clave incorrecta: entra otra vez en el panel del profe." });

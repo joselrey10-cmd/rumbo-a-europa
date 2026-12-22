@@ -45,6 +45,7 @@ window.PiensaOrden = (function () {
   // { abierta, porSA, anterior } — anterior = parada que hay que superar para abrir esta.
   function estado(p) {
     if (window.VISTA_TODO) return { abierta: true };   // vista de alumno del profe (js/vista-alumno.js)
+    if (window.SA && window.SA.piensaAbiertaProfe && window.SA.piensaAbiertaProfe(p.slug)) return { abierta: true, profe: true };   // 22-dic
     if (!abiertaSA(p)) return { abierta: false, porSA: true, anterior: null };
     if (!UNA_A_UNA) return { abierta: true };
     const c = cadena(p), i = c.indexOf(p);
@@ -71,6 +72,12 @@ window.PiensaOrden = (function () {
     document.body.appendChild(capa);
     document.documentElement.style.overflow = "hidden";
   }
+  // 22-dic: si el profe abre o cierra paradas mientras la actividad está abierta, se quita o se pone la tapa.
+  document.addEventListener("piensa-abiertas-profe", () => {
+    const c = document.getElementById("piensa-cerrada");
+    if (c) { c.remove(); document.documentElement.style.overflow = ""; }
+    taparActividad();
+  });
   if (typeof VAL_CFG !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", taparActividad); else taparActividad();
   }

@@ -38,6 +38,15 @@ window.SA_DE = {
 };
 
 window.SA = (function () {
+  // 22-dic: paradas de Piensa que el profe ha abierto a todos desde su panel (llegan con los textos de la hoja).
+  const CLAVE_AB = "rumbo-piensa-abiertas-profe";
+  const abiertasProfe = () => { try { return JSON.parse(localStorage.getItem(CLAVE_AB) || "[]") || []; } catch (e) { return []; } };
+  const abiertaProfe = (slug) => !!slug && abiertasProfe().indexOf(slug) >= 0;
+  function ponerAbiertasProfe(l) {
+    const antes = JSON.stringify(abiertasProfe()), ahora = JSON.stringify((l || []).slice().sort());
+    try { localStorage.setItem(CLAVE_AB, ahora); } catch (e) {}
+    if (antes !== ahora) document.dispatchEvent(new CustomEvent("piensa-abiertas-profe"));
+  }
   const num = (sa) => { const m = /SA\s*·?\s*(\d)|SdA\s*(\d)/i.exec(String(sa == null ? "" : sa)); return m ? +(m[1] || m[2]) : (typeof sa === "number" ? sa : 0); };
   const abierta = (sa) => {
     const n = num(sa);
@@ -56,14 +65,16 @@ window.SA = (function () {
     saRobotica: (modo, i) => { const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return t ? t[i] || 1 : 1; },
     // Piensa: por trimestre (PIENSA_TRIMESTRE); si una parada no tiene trimestre, por su SA ("SA1 · S8" → SA1; "ExtraTIC" → EXTRATIC_ABIERTO).
     trimestrePiensa: (slug) => +((window.PIENSA_TRIMESTRE || {})[slug] || 0),
+    abiertasProfe, piensaAbiertaProfe: abiertaProfe, ponerAbiertasProfe,
     piensa: (texto, slug) => {
+      if (abiertaProfe(slug)) return true;   // abierta por el profe a todos (gana a todo)
       if (slug && (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0) return false;
       const t = +((window.PIENSA_TRIMESTRE || {})[slug] || 0);
       if (t) return (window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).indexOf(t) >= 0;
       return /extra/i.test(String(texto || "")) ? !!window.EXTRATIC_ABIERTO : abierta(texto);
     },
     // Trimestre por el que está cerrada la parada (0 si no está cerrada por trimestre).
-    piensaCerradaTrimestre: (slug) => { const t = +((window.PIENSA_TRIMESTRE || {})[slug] || 0); return t && (window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).indexOf(t) < 0 ? t : 0; },
+    piensaCerradaTrimestre: (slug) => { if (abiertaProfe(slug)) return 0; const t = +((window.PIENSA_TRIMESTRE || {})[slug] || 0); return t && (window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).indexOf(t) < 0 ? t : 0; },
     piensaTrimestre2: (slug) => !!window.SA.piensaCerradaTrimestre(slug) || (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0,
     // Lista de SA abiertas para los textos ("SA1", "SA1 y SA2"…).
     lista: () => (window.SA_ABIERTAS || []).join(" y ")

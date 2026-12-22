@@ -6,7 +6,9 @@
   anuncios personalizados ni vídeos sugeridos de otros canales al final), sin salir a YouTube.
   - Debajo del reproductor queda «Ver en YouTube» por si el autor no deja insertar ese vídeo o la red
     del cole lo bloquea.
-  - No toca la casilla «Lo he visto»: el alumno la sigue marcando él.
+  - 22-dic (pedido del profe): si el alumno ve el vídeo ENTERO aquí dentro (llega al final habiendo reproducido al
+    menos el 85 % sin saltar hacia delante), se marca sola la casilla «Lo he visto» de esa tarjeta. Si lo ve fuera,
+    en YouTube, la sigue marcando él.
   - En modo «Editar» de los textos (js/textos.js) no se abre, para poder editar el botón.
   - Para desactivarlo: VIDEOS_EN_APP = false.
 */
@@ -32,7 +34,8 @@
     } else return null;
     if (id && !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
     if (!id && !lista) return null;
-    const p = new URLSearchParams({ rel: "0", modestbranding: "1", playsinline: "1", autoplay: "1" });
+    const p = new URLSearchParams({ rel: "0", modestbranding: "1", playsinline: "1", autoplay: "1", enablejsapi: "1" });
+    if (/^https?:$/.test(location.protocol)) p.set("origin", location.origin);
     const t = u.searchParams.get("t") || u.searchParams.get("start");
     if (t && /^\d+s?$/.test(t)) p.set("start", parseInt(t, 10));
     if (lista) p.set("list", lista);
@@ -83,15 +86,48 @@
     f.allowFullscreen = true;
     f.referrerPolicy = "strict-origin-when-cross-origin";
     marco.appendChild(f);
+    vigilar(f, tarjeta);
     capa.hidden = false;
     document.documentElement.style.overflow = "hidden";
     capa.querySelector("#pv-cerrar").focus();
   }
 
+  /* ---------- ¿Lo ha visto entero? (API de mensajes del reproductor de YouTube, sin cargar scripts de fuera) ---------- */
+  let visto = null;   // { f, tarjeta, seg, ult, dur, hecho }
+  function vigilar(f, tarjeta) {
+    const ck = tarjeta && tarjeta.querySelector('input[type="checkbox"][id^="ck-"]');
+    visto = ck ? { f, tarjeta, ck, seg: 0, ult: null, dur: 0, hecho: false } : null;
+    if (!visto) return;
+    const hola = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {} };
+    f.addEventListener("load", () => { hola(); setTimeout(hola, 800); setTimeout(hola, 2500); });
+  }
+  function marcarVisto() {
+    const v = visto; if (!v || v.hecho) return; v.hecho = true;
+    if (!v.ck.checked) {
+      v.ck.click();   // dispara «change»: la página lo cuenta como visto y lo guarda (ITV)
+      document.dispatchEvent(new CustomEvent("piensa-clic-auto", { detail: v.ck }));   // js/piensa-memoria.js lo apunta
+    }
+    const pie = capa && capa.querySelector("#pv-pie");
+    if (pie && !pie.querySelector(".pv-ok")) { const s = document.createElement("b"); s.className = "pv-ok"; s.style.color = "#7dffa8"; s.textContent = "✓ Has visto el vídeo entero: «Lo he visto» marcado"; pie.prepend(s); }
+  }
+  window.addEventListener("message", (e) => {
+    const v = visto; if (!v || v.hecho || e.source !== (v.f && v.f.contentWindow)) return;
+    let d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    const info = d && (d.info || (d.event === "onStateChange" ? { playerState: d.info } : null)); if (!info || typeof info !== "object") return;
+    if (info.duration > 0) v.dur = info.duration;
+    if (typeof info.currentTime === "number") {
+      const t = info.currentTime;
+      if (v.ult != null) { const dt = t - v.ult; if (dt > 0 && dt < 3) v.seg += dt; }   // salto hacia delante: no cuenta
+      v.ult = t;
+    }
+    if (info.playerState === 0 && v.dur > 0 && v.seg >= v.dur * 0.85) marcarVisto();
+  });
+
   function cerrar() {
     if (!capa) return;
     capa.hidden = true;
     marco.innerHTML = "";               // para el vídeo
+    visto = null; const ok = capa.querySelector(".pv-ok"); if (ok) ok.remove();
     document.documentElement.style.overflow = "";
     if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus();
   }

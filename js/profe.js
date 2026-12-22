@@ -253,12 +253,43 @@ window.Profe = (function () {
     return `<div class="p-barra"><div class="rutas p-grupos" role="radiogroup" aria-label="Grupo">${GRUPOS.map((g) => `<button type="button" role="radio" class="ruta p-grupo" aria-checked="${g === grupo}" data-g="${g}"><b>${g}</b></button>`).join("")}</div>
       <button type="button" class="btn sec" id="p-vista" title="Recorre la web como la ve un alumno, sin enviar nada a la hoja">👁 Vista de alumno</button><button type="button" class="btn sec" id="p-textos" title="Cambia los textos que ve el alumnado en los rincones">✏️ Editar textos</button><button type="button" class="btn sec" id="p-excel" title="Prepara en la hoja una pestaña por grupo con los indicadores en el orden del Excel de evaluación">📊 Notas para el Excel</button><button type="button" class="btn sec" id="p-recargar">Recargar datos</button><span class="estado" id="p-excel-est" aria-live="polite"></span><button type="button" class="btn sec" id="p-salir">Salir</button></div>`;
   }
+  /* 22-dic (pedido del profe): abrir una parada de Piensa a TODO el alumnado (todos los grupos), aunque su trimestre
+     esté cerrado o no hayan superado la anterior. Se guarda en el script (accion piensaAbrir) y llega a los alumnos con los textos. */
+  let piensaAbiertoDetalles = false;
+  function bloquePiensaAbrir() {
+    const S = window.SA, P = window.PIENSA || [];
+    if (!S || !S.abiertasProfe || !P.length) return "";
+    const ab = S.abiertasProfe(), ORD = ["", "1.er", "2.º", "3.er"];
+    const filas = P.map((p, i) => {
+      const t = S.trimestrePiensa ? S.trimestrePiensa(p.slug) : 0, mia = ab.indexOf(p.slug) >= 0;
+      const deTrim = P.filter((q) => (S.trimestrePiensa ? S.trimestrePiensa(q.slug) : 0) === t), primera = deTrim[0] === p;
+      const est = mia ? "🔓 Abierta por ti a todo el alumnado"
+        : !(window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).includes(t) ? `🔒 Cerrada (el ${ORD[t]} trimestre no está abierto)`
+        : primera ? "✅ Abierta (primera del trimestre)" : "⏳ Cada alumno la abre al superar la anterior";
+      return `<tr><td>${i + 1}</td><td><b>${esc(p.titulo)}</b><br><span class="intro">${ORD[t] || ""} trimestre</span></td><td>${est}</td>
+        <td><button type="button" class="btn sec p-pa-btn" data-slug="${esc(p.slug)}" data-abrir="${mia ? "" : "1"}">${mia ? "Quitar la apertura" : "🔓 Abrir a todos"}</button></td></tr>`;
+    }).join("");
+    return `<details class="p-piensa-abrir"${piensaAbiertoDetalles ? " open" : ""}><summary><b>🔓 Piensa: abrir paradas a todo el alumnado</b></summary>
+      <p class="intro">Una parada abierta aquí se abre para todos los alumnos de 5.º y 6.º, aunque su trimestre esté cerrado o no hayan superado la anterior. Lo verán la próxima vez que entren o recarguen la página. «Quitar la apertura» la devuelve a su estado normal (lo ya hecho no se borra).</p>
+      <div class="tabla-scroll"><table class="p-tabla"><thead><tr><th>#</th><th>Parada</th><th>Ahora</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>
+      <span class="estado" id="p-pa-est" aria-live="polite"></span></details>`;
+  }
+  async function piensaAbrirTodos(b) {
+    const est = $("#p-pa-est"); b.disabled = true; est.textContent = "Guardando…"; est.dataset.tipo = "";
+    const j = await llamar({ accion: "piensaAbrir", slug: b.dataset.slug, abrir: !!b.dataset.abrir }).catch(() => null);
+    if (j && j.ok) {
+      window.SA.ponerAbiertasProfe(j.piensaAbiertas || []);
+      piensaAbiertoDetalles = true; pintarGrupo();
+      const e2 = $("#p-pa-est"); if (e2) { e2.textContent = "✓ Guardado."; e2.dataset.tipo = "ok"; }
+    } else { b.disabled = false; est.textContent = (j && j.error) || "No se ha podido guardar. ¿Has pegado el script nuevo y creado una nueva versión?"; est.dataset.tipo = "error"; }
+  }
   function pintarGrupo() {
     alumnoSel = null; enTabla = false;
     const c = cursoDe(grupo), lista = delGrupo(), mand = mandadas(lista);
     const conPend = lista.filter((a) => a.usuario && pendientes(a, mand).n);
     raiz.innerHTML = cab(`Grupo ${grupo} · indicadores de ${c}. Pulsa un alumno para ver y poner sus notas.`) +
       `<div class="envoltura seccion">${barraGrupos()}
+      ${bloquePiensaAbrir()}
       <h2 class="sa-tit">Alumnado de ${grupo} (${lista.length})</h2>
       ${lista.length ? `<div class="p-barra"><button type="button" class="btn" id="p-tabla-abrir" title="Una actividad cada vez: todo el grupo en filas y sus indicadores en columnas">📋 Poner notas en tabla</button></div>` : ""}
       ${lista.length ? `<div class="p-barra"><button type="button" class="btn sec" id="p-avisar-grupo"${conPend.length ? "" : " disabled"} title="Cada alumno recibe solo lo suyo: lo que le falta por hacer y lo que tiene con 2 o menos">📣 Avisar a quien tiene algo pendiente (${conPend.length})</button><span class="intro">📣 en cada alumno: le mandas lo que le falta y lo que tiene con 2 o menos. Solo cuenta lo que ya ha empezado alguien de ${grupo}.</span></div>` : ""}
@@ -346,6 +377,7 @@ window.Profe = (function () {
       }
     });
     raiz.querySelectorAll(".p-alumno").forEach((b) => b.onclick = () => pintarAlumno(lista[+b.dataset.i]));
+    raiz.querySelectorAll(".p-pa-btn").forEach((b) => b.onclick = () => piensaAbrirTodos(b));
     const bta = $("#p-tabla-abrir"); if (bta) bta.onclick = pintarTabla;
     const bg = $("#p-cod-grupo"); if (bg) bg.onclick = () => mandarCodigos(lista, bg, `las familias de ${grupo}`);
     const bt = $("#p-cod-todos"); if (bt) bt.onclick = () => mandarCodigos(alumnos().filter((x) => GRUPOS.indexOf(G(x.clase)) >= 0), bt, "las familias de todos los grupos");

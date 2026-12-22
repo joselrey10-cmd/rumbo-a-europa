@@ -78,6 +78,8 @@
     apuntar();
   }
   document.addEventListener("click", (e) => { if (e.isTrusted) clic(e.target); }, true);
+  // 22-dic: casilla «Lo he visto» marcada sola al ver el vídeo entero (js/piensa-videos.js).
+  document.addEventListener("piensa-clic-auto", (e) => { if (e.detail) clic(e.detail); });
   // Elementos que se activan con Intro o espacio sin ser botones (los botones ya generan un clic).
   document.addEventListener("keydown", (e) => {
     if (!e.isTrusted || (e.key !== "Enter" && e.key !== " ")) return;

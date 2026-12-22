@@ -85,6 +85,8 @@ window.Textos = (function () {
     if (!j || !j.ok) return;
     mapa = j.textos || {};
     guardarCache();
+    // 22-dic: paradas de Piensa abiertas por el profe a todo el alumnado (js/sa-abiertas.js las lee).
+    if (Array.isArray(j.piensaAbiertas) && window.SA && window.SA.ponerAbiertasProfe) window.SA.ponerAbiertasProfe(j.piensaAbiertas);
     restaurarTodo();
     aplicar(document.body);
   }
