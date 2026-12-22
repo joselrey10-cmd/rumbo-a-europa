@@ -253,6 +253,9 @@ window.Rincones = (function () {
       <div class="reto-r-cab"><span class="ses">${a.sa} · ${a.s}</span><h3>${esc(a.titulo)}</h3></div>
       <p>${esc(a.que)}</p>
       ${rutas}
+      ${a.como_qr ? `<details class="crea-pasos" open><summary>📱 Cómo hacer el código QR</summary><ol>${a.como_qr.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
+      ${a.videos ? `<div class="crea-videos"><p class="inds-t">🎬 Vídeos que te ayudan</p><ul>${a.videos.map((v) => `<li><a href="${esc(v.url)}" target="_blank" rel="noopener">▶️ ${esc(v.t)}</a></li>`).join("")}</ul></div>` : ""}
+      ${a.entrega ? `<details class="crea-pasos crea-entrega" open><summary>📤 Cómo entregarlo</summary><ol>${a.entrega.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
       ${a.extra ? `<p class="extra"><b>ExtraTIC:</b> ${esc(a.extra)}</p>` : ""}
       <div class="inds"><p class="inds-t">Indicadores que valorará tu profe</p>${a.ind.map((cod) => `<div class="fila-ind"><div class="fila-ind-t"><span class="cod">Ind. ${esc(cod)}</span> ${esc(textoInd(cod))}</div></div>`).join("")}</div>
       ${h.hecho

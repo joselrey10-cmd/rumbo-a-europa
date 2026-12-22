@@ -383,6 +383,13 @@ a.volver { text-decoration: none; }
 .ruta[aria-checked="true"] { border-color: var(--navy); background: #fff7cc; box-shadow: 0 0 0 3px var(--gold); }
 .rutas-todos, .extra { font-size: 15px; color: var(--ink-soft); }
 .extra { background: var(--paper); border-radius: 10px; padding: 8px 12px; }
+.crea-pasos, .crea-videos { background: var(--paper); border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 15px; }
+.crea-pasos summary { font-weight: 700; cursor: pointer; }
+.crea-pasos ol { margin: 6px 0 0; padding-left: 22px; }
+.crea-pasos li { margin: 3px 0; }
+.crea-entrega { border-left: 4px solid var(--accent, #f5b301); }
+.crea-videos ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.crea-videos li { margin: 4px 0; }
 .inds { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
 .fila-ind { display: grid; gap: 6px; }
 .fila-ind-t { font-size: 14px; color: var(--ink); }

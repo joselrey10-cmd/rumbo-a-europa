@@ -120,14 +120,14 @@
         preguntas: [["¿Qué palabra va al empezar el correo?", "=hola"], ["¿Qué palabra va al terminar?", "=adiós|adios"], ["¿Cuál es tu país?", "pais"]]
       },
       "SA2-S1": {
-        facil: "La bici y el reciclaje", pasos: ["👀 Mira la ficha.", "🔊 Escucha la ficha.", "✏️ Escribe una palabra."],
-        ficha: "{flag} En {pais}: {bici} {recicla} Usar la bici y reciclar cuida Europa.",
-        preguntas: [["¿Qué vehículo cuida Europa?", "=bici|bicicleta"], ["¿Qué hacemos con la basura?", "=reciclar|reciclamos|separar"]]
+        facil: "Mi cartel: Europa cuida", pasos: ["🎨 Haz un cartel en Canva con tu profe.", "🖼️ Pon un dibujo.", "✏️ Escribe una palabra."],
+        ficha: "🌍 Para cuidar Europa: 💡 apaga la luz y 🚰 cierra el grifo.",
+        preguntas: [["¿Qué apagamos?", "=luz|la luz"], ["¿Qué cerramos?", "=grifo|el grifo"]]
       },
       "SA2-S2": {
-        facil: "Mi cartel: Europa cuida", pasos: ["🎨 Haz un cartel con tu profe.", "🖼️ Pon un dibujo.", "✏️ Escribe una palabra."],
-        ficha: "🌍 Para cuidar Europa: 💡 apaga la luz, 🚰 cierra el grifo y 🌳 cuida las plantas.",
-        preguntas: [["¿Qué apagamos?", "=luz|la luz"], ["¿Qué cerramos?", "=grifo|el grifo"], ["¿Qué cuidamos?", "=plantas|las plantas|arboles|árboles"]]
+        facil: "Mi cartel: un pájaro del patio", pasos: ["🐦 Elige un pájaro del patio con tu profe.", "🎨 Haz su cartel en Canva con su foto.", "📱 Pon el código QR y prueba que funciona."],
+        ficha: "🐦 En el patio del cole viven pájaros como el gorrión y el mirlo. Con un código QR 📱 vemos información del pájaro.",
+        preguntas: [["¿Qué animales hay en el patio?", "=pájaros|pajaros|pájaro|pajaro|aves|ave"], ["¿Qué código ponemos en el cartel?", "=qr|código qr|codigo qr"]]
       },
       "SA3-S1": {
         facil: "Mi frase del pódcast", pasos: ["👀 Mira la ficha.", "🔊 Escucha la ficha.", "✏️ Escribe una palabra."],

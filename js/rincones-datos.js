@@ -52,39 +52,85 @@ window.CREA = {
   {
    "sa": "SA2",
    "s": "S1",
-   "titulo": "Datos que cuidan Europa",
-   "que": "Tabla en Excel con datos de uso de la bicicleta y de reciclaje.",
+   "titulo": "Europa cuida, yo cuido",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua.",
    "rutas": [
-    "Busca un dato comprobado sobre el uso de la bici en tu país y otro de reciclaje",
-    "Busca y compara los datos de bici y reciclaje de los países de tu tripulación",
-    "Además, sube la tabla a OneDrive: carpeta de TIAC del curso, subcarpeta «Excel»"
+    "Cartel sencillo con letras e iconos",
+    "Cartel complejo con letras, iconos, imágenes y fondos",
+    "Cartel profesional con varias tipografías e imágenes de uso libre con su fuente"
    ],
-   "extra": "Sube la tabla de Excel a OneDrive (carpeta de TIAC del curso, nueva carpeta «Excel»).",
+   "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
-    "1.1.2",
-    "1.1.3",
     "1.2.3",
-    "3.1.2",
+    "3.1.3",
+    "3.3.2",
     "5.1.2"
+   ],
+   "videos": [
+    {
+     "t": "Canva para niños (EduArTic)",
+     "url": "https://www.youtube.com/watch?v=po7yiNQEb20"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ahorro_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ]
   },
   {
    "sa": "SA2",
    "s": "S2",
-   "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva sobre el ahorro de energía o agua o las especies del patio.",
+   "titulo": "Las aves de nuestro patio",
+   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
    "rutas": [
-    "Cartel sencillo con letras e iconos",
-    "Cartel complejo con letras, iconos, imágenes y fondos",
-    "Cartel profesional con varias tipografías y un QR (especie del patio o consejos de ahorro)"
+    "Cartel con el nombre del ave, una foto y el QR",
+    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
+    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
    ],
-   "extra": "Sube el cartel a OneDrive (carpeta de TIAC del curso, nueva carpeta «Canva»).",
+   "como_qr": [
+    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
+    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
+    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
+    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
+   ],
+   "extra": "Haz otro QR que lleve a un vídeo o al canto de tu ave.",
+   "videos": [
+    {
+     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
+     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+    },
+    {
+     "t": "Crear un QR gratis en QRCode Monkey",
+     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
+    },
+    {
+     "t": "Aves comunes de la Península Ibérica y sus cantos",
+     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+   ],
    "ind": [
     "1.2.3",
     "2.2.2",
     "3.1.3",
-    "3.3.2",
-    "5.1.2"
+    "3.3.2"
    ]
   },
   {
@@ -162,38 +208,86 @@ window.CREA = {
   {
    "sa": "SA2",
    "s": "S1",
-   "titulo": "Datos que cuidan Europa",
-   "que": "Tabla de Excel compartida con los datos de bicicletas y de reciclaje de los países del grupo.",
+   "titulo": "Europa cuida, yo cuido",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con título, información e imagen.",
    "rutas": [
-    "Busca un dato comprobado sobre el uso de la bici y otro de reciclaje",
-    "Ponlos en el Excel compartido y haz un gráfico con título",
-    "Además, sube la tabla a OneDrive: carpeta de TIAC del curso, subcarpeta «Excel»"
+    "Cartel sencillo con letras e iconos",
+    "Cartel complejo con letras, iconos, imágenes y fondos",
+    "Cartel profesional con varias tipografías e imágenes Creative Commons citadas"
    ],
-   "extra": "Sube la tabla de Excel a OneDrive (carpeta de TIAC del curso, nueva carpeta «Excel»).",
+   "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
-    "1.1.2",
-    "2.1.3",
-    "2.3.2",
-    "3.1.1",
+    "3.1.2",
+    "3.3.1",
+    "3.4.1",
     "4.1.2"
+   ],
+   "videos": [
+    {
+     "t": "Canva para niños (EduArTic)",
+     "url": "https://www.youtube.com/watch?v=po7yiNQEb20"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ahorro_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ]
   },
   {
    "sa": "SA2",
    "s": "S2",
-   "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva con una especie vegetal o un pájaro del patio (una por cartel) y un QR con información de Wikipedia.",
+   "titulo": "Las aves de nuestro patio",
+   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
    "rutas": [
-    "Cartel sencillo con letras e iconos",
-    "Cartel complejo con letras, iconos, imágenes y fondos",
-    "Cartel profesional con varias tipografías y QR"
+    "Cartel con el nombre del ave, una foto y el QR",
+    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
+    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
    ],
-   "extra": "Sube el cartel a OneDrive (carpeta de TIAC del curso, nueva carpeta «Canva»).",
+   "como_qr": [
+    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
+    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
+    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
+    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
+   ],
+   "extra": "Haz otro QR que lleve a un vídeo o al canto de tu ave.",
+   "videos": [
+    {
+     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
+     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+    },
+    {
+     "t": "Crear un QR gratis en QRCode Monkey",
+     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
+    },
+    {
+     "t": "Aves comunes de la Península Ibérica y sus cantos",
+     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+   ],
    "ind": [
+    "1.1.2",
+    "2.1.3",
     "2.2.2",
     "3.1.2",
-    "3.3.1",
-    "3.4.1"
+    "3.3.1"
    ]
   },
   {
