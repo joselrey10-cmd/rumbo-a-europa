@@ -75,7 +75,7 @@ window.VistaAlumno = (function () {
     window.VISTA_TODO = !!est.todo;
     if (est.todo) {
       // Candados de SA abiertos (aunque js/sa-abiertas.js los ponga después).
-      const fijo = { SA_ABIERTAS: ["SA1", "SA2", "SA3"], EXTRATIC_ABIERTO: true, PIENSA_CERRADAS: [] };
+      const fijo = { SA_ABIERTAS: ["SA1", "SA2", "SA3"], EXTRATIC_ABIERTO: true, PIENSA_CERRADAS: [], PIENSA_TRIMESTRES_ABIERTOS: [1, 2, 3] };
       Object.keys(fijo).forEach((k) => { try { Object.defineProperty(window, k, { configurable: true, get: () => fijo[k], set: () => {} }); } catch (e) {} });
     }
     instalarFetch();

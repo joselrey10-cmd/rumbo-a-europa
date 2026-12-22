@@ -650,15 +650,32 @@ function claveAuto(actividad, ciudad) {
 //   Solo la ITV = hasta 6 de 10 (3 sobre 5) · ITV + Contraseñas Seguras bien = hasta 9 (4,5) · + Cartero Digital bien = hasta 10 (5).
 //   «Bien» = superada como para abrir la parada siguiente (media de sus notas de 2,5 o más). Se aplica a todas las notas de esas
 //   tres paradas (llave, Forms y 4.3.2 que sale de la ITV). La adaptación curricular no tiene techo.
-const PIENSA_T1 = ["Piensa · ITV de mi PC", "Piensa · Contraseñas Seguras", "Piensa · Cartero Digital"];
-const TECHO_PIENSA_T1 = [3, 4.5, 5];
-function factorPiensaT1(notasPorParada, adaptado) {
+// 22-dic (pedido del profe): lo mismo en el 2.º y el 3.er trimestre, y las notas de cada parada van a SU trimestre del Excel:
+//   2.º: Bandeja Trampa → Netiqueta → Detectives = hasta 5 · 8 · 10 de 10 (2,5 · 4 · 5 sobre 5).
+//   3.º: Escudo → Redes → Influencers → Uso de las TIC = hasta 5 · 7 · 9 · 10 de 10 (2,5 · 3,5 · 4,5 · 5).
+//   El techo de cada trimestre lo da la última parada de ese trimestre que el alumno tiene «bien»; si ninguna, la primera.
+const PIENSA_TRIM = [
+  { paradas: ["Piensa · ITV de mi PC", "Piensa · Contraseñas Seguras", "Piensa · Cartero Digital"], techo: [3, 4.5, 5] },
+  { paradas: ["Piensa · La Bandeja Trampa", "Piensa · Netiqueta", "Piensa · Detectives de la Red"], techo: [2.5, 4, 5] },
+  { paradas: ["Piensa · Escudo Digital", "Piensa · Redes Sociales", "Piensa · Influencers", "Piensa · Uso Responsable de las TIC"], techo: [2.5, 3.5, 4.5, 5] }
+];
+const PIENSA_T1 = PIENSA_TRIM[0].paradas;
+const TECHO_PIENSA_T1 = PIENSA_TRIM[0].techo;
+function factorPiensa(tri, notasPorParada, adaptado) {
   if (adaptado) return 1;
+  const T = PIENSA_TRIM[tri]; if (!T) return 1;
   const bien = (l) => !!(l && l.length && l.reduce((a, b) => a + b, 0) / l.length >= 2.5);
-  const techo = bien(notasPorParada[2]) ? TECHO_PIENSA_T1[2] : bien(notasPorParada[1]) ? TECHO_PIENSA_T1[1] : TECHO_PIENSA_T1[0];
-  return techo / 5;
+  let k = 0; for (let i = T.techo.length - 1; i > 0; i--) if (bien(notasPorParada[i])) { k = i; break; }
+  return T.techo[k] / 5;
 }
-const paradaPiensaT1 = (actividad) => PIENSA_T1.findIndex((t) => String(actividad || "").indexOf(t) === 0);
+function factorPiensaT1(notasPorParada, adaptado) { return factorPiensa(0, notasPorParada, adaptado); }
+// [trimestre (0-2), nº de parada] de una actividad de Piensa, o null.
+function paradaPiensa(actividad) {
+  const a = String(actividad || "");
+  for (let t = 0; t < PIENSA_TRIM.length; t++) { const i = PIENSA_TRIM[t].paradas.findIndex((x) => a.indexOf(x) === 0); if (i >= 0) return [t, i]; }
+  return null;
+}
+const paradaPiensaT1 = (actividad) => { const p = paradaPiensa(actividad); return p && p[0] === 0 ? p[1] : -1; };
 function prepararExcel(libro) {
   libro = libro || abrirLibro();
   const res = libro.getSheetByName("Resultados");
@@ -685,14 +702,16 @@ function prepararExcel(libro) {
     const k = idDe(f[iU], f[iN], f[iC]) + "#" + f[iA] + "#" + codigoDe(f[iI]), t = new Date(f[iF]).getTime() || 0;
     if (!ultima[k] || ultima[k].t <= t) ultima[k] = { t, f };
   });
-  // 14-dic: techo de Piensa del 1.er trimestre por alumno (factorPiensaT1).
-  const piensaT1 = {};
+  // 14-dic / 22-dic: techo de Piensa de cada trimestre por alumno (factorPiensa).
+  const piensaTri = {};   // id -> [[notas parada 0, 1…] del 1.º, … del 2.º, … del 3.º]
   Object.keys(ultima).forEach((k) => {
-    const f = ultima[k].f, i = paradaPiensaT1(f[iA]), v = Number(f[iV]); if (i < 0 || isNaN(v)) return;
-    const id = idDe(f[iU], f[iN], f[iC]); ((piensaT1[id] = piensaT1[id] || [[], [], []])[i]).push(v);
+    const f = ultima[k].f, pp = paradaPiensa(f[iA]), v = Number(f[iV]); if (!pp || isNaN(v)) return;
+    const id = idDe(f[iU], f[iN], f[iC]), x = piensaTri[id] = piensaTri[id] || [[], [], []];
+    (x[pp[0]][pp[1]] = x[pp[0]][pp[1]] || []).push(v);
   });
   const adaptadosT1 = leerAdaptados();
-  const factorT1 = (id) => factorPiensaT1(piensaT1[id] || [[], [], []], adaptadosT1.indexOf(id.replace(/^u:/, "")) >= 0);
+  const factorTri = (id, tri) => factorPiensa(tri, (piensaTri[id] || [[], [], []])[tri] || [], adaptadosT1.indexOf(id.replace(/^u:/, "")) >= 0);
+  const factorT1 = (id) => factorTri(id, 0);
   // 2) Media por alumno, trimestre e indicador. Programa y Robótica no se promedian aquí: van aparte (indicadores automáticos).
   const suma = {}, adaptados = leerAdaptados();
   const auto = {};   // id -> { curso, adaptado, mejor: {clave: nota}, fecha: {prog, rob} }
@@ -757,14 +776,15 @@ function prepararExcel(libro) {
   Object.keys(ultima).forEach((k) => {
     if (claveAuto(ultima[k].f[iA])) return;
     const f = ultima[k].f, id = idDe(f[iU], f[iN], f[iC]), curso = /6/.test(normGrupo(f[iC])) ? "6º" : "5º";
-    let tri = trimestreDe(f[iA], f[iF]), cod = codigoDe(f[iI]);
+    const pp = paradaPiensa(f[iA]);   // 22-dic: cada parada de Piensa va a su trimestre
+    let tri = pp ? pp[0] : trimestreDe(f[iA], f[iF]), cod = codigoDe(f[iI]);
     // 6º: la presentación de PowerPoint (Crea SA1 S2) era el 3.1.2 y en la programación nueva es el 3.1.4.
     if (curso === "6º" && cod === "3.1.2" && /SA1 S2/.test(String(f[iA]))) cod = "3.1.4";
     // Si el indicador no se evalúa en ese trimestre según el Excel, la nota va al trimestre en el que sí está
     // (primero los siguientes y, si no, los anteriores). Así no queda ninguna nota aparte.
     const en = (t) => ORDEN_EXCEL[curso][t].split(" ").indexOf(cod) >= 0;
     if (!en(tri)) { const otro = [tri + 1, tri + 2, tri - 1, tri - 2].find((t) => t >= 0 && t < 3 && en(t)); if (otro != null) tri = otro; }
-    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]) * (paradaPiensaT1(f[iA]) >= 0 ? factorT1(id) : 1));
+    const kk = id + "#" + tri + "#" + cod; (suma[kk] = suma[kk] || []).push(Number(f[iV]) * (pp ? factorTri(id, pp[0]) : 1));
   });
   const notaDe = (id, tri, cod) => { const l = suma[id + "#" + tri + "#" + cod]; return l ? dos(l.reduce((a, b) => a + b, 0) / l.length) : ""; };   // tal cual sale, con 2 decimales como mucho (30-nov)
   // 3) Una pestaña por grupo.

@@ -628,20 +628,24 @@ function evalResp(ev,txt){
   return {p:0,msg:'Todavía no responde a la pregunta. '+ev.h};
 }
 function evWire(v,i){
-  const ta=document.querySelector('#rs-'+i),fb=document.querySelector('#rf-'+i),card=document.querySelector('#v-'+i);
-  const check=(quiet)=>{const txt=ta.value.trim();const r=evalResp(v.ev,txt);respV[i]={t:txt,p:r.p};seenV[i]=r.p===2;
-    card.classList.toggle('seen',r.p===2);card.classList.toggle('casi',r.p===1);
-    if(!quiet||txt)fb.className='rfb '+(r.p===2?'bien':r.p===1?'casi':'mal'),fb.textContent=(r.p===2?'✓ ':r.p===1?'◐ ':'✗ ')+r.msg;
+  const ta=document.querySelector('#rs-'+i),fb=document.querySelector('#rf-'+i),card=document.querySelector('#v-'+i),ck=document.querySelector('#ck-'+i);
+  /* Vídeo hecho = casilla marcada + respuesta escrita bien (22-dic) */
+  const upd=()=>{const r=respV[i]||{p:0},vis=!!(ck&&ck.checked);seenV[i]=r.p===2&&vis;
+    card.classList.toggle('seen',seenV[i]);card.classList.toggle('casi',!seenV[i]&&(r.p>=1||vis));
     if(typeof onVidChange==='function')onVidChange()};
+  const check=(quiet)=>{const txt=ta.value.trim();const r=evalResp(v.ev,txt);respV[i]={t:txt,p:r.p};
+    if(!quiet||txt)fb.className='rfb '+(r.p===2?'bien':r.p===1?'casi':'mal'),fb.textContent=(r.p===2?'✓ ':r.p===1?'◐ ':'✗ ')+r.msg+(r.p===2&&ck&&!ck.checked?' Marca también la casilla.':'');
+    upd()};
   evChecks[i]=check;
   document.querySelector('#rb-'+i).addEventListener('click',()=>check(false));
+  if(ck)ck.addEventListener('change',upd);
   ta.addEventListener('input',()=>{respV[i]=Object.assign(respV[i]||{p:0},{t:ta.value.trim()});window.PiensaProgreso&&PiensaProgreso.cambio()});
 }
 (function(){const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
  const lab={video:'Vídeo',game:'Juego',lumio:'Lumio',tarea:'⭐ Tarea obligatoria con evaluación',evaluacion:'🏁 EVALUACIÓN FINAL · obligatoria',clase:'Clase Lumio'},btn={video:PLAY+' Ver vídeo',game:'🎮 Jugar',lumio:'📒 Abrir en Lumio',tarea:'📒 Abrir la tarea',evaluacion:'📝 Hacer la evaluación',clase:'🏫 Entrar en la clase'},ckl={game:'He jugado',tarea:'He hecho la tarea y la evaluación',evaluacion:'He hecho la evaluación final',clase:'He entrado en la clase'};
- document.querySelector('#vids').innerHTML=VIDS.map((v,i)=>`<div class="vid ${v.kind==='tarea'?'tarea':v.kind==='evaluacion'?'tarea evalfinal':''}" id="v-${i}"><span class="src">${v.src}</span><span class="kindtag">${lab[v.kind]}</span><h3>${v.t}</h3><a class="go" href="${v.url}" target="_blank" rel="noopener">${btn[v.kind]}</a><p class="q"><b>Piensa:</b> ${v.q}</p>${v.ev?`<label class="resp" for="rs-${i}">Tu respuesta<textarea id="rs-${i}" rows="3" placeholder="Escribe aquí tu respuesta…"></textarea></label><div class="cbar"><button type="button" class="btn primary" id="rb-${i}">Comprobar respuesta</button></div><div class="rfb" id="rf-${i}" aria-live="polite"></div>`:`<label class="ck" for="ck-${i}"><input type="checkbox" id="ck-${i}">${ckl[v.kind]||'Lo he visto'}</label>`}</div>`).join('');
+ document.querySelector('#vids').innerHTML=VIDS.map((v,i)=>`<div class="vid ${v.kind==='tarea'?'tarea':v.kind==='evaluacion'?'tarea evalfinal':''}" id="v-${i}"><span class="src">${v.src}</span><span class="kindtag">${lab[v.kind]}</span><h3>${v.t}</h3><a class="go" href="${v.url}" target="_blank" rel="noopener">${btn[v.kind]}</a><p class="q"><b>Piensa:</b> ${v.q}</p>${v.ev?`<label class="ck" for="ck-${i}"><input type="checkbox" id="ck-${i}">${ckl[v.kind]||'Lo he visto'}</label><label class="resp" for="rs-${i}">Tu respuesta<textarea id="rs-${i}" rows="3" placeholder="Escribe aquí tu respuesta…"></textarea></label><div class="cbar"><button type="button" class="btn primary" id="rb-${i}">Comprobar respuesta</button></div><div class="rfb" id="rf-${i}" aria-live="polite"></div>`:`<label class="ck" for="ck-${i}"><input type="checkbox" id="ck-${i}">${ckl[v.kind]||'Lo he visto'}</label>`}</div>`).join('');
  VIDS.forEach((v,i)=>{if(v.ev)return evWire(v,i);document.querySelector('#ck-'+i).addEventListener('change',e=>{seenV[i]=e.target.checked;document.querySelector('#v-'+i).classList.toggle('seen',e.target.checked);if(typeof onVidChange==='function')onVidChange()})});})();
-function vidRow(label){const L=VIDS.map((v,i)=>[v,i]).filter(x=>x[0].kind!=='clase');const n=L.filter(x=>seenV[x[1]]).length;return {name:label,ok:n,max:L.length,done:n===L.length,fails:L.filter(x=>!seenV[x[1]]).map(([v])=>(v.kind==='evaluacion'?'Evaluación final sin hacer: ':v.kind==='tarea'?'Tarea Lumio sin hacer: ':v.ev?(respV[VIDS.indexOf(v)]&&respV[VIDS.indexOf(v)].t?'Respuesta por mejorar: ':'Sin responder: '):'Sin marcar: ')+v.t)}}
+function vidRow(label){const L=VIDS.map((v,i)=>[v,i]).filter(x=>x[0].kind!=='clase');const n=L.filter(x=>seenV[x[1]]).length;return {name:label,ok:n,max:L.length,done:n===L.length,fails:L.filter(x=>!seenV[x[1]]).map(([v])=>(v.kind==='evaluacion'?'Evaluación final sin hacer: ':v.kind==='tarea'?'Tarea Lumio sin hacer: ':v.ev?(!document.querySelector('#ck-'+VIDS.indexOf(v))||!document.querySelector('#ck-'+VIDS.indexOf(v)).checked?'Sin marcar «Lo he visto»: ':respV[VIDS.indexOf(v)]&&respV[VIDS.indexOf(v)].t?'Respuesta por mejorar: ':'Sin responder: '):'Sin marcar: ')+v.t)}}
 /* ---------- Informe para el profe ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 ['alNombre','alCurso'].forEach(id=>{const el=$('#'+id);try{el.value=localStorage.getItem(STORE+id)||''}catch(e){}

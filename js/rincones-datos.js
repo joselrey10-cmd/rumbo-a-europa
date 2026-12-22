@@ -349,6 +349,43 @@ window.PIENSA = [
   "sa6": "SA2 · S8"
  },
  {
+  "pre": "BAN",
+  "slug": "bandeja",
+  "titulo": "La Bandeja Trampa",
+  "i5": [
+   [
+    "4.1.4",
+    "Clasifica en la «bandeja trampa» del Cartero digital los correos legítimos, el spam y el phishing, y señala las pistas (remitente, enlace, urgencia, adjunto)."
+   ],
+   [
+    "4.3.3",
+    "Nombra amenazas que llegan en correos trampa (virus, troyano, spyware, adware) y una medida para proteger el equipo (no abrir adjuntos, antivirus, no instalar programas desconocidos)."
+   ]
+  ],
+  "i6": [
+   [
+    "1.1.2",
+    "Comprueba un dato en una segunda web fiable antes de usarlo, también cuando el dato lo ha dado una IA."
+   ],
+   [
+    "1.1.3",
+    "Distingue una noticia fiable de un bulo (autor, fecha, fuentes, titular que asusta o mete prisa) y sabe que debe comprobarla en otro medio antes de compartirla."
+   ],
+   [
+    "4.1.3",
+    "Reconoce webs y mensajes trampa (sin https, nombre raro, prisa, premios, piden datos o códigos) y no da sus datos: cierra y avisa a un adulto."
+   ]
+  ],
+  "antes5": [
+   "1.1.3",
+   "2.1.3",
+   "4.1.4",
+   "4.3.3"
+  ],
+  "sa5": "SA3 · S7",
+  "sa6": "ExtraTIC"
+ },
+ {
   "pre": "NET",
   "slug": "netiqueta",
   "titulo": "Netiqueta",
@@ -408,43 +445,6 @@ window.PIENSA = [
   ],
   "sa5": "SA2 · S7",
   "sa6": "SA2 · S7"
- },
- {
-  "pre": "BAN",
-  "slug": "bandeja",
-  "titulo": "La Bandeja Trampa",
-  "i5": [
-   [
-    "4.1.4",
-    "Clasifica en la «bandeja trampa» del Cartero digital los correos legítimos, el spam y el phishing, y señala las pistas (remitente, enlace, urgencia, adjunto)."
-   ],
-   [
-    "4.3.3",
-    "Nombra amenazas que llegan en correos trampa (virus, troyano, spyware, adware) y una medida para proteger el equipo (no abrir adjuntos, antivirus, no instalar programas desconocidos)."
-   ]
-  ],
-  "i6": [
-   [
-    "1.1.2",
-    "Comprueba un dato en una segunda web fiable antes de usarlo, también cuando el dato lo ha dado una IA."
-   ],
-   [
-    "1.1.3",
-    "Distingue una noticia fiable de un bulo (autor, fecha, fuentes, titular que asusta o mete prisa) y sabe que debe comprobarla en otro medio antes de compartirla."
-   ],
-   [
-    "4.1.3",
-    "Reconoce webs y mensajes trampa (sin https, nombre raro, prisa, premios, piden datos o códigos) y no da sus datos: cierra y avisa a un adulto."
-   ]
-  ],
-  "antes5": [
-   "1.1.3",
-   "2.1.3",
-   "4.1.4",
-   "4.3.3"
-  ],
-  "sa5": "SA3 · S7",
-  "sa6": "ExtraTIC"
  },
  {
   "pre": "ESC",

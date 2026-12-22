@@ -38,19 +38,21 @@ window.PiensaOrden = (function () {
   };
   const superada = (p) => enviada(p) && (ac() || media(p) >= MEDIA_MINIMA - 1e-9);
   // Paradas que cuentan en la cadena: las abiertas por SA (y, con adaptación, las que tienen versión fácil).
-  const cadena = () => (window.PIENSA || []).filter((p) => abiertaSA(p) && (!ac() || window.PIENSA_AC[p.slug]));
+  // Desde el 22-dic, una cadena por trimestre (js/sa-abiertas.js): la 1.ª parada de cada trimestre está abierta.
+  const trim = (p) => (window.SA && window.SA.trimestrePiensa ? window.SA.trimestrePiensa(p.slug) : 0);
+  const cadena = (q) => (window.PIENSA || []).filter((p) => abiertaSA(p) && (!ac() || window.PIENSA_AC[p.slug]) && (!q || trim(p) === trim(q)));
 
   // { abierta, porSA, anterior } — anterior = parada que hay que superar para abrir esta.
   function estado(p) {
     if (window.VISTA_TODO) return { abierta: true };   // vista de alumno del profe (js/vista-alumno.js)
     if (!abiertaSA(p)) return { abierta: false, porSA: true, anterior: null };
     if (!UNA_A_UNA) return { abierta: true };
-    const c = cadena(), i = c.indexOf(p);
+    const c = cadena(p), i = c.indexOf(p);
     if (i <= 0 || enviada(p) || empezada(p) || superada(c[i - 1])) return { abierta: true };
     return { abierta: false, porSA: false, anterior: c[i - 1] };
   }
   // Parada que se abre al superar p (o null).
-  function siguiente(p) { const c = cadena(), i = c.indexOf(p); return i >= 0 && i + 1 < c.length ? c[i + 1] : null; }
+  function siguiente(p) { const c = cadena(p), i = c.indexOf(p); return i >= 0 && i + 1 < c.length ? c[i + 1] : null; }
 
   /* En piensa/*.html: si la parada está cerrada, se tapa la actividad con un aviso. */
   function taparActividad() {

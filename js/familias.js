@@ -99,6 +99,7 @@ window.Familias = (function () {
     if (x.rincon === "piensa") {
       const p = (window.PIENSA || []).find((q) => q.titulo === x.titulo) || {}, ses = (c === "6º" ? p.sa6 : p.sa5) || "";
       if (S.piensaTrimestre2 && S.piensaTrimestre2(p.slug)) return "no";
+      if (S.trimestrePiensa && S.trimestrePiensa(p.slug)) return "si";   // 22-dic: por trimestre, no por SA ni ExtraTIC
       if (/extra/i.test(ses)) return window.EXTRATIC_ABIERTO ? "extra" : "no";
       return S.abierta(ses) ? "si" : "no";
     }

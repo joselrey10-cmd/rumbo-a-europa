@@ -11,12 +11,17 @@
 window.SA_ABIERTAS = ["SA1"];
 // Actividades «ExtraTIC» de Piensa: abiertas todo el curso (lo pidió el profe el 24-nov). false = cerradas.
 window.EXTRATIC_ABIERTO = true;
-// Paradas de Piensa cerradas aunque su SA o ExtraTIC estén abiertos (14-dic-2026, pedido del profe: lo que va
-// después de «Cartero Digital» es del 2.º trimestre). Para abrirlas, quítalas de la lista (o deja []).
-window.PIENSA_CERRADAS = ["netiqueta", "detectives", "bandeja", "escudo", "redes", "influencers", "uso-tic"];
-// Paradas de Piensa que no se cierran por su SA (Cartero en 6.º figura como SA2 pero es del 1.er trimestre).
-// Siguen el orden: Cartero se abre al superar Contraseñas, y Contraseñas al superar la ITV (15-dic).
-window.PIENSA_LIBRES = ["cartero"];
+/* ★ PIENSA POR TRIMESTRES (22-dic-2026, pedido del profe) ★
+   Cada parada de Piensa es de un trimestre, en 5.º y 6.º (no se mira su SA ni si es ExtraTIC).
+   Dentro de cada trimestre van en orden: la siguiente se abre al superar la anterior (js/piensa-orden.js).
+     1.er trimestre: ITV → Contraseñas → Cartero
+     2.º trimestre:  Bandeja Trampa → Netiqueta → Detectives
+     3.er trimestre: Escudo → Redes → Influencers → Uso de las TIC
+   Para abrir un trimestre, añade su número:  [1] → solo el 1.º · [1, 2] → 1.º y 2.º · [1, 2, 3] → todos. */
+window.PIENSA_TRIMESTRES_ABIERTOS = [1, 2];   // 22-dic: 2.º abierto (empieza por Bandeja Trampa)
+window.PIENSA_TRIMESTRE = { itv: 1, contrasenas: 1, cartero: 1, bandeja: 2, netiqueta: 2, detectives: 2, escudo: 3, redes: 3, influencers: 3, "uso-tic": 3 };
+// Paradas de Piensa cerradas aunque su trimestre esté abierto (normalmente vacío).
+window.PIENSA_CERRADAS = [];
 
 /* ---------- A qué SA pertenece cada cosa (normalmente no hace falta tocarlo) ---------- */
 window.SA_DE = {
@@ -46,11 +51,17 @@ window.SA = (function () {
     pinicraft: (ai) => abierta((window.SA_DE.pinicraft || [])[ai] || 2),
     robotica: (modo, i) => { const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return abierta(t ? t[i] || 1 : 1); },
     saRobotica: (modo, i) => { const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return t ? t[i] || 1 : 1; },
-    // Piensa: "SA1 · S8" → SA1; "ExtraTIC" → según EXTRATIC_ABIERTO. Con slug, también mira PIENSA_CERRADAS.
-    piensa: (texto, slug) => (slug && (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0 ? false
-      : slug && (window.PIENSA_LIBRES || []).indexOf(slug) >= 0 ? true   // abierta aunque su SA esté cerrada (el orden lo pone js/piensa-orden.js)
-      : /extra/i.test(String(texto || "")) ? !!window.EXTRATIC_ABIERTO : abierta(texto)),
-    piensaTrimestre2: (slug) => (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0,
+    // Piensa: por trimestre (PIENSA_TRIMESTRE); si una parada no tiene trimestre, por su SA ("SA1 · S8" → SA1; "ExtraTIC" → EXTRATIC_ABIERTO).
+    trimestrePiensa: (slug) => +((window.PIENSA_TRIMESTRE || {})[slug] || 0),
+    piensa: (texto, slug) => {
+      if (slug && (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0) return false;
+      const t = +((window.PIENSA_TRIMESTRE || {})[slug] || 0);
+      if (t) return (window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).indexOf(t) >= 0;
+      return /extra/i.test(String(texto || "")) ? !!window.EXTRATIC_ABIERTO : abierta(texto);
+    },
+    // Trimestre por el que está cerrada la parada (0 si no está cerrada por trimestre).
+    piensaCerradaTrimestre: (slug) => { const t = +((window.PIENSA_TRIMESTRE || {})[slug] || 0); return t && (window.PIENSA_TRIMESTRES_ABIERTOS || []).map(Number).indexOf(t) < 0 ? t : 0; },
+    piensaTrimestre2: (slug) => !!window.SA.piensaCerradaTrimestre(slug) || (window.PIENSA_CERRADAS || []).indexOf(slug) >= 0,
     // Lista de SA abiertas para los textos ("SA1", "SA1 y SA2"…).
     lista: () => (window.SA_ABIERTAS || []).join(" y ")
   };

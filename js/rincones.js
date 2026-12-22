@@ -281,10 +281,13 @@ window.Rincones = (function () {
   // Parada cerrada porque su SA no está abierta (js/sa-abiertas.js). Si ya mandó la llave, se ve como hecha.
   const sesPiensa = (p) => (cursoN() === "6" ? p.sa6 : p.sa5) || "";
   const piensaCerrada = (p) => !!window.SA && !window.SA.piensa(sesPiensa(p), p.slug);
-  const avisoPiensa = (p) => window.SA.piensaTrimestre2 && window.SA.piensaTrimestre2(p.slug) ? "🔒 Es del 2.º trimestre: tu profe la abrirá más adelante." : /extra/i.test(sesPiensa(p)) ? "🔒 Actividad ExtraTIC: tu profe la abrirá más adelante." : window.SA.aviso(sesPiensa(p));
+  const ORD_TRIM = ["", "1.er", "2.º", "3.er"];
+  // 22-dic: Piensa va por trimestres (js/sa-abiertas.js); la etiqueta de la tarjeta dice el trimestre en vez de la SA.
+  const etiqPiensa = (p) => { const t = window.SA && window.SA.trimestrePiensa ? window.SA.trimestrePiensa(p.slug) : 0; return t ? `${ORD_TRIM[t]} trimestre` : sesPiensa(p); };
+  const avisoPiensa = (p) => window.SA.piensaCerradaTrimestre && window.SA.piensaCerradaTrimestre(p.slug) ? `🔒 Es del ${ORD_TRIM[window.SA.piensaCerradaTrimestre(p.slug)]} trimestre: tu profe la abrirá más adelante.` : window.SA.piensaTrimestre2 && window.SA.piensaTrimestre2(p.slug) ? "🔒 Tu profe la abrirá más adelante." : /extra/i.test(sesPiensa(p)) ? "🔒 Actividad ExtraTIC: tu profe la abrirá más adelante." : window.SA.aviso(sesPiensa(p));
   function tarjetaPiensaCerrada(p, i, ac) {
     return `<article class="reto-r bloqueado${ac ? " ac-reto" : ""}" data-i="${i}">
-          <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc(sesPiensa(p))}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
+          <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc(etiqPiensa(p))}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
           ${enviada(p) ? `<p class="hecho-ok">✓ Llave enviada a tu profe</p>` : ""}
           <p class="aviso-bloq">${esc(avisoPiensa(p))}</p>
         </article>`;
@@ -295,20 +298,20 @@ window.Rincones = (function () {
     const titAnt = ac && window.PIENSA_AC[ant.slug] && window.PIENSA_AC[ant.slug].titulo || ant.titulo;
     const m = String(window.PiensaOrden.MEDIA_MINIMA).replace(".", ",");
     return `<article class="reto-r bloqueado${ac ? " ac-reto" : ""}" data-i="${i}">
-          <div class="reto-r-cab"><span class="ses">${ac ? i + 1 : `Parada ${i + 1} · ${esc(sesPiensa(p))}`}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
+          <div class="reto-r-cab"><span class="ses">${ac ? i + 1 : `Parada ${i + 1} · ${esc(etiqPiensa(p))}`}</span><h3>🔒 ${esc(ac && window.PIENSA_AC[p.slug] && window.PIENSA_AC[p.slug].titulo || p.titulo)}</h3></div>
           <p class="aviso-bloq">${ac ? `Se abre cuando termines y envíes «${esc(titAnt)}».` : `Se abre cuando superes «${esc(titAnt)}»: envía su llave con ${m} de media o más.`}</p>
         </article>`;
   }
   function pintarPiensa() {
     const r = RINCONES[3], L = llaves();
     if (window.ADAPTADO && window.PIENSA_AC) return pintarPiensaAC(r, L);
-    raiz.innerHTML = cabecera(r, "Piensa · Pasaporte TIC", `Diez paradas de ciudadanía digital. Abre la actividad, termínala y vuelve aquí: la llave se rellena sola (o pégala). Pulsa «Enviar mi llave» y tu profe verá tu resultado. Las paradas se abren una a una: para abrir la siguiente, supera la anterior (llave enviada con ${String(window.PiensaOrden ? window.PiensaOrden.MEDIA_MINIMA : 2.5).replace(".", ",")} de media o más).`) +
+    raiz.innerHTML = cabecera(r, "Piensa · Pasaporte TIC", `Diez paradas de ciudadanía digital. Abre la actividad, termínala y vuelve aquí: la llave se rellena sola (o pégala). Pulsa «Enviar mi llave» y tu profe verá tu resultado. Van por trimestres y se abren una a una: para abrir la siguiente, supera la anterior (llave enviada con ${String(window.PiensaOrden ? window.PiensaOrden.MEDIA_MINIMA : 2.5).replace(".", ",")} de media o más).`) +
       `<div class="envoltura seccion"><div class="retos-r">${(window.PIENSA || []).map((p, i) => {
         if (piensaCerrada(p)) return tarjetaPiensaCerrada(p, i, false);
         const ord = ordenPiensa(p); if (!ord.abierta && ord.anterior) return tarjetaPiensaEspera(p, i, false, ord.anterior);
         const g = L[p.pre], auto = g ? leerLlave(g.llave, p) : {};
         return `<article class="reto-r" data-tipo="piensa" data-i="${i}">
-          <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc((cursoN() === "6" ? p.sa6 : p.sa5) || "")}</span><h3>${esc(p.titulo)}</h3></div>
+          <div class="reto-r-cab"><span class="ses">Parada ${i + 1} · ${esc(etiqPiensa(p))}</span><h3>${esc(p.titulo)}</h3></div>
           <p><a class="btn sec abrir" href="piensa/${window.ADAPTADO && window.PIENSA_AC && window.PIENSA_AC[p.slug] ? "facil.html?p=" + p.slug : p.slug + ".html"}" target="_blank" rel="noopener">Abrir la actividad ↗</a></p>
           <div class="llave-fila"><label>Llave<input class="llave" placeholder="${p.pre}-…" value="${esc(g ? g.llave : "")}" autocomplete="off" spellcheck="false"></label></div>
           ${g ? `<p class="nota-llave">${g.completa ? "🔑 Llave conseguida en la actividad." : "Llave de una actividad sin terminar: termínala para conseguir la llave completa."}</p>` : ""}
