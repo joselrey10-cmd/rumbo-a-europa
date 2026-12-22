@@ -152,7 +152,7 @@ window.INDICADOR_PROGRAMACION = {
    hacer bien los 10 retos del Robot da como mucho 2,5 (un 5 sobre 10), SPIKE Essential 4 (un 8) y SPIKE Prime 5 (un 10).
    Las modalidades no van seguidas: vale la que mejor nota dé. La adaptación curricular no tiene techo.
    Si cambias estos números, cámbialos también en TECHO_ROB del script de la hoja. */
-window.TECHO_ROBOTICA = { robot: 2.5, essential: 4, prime: 5 };
+window.TECHO_ROBOTICA = { robot: 2.5, essential: 4, prime: 5, essential2: 4, prime2: 5 };   // 22-dic: los retos expertos, igual que su modalidad
 
 /* NOTA MÁXIMA DE PINICRAFT (5.º, 2.º trimestre) SEGÚN LA AVENTURA SUPERADA (22-dic, pedido del profe; sobre 5):
    Aventurero = aprobado, hasta 2,5 (un 5 sobre 10) · El viaje del héroe = notable, hasta 4 (un 8) ·
@@ -168,12 +168,19 @@ window.INDICADOR_ROBOTICA = {
     // SPIKE Essential: progresión desde programación del robot hasta el indicador específico de SPIKE.
     essential: ["3.2.3", "3.2.3", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9"],
     // En 5.º, el indicador curricular específico de SPIKE disponible es 3.2.9.
-    prime: ["3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9"]
+    prime: ["3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9"],
+    // Retos expertos (22-dic, propuesta de Claude): todo SPIKE → 3.2.9.
+    essential2: ["3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9"],
+    prime2: ["3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9", "3.2.9"]
   },
   "6º": {
     robot: ["3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5"],
     essential: ["3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5"],
     // Los retos avanzados de Prime incorporan depuración explícita del programa.
-    prime: ["3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.6", "3.2.6", "3.2.6", "3.2.6", "3.2.6"]
+    prime: ["3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.5", "3.2.6", "3.2.6", "3.2.6", "3.2.6", "3.2.6"],
+    // Retos expertos (22-dic, propuesta de Claude): rutas con tormentas, luces y sensor → 3.2.5;
+    // salidas distintas, mensajes, depurar y gran final → 3.2.6 (probar, localizar el error y corregir).
+    essential2: ["3.2.5", "3.2.5", "3.2.5", "3.2.6", "3.2.6", "3.2.6", "3.2.6", "3.2.6"],
+    prime2: ["3.2.5", "3.2.6", "3.2.5", "3.2.6", "3.2.5", "3.2.6", "3.2.5", "3.2.6"]
   }
 };

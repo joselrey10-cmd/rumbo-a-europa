@@ -48,7 +48,7 @@ window.Profe = (function () {
     // Traen grupo de texto ("pc1", "pc2", "scratch") y nombreGrupo; los de Scratch son «terminables» como Crea.
     if (!ac && typeof window.PROG_EXTRA === "function") (window.PROG_EXTRA(c, a) || []).forEach((x) => L.push(x));
     const R = window.Robotica || {};
-    Object.keys(R.MODOS || {}).filter((k) => !ac || k === "robot" || k === "essential" || k === "prime").forEach((k) => ((ac && window.RETOS_ROB_AC) || R.RETOS || []).forEach((r, i) => {
+    Object.keys(R.MODOS || {}).filter((k) => !ac || k === "robot" || k === "essential" || k === "prime").forEach((k) => ((ac && window.RETOS_ROB_AC) || (R.retosDe ? R.retosDe(k) : R.RETOS) || []).forEach((r, i) => {
       const cod = (((window.INDICADOR_ROBOTICA || {})[c] || {})[k] || [])[i];
       L.push({ rincon: "rob", titulo: `${R.MODOS[k].nombre} · ${r.titulo}`, destino: `Robótica · ${R.MODOS[k].nombre} · reto ${i + 1}`, ciudad: r.titulo, inds: cod ? [cod] : [], grupo: k, n: i + 1, reto: r.titulo });
     }));
@@ -1023,10 +1023,11 @@ window.Profe = (function () {
       return `<h4 class="p-trab-grupo">${esc(av.nombre || "Aventura " + (k + 1))}</h4><div class="p-trab-lista">${L.map(({ n, i }) => tarjetaPrograma(`${i + 1}. ${n.ciudad}`, deProg(n.ciudad), true, srvProg(i))).join("")}</div>`;
     }).join("") + progExtraHTML(a, c, filas, deProg);
     // Robótica: por modalidad y reto.
-    const modos = Object.keys(R.MODOS || {}).filter((k) => !ac || k === "robot" || k === "essential" || k === "prime"), retos = (ac && window.RETOS_ROB_AC) || R.RETOS || [];
-    let supRob = 0;
+    const modos = Object.keys(R.MODOS || {}).filter((k) => !ac || k === "robot" || k === "essential" || k === "prime"), retosDe = (k) => (ac && window.RETOS_ROB_AC) || (R.retosDe ? R.retosDe(k) : R.RETOS) || [];
+    let supRob = 0, totRob = 0;
     const robHTML = modos.map((k) => {
       const nombre = R.MODOS[k].nombre;
+      const retos = retosDe(k); totRob += retos.length;
       const tarjetas = retos.map((r, i) => {
         const rs = filas.filter((x) => x.act === `Robótica · ${nombre} · reto ${i + 1}`);
         const srv = !ac && enServidor(a, "robot-" + k, i);
@@ -1064,7 +1065,7 @@ window.Profe = (function () {
     return `<div class="p-resumen">
         ${caja(ri("crea"), `${nCrea}/${crea.length}`, "retos terminados" + insTxt("crea"))}
         ${caja(ri("prog"), `<span data-sup-prog="${supProg}">${supProg}/${niveles.length}</span>`, "pantallas superadas" + insTxt("prog"))}
-        ${caja(ri("rob"), `${supRob}/${modos.length * retos.length}`, "retos superados" + insTxt("rob"))}
+        ${caja(ri("rob"), `${supRob}/${totRob}`, "retos superados" + insTxt("rob"))}
         ${caja(ri("piensa"), `${nPiensa}/${(window.PIENSA || []).length}`, "llaves enviadas" + insTxt("piensa"))}
       </div>
       <p class="intro">🏅 ${ganIns} de ${totIns} insignias, según las notas de la hoja (Programa: una por aventura y Robótica: una por modalidad, con todas sus pantallas o retos hechos y media de 2,5 o más; Crea: al terminar el reto y hacer su autoevaluación; Piensa: todos sus indicadores con nota y media de 2,5 o más). Pulsa una pantalla o un reto para ver su programa y todos sus envíos.

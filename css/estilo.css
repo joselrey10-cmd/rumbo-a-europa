@@ -881,3 +881,11 @@ html.adaptado #texto-objetivo, html.adaptado #rb-texto-reto { font-size: 22px; }
 @media (prefers-color-scheme: dark) { .pista-video a { color: #ffb4a8; } .pb.hueco { background: #3a3000; color: #fff3b0; } }
 .pista-aviso { color: #a3171a; }
 @media (prefers-color-scheme: dark) { .pista-aviso { color: #ffb4a8; } }
+
+/* Robótica · retos expertos de SPIKE (22-dic) */
+.modos-sep { grid-column: 1 / -1; margin-top: 18px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #fbe9f3, #ece7ff); border: 2px dashed #b0207a; }
+.modos-sep h3 { margin: 0 0 4px; color: var(--navy); font-size: 22px; }
+.modos-sep p { margin: 0; color: var(--ink-soft); }
+.modo-experto { box-shadow: 0 0 0 3px color-mix(in srgb, var(--modo) 25%, transparent); }
+#rb-lista-metas li small { display: block; font-size: 12px; color: var(--ink-soft); margin-left: 30px; }
+#rb-lista-metas li.tormenta { color: #5a4a00; background: #fff4c2; border-radius: 8px; padding: 2px 8px; font-weight: 700; }
