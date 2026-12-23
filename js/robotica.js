@@ -1114,7 +1114,7 @@
   // el profe puede abrir la web con «?probar-expertos» al final de la dirección (solo en ese ordenador y pestaña).
   try { if (/[?&]probar-expertos/.test(location.search)) sessionStorage.setItem("rumbo-probar-expertos", "1"); } catch (e) {}
   const probando = () => { try { return sessionStorage.getItem("rumbo-probar-expertos") === "1"; } catch (e) { return false; } };
-  const expertosAbiertos = () => probando() || !!window.ROBOTICA_EXPERTOS_ABIERTO;
+  const expertosAbiertos = () => probando() || (window.robotExpertosAbiertos ? window.robotExpertosAbiertos() : !!window.ROBOTICA_EXPERTOS_ABIERTO);   // 23-dic: se abren solos el 10-ene-2027 (ROBOTICA_EXPERTOS_DESDE)
   // Con «?probar-expertos» se abren todos (para que el profe pruebe cualquiera); el alumnado, en orden.
   const abiertoExp = (m, i) => probando() || (expertosAbiertos() && (i === 0 || hecho(m, i - 1)));
   let ultimaNube = 0;
@@ -1146,13 +1146,13 @@
     const n = lista.filter((_, i) => hecho(k, i)).length;
     const item = (r, i) => {
       if (window.SA && !exp && !window.SA.robotica(k, i)) return `<li><span class="rb-cerrado" title="${window.SA.aviso(window.SA.saRobotica(k, i))}"><b>${i + 1}</b>🔒 ${r.titulo}${hecho(k, i) ? " ✓" : ""}<span class="ind-mini">SA${window.SA.saRobotica(k, i)}</span></span></li>`;
-      if (exp && !abiertoExp(k, i)) return `<li><span class="rb-cerrado" title="${expertosAbiertos() ? "Supera antes el reto anterior." : "Tu profe abrirá pronto los retos expertos."}"><b>${i + 1}</b>🔒 ${r.titulo}${hecho(k, i) ? " ✓" : ""}</span></li>`;
+      if (exp && !abiertoExp(k, i)) return `<li><span class="rb-cerrado" title="${expertosAbiertos() ? "Supera antes el reto anterior." : "Los retos expertos se abren el 10 de enero."}"><b>${i + 1}</b>🔒 ${r.titulo}${hecho(k, i) ? " ✓" : ""}</span></li>`;
       return `<li><a href="#robotica-${k}-${i + 1}" class="${hecho(k, i) ? "ok" : ""}"><b>${i + 1}</b>${r.titulo}${hecho(k, i) ? " ✓" : ""}${indicadorReto(k, i) ? `<span class="ind-mini">Ind. ${indicadorReto(k, i).codigo}</span>` : ""}</a></li>`;
     };
     return `<div class="modo${exp ? " modo-experto" : ""}" style="--modo:${m.color}">
         <div class="modo-cab"><h3>${m.nombre}</h3><span>${m.sub}</span></div>
         <p>${m.texto}</p>${!AC && window.TECHO_ROBOTICA ? `<p class="rb-techo">🎯 Nota máxima: <b>${fmtN(window.TECHO_ROBOTICA[k] || 5)} de 5</b></p>` : ""}
-        ${exp && !expertosAbiertos() ? `<p class="rb-techo">🔒 Tu profe abrirá pronto estos retos.</p>` : ""}
+        ${exp && !expertosAbiertos() ? `<p class="rb-techo">🔒 Estos retos se abren el 10 de enero.</p>` : ""}
         <ol class="retos">${lista.map(item).join("")}</ol>
         <small>${n} de ${lista.length} retos</small></div>`;
   }
@@ -1176,7 +1176,7 @@
 
   async function abrirReto(m, i) {
     const RETOS = retosDe(m), exp = esExperto(m);
-    if (exp && !abiertoExp(m, i)) { alert(expertosAbiertos() ? "Este reto está bloqueado: supera antes el reto anterior." : "Tu profe abrirá pronto los retos expertos."); location.hash = "robotica"; return; }
+    if (exp && !abiertoExp(m, i)) { alert(expertosAbiertos() ? "Este reto está bloqueado: supera antes el reto anterior." : "Los retos expertos se abren el 10 de enero."); location.hash = "robotica"; return; }
     if (!exp && window.SA && !window.SA.robotica(m, i)) { alert(window.SA.aviso(window.SA.saRobotica(m, i))); location.hash = "robotica"; return; }
     if (!AC && !exp && window.RetosCadena && !(await window.RetosCadena.entrar(`robot-${m}`, i, RETOS.length))) { location.hash = "robotica"; return; }
     // Para empezar otra modalidad hay que autoevaluar antes las modalidades terminadas.

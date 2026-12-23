@@ -29,6 +29,14 @@ window.PIENSA_CERRADAS = [];
 // ★ RETOS EXPERTOS DE ROBÓTICA (SPIKE Essential experto y SPIKE Prime experto, 22-dic): false = cerrados · true = abiertos.
 // Para probarlos antes de abrirlos, entra en la web con «?probar-expertos» al final de la dirección.
 window.ROBOTICA_EXPERTOS_ABIERTO = false;
+// 23-dic (pedido del profe): se abren SOLOS el 10 de enero de 2027 a las 00:00 (hora de Madrid), en 5.º y 6.º.
+// Para cambiar el día, cambia la fecha (el +01:00 es la hora de Madrid en invierno). Con true arriba se abren ya.
+window.ROBOTICA_EXPERTOS_DESDE = "2027-01-10T00:00:00+01:00";
+window.robotExpertosAbiertos = function () {
+  if (window.ROBOTICA_EXPERTOS_ABIERTO) return true;
+  const t = Date.parse(window.ROBOTICA_EXPERTOS_DESDE || "");
+  return Number.isFinite(t) && Date.now() >= t;
+};
 
 // ★ RETOS PINICRATCH DE 5.º (3.er trimestre, js/pinicratch-retos5.js): false = cerrados · true = abiertos.
 window.PINICRATCH_5_ABIERTO = false;   // 22-dic: cerrados hasta el 3.er trimestre
@@ -68,7 +76,7 @@ window.SA = (function () {
     etiqueta: (sa) => `SA${num(sa)}`,
     programa: (ai) => abierta((window.SA_DE.programa || [])[ai] || 1),
     pinicraft: (ai) => abierta((window.SA_DE.pinicraft || [])[ai] || 2),
-    robotica: (modo, i) => { if (/2$/.test(String(modo))) return !!window.ROBOTICA_EXPERTOS_ABIERTO; const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return abierta(t ? t[i] || 1 : 1); },
+    robotica: (modo, i) => { if (/2$/.test(String(modo))) return window.robotExpertosAbiertos(); const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return abierta(t ? t[i] || 1 : 1); },
     saRobotica: (modo, i) => { const t = ((window.SA_DE.robotica || {})[curso()] || {})[modo]; return t ? t[i] || 1 : 1; },
     // Piensa: por trimestre (PIENSA_TRIMESTRE); si una parada no tiene trimestre, por su SA ("SA1 · S8" → SA1; "ExtraTIC" → EXTRATIC_ABIERTO).
     trimestrePiensa: (slug) => +((window.PIENSA_TRIMESTRE || {})[slug] || 0),
