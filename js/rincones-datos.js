@@ -303,11 +303,11 @@ window.CREA = {
    "sa": "SA2",
    "s": "S2",
    "titulo": "Datos que cuidan Europa",
-   "que": "Lee los datos de Europa sobre la basura, responde y se abre el reto: la ruleta te da una clase del cole; en el punto limpio buscas su gráfica de papel/cartón y plásticos, la pasáis al Excel compartido de la tripulación con lo recogido hasta hoy, hacéis una gráfica y pensáis cómo consumir menos.",
+   "que": "Lee los datos de Europa sobre la basura, responde y se abre el reto. Vuestra tripulación comparte un Excel y cada miembro hace una clase distinta: la ruleta te da la tuya, buscas en el punto limpio su gráfica de papel/cartón y plásticos y apuntas en tu fila lo recogido hasta hoy. Con todas las clases hacéis una gráfica que las compara y pensáis cómo consumir menos.",
    "rutas": [
-    "Pon los datos de tu clase en el Excel compartido de tu tripulación (una fila por clase) y haz una gráfica de columnas",
-    "Además, gráfica con título, ejes y colores, y 2 ideas para consumir menos papel y plástico",
-    "Además, compara las clases de tu tripulación, explica cuál recoge más y comprueba un dato de Europa en otra web fiable"
+    "Pon los datos de tu clase en tu fila del Excel compartido de la tripulación",
+    "Además, haced entre todos la gráfica que compara las clases de la tripulación, con título y ejes, y escribe 2 ideas para consumir menos papel y plástico",
+    "Además, explica qué clase recoge más y por qué crees que pasa, y comprueba un dato de Europa en otra web fiable"
    ],
    "extra": "Pregunta en casa cuánto papel y plástico tiráis en una semana y compáralo con tu clase.",
    "intro": {
@@ -381,7 +381,8 @@ window.CREA = {
     "materiales": [
      "papel/cartón",
      "plásticos"
-    ]
+    ],
+    "tripulacion": true
    },
    "videos": [
     {
@@ -395,8 +396,10 @@ window.CREA = {
    ],
    "entrega": [
     "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
-    "Dentro de TIAC_curso_nombre crea una carpeta llamada «excel» (si ya la tienes, usa la misma).",
-    "Guarda ahí tu Excel con el nombre datos-reciclaje_nombre. Debajo de la gráfica escribe qué podemos hacer para consumir menos papel y plástico.",
+    "Una persona de la tripulación crea el Excel en OneDrive (datos-reciclaje_tripulación) y lo comparte con los demás con permiso para editar.",
+    "Cada uno escribe los datos de su clase en su fila, sin borrar ni cambiar los de los demás. Después hacéis juntos la gráfica que compara las clases.",
+    "Debajo de la gráfica, cada uno escribe con su nombre qué podemos hacer para consumir menos papel y plástico.",
+    "Descarga una copia del Excel terminado y guárdala en TIAC_curso_nombre, dentro de una carpeta llamada «excel».",
     "Envía el Excel a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ],
    "ind": [

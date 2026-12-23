@@ -277,6 +277,7 @@ window.Rincones = (function () {
       <p class="inds-t">🎡 ¿De qué clase son tus datos?</p>
       <div class="ruleta-caja" aria-live="polite">${cl ? `<b class="ruleta-clase">${esc(cl)}</b>` : `<span class="ruleta-clase">?</span>`}</div>
       ${cl ? `<p>Busca en ${esc(r.lugar)} la gráfica de <b>${esc(cl)}</b> y apunta lo que ha recogido hasta hoy de ${esc(r.materiales.join(" y "))}.</p>`
+          + (r.tripulacion && !h.hecho ? `<p class="nota-peq">Cada miembro de la tripulación hace una clase distinta. ¿Esta clase ya la tiene alguien de tu tripulación? <button type="button" class="btn sec ruleta-girar" data-otra="1">Girar otra vez</button></p>` : "")
         : h.hecho ? "" : `<button type="button" class="btn ruleta-girar">Girar la ruleta</button><p class="nota-peq">Solo se gira una vez: la clase que salga es la tuya.</p>`}
     </div>`;
   }
@@ -474,8 +475,15 @@ window.Rincones = (function () {
     }
     const rg = e.target.closest(".ruleta-girar");
     if (rg) {
-      const caja = rg.closest(".reto-r"), a = creaItem(caja.dataset.i), L = a.ruleta.clases, el = caja.querySelector(".ruleta-clase");
-      if (leerLS(claveRuleta(a))) { pintarCrea(); return; }
+      const caja = rg.closest(".reto-r"), a = creaItem(caja.dataset.i), el = caja.querySelector(".ruleta-clase");
+      const antes = leerLS(claveRuleta(a));
+      if (antes && !(rg.dataset.otra && a.ruleta.tripulacion)) { pintarCrea(); return; }
+      // 6º: si la clase ya la tiene alguien de la tripulación, se vuelve a girar sin las que ya le han salido.
+      const usadas = leerLS(claveRuleta(a) + "-usadas") || [];
+      if (antes && usadas.indexOf(antes) < 0) usadas.push(antes);
+      let L = a.ruleta.clases.filter((x) => usadas.indexOf(x) < 0);
+      if (!L.length) L = a.ruleta.clases;
+      ponerLS(claveRuleta(a) + "-usadas", usadas);
       rg.disabled = true;
       const fin = L[Math.floor(Math.random() * L.length)];
       let n = 0; const vueltas = 18 + Math.floor(Math.random() * 8);
