@@ -17,3 +17,4 @@ Los proyectos se guardan con Archivo → Guardar en tu ordenador (.sb3) y se abr
 Añadido el 19-nov (archivos propios, fuera del código compilado):
 - pinicratch-entregar.js / .css: barra de reto (Comprobar / Entregar) y apertura de proyectos desde el panel.
 - pinicratch-rubricas.js: lo que se comprueba en cada reto B1–B6 y cómo se calcula la nota.
+- pinicratch-pistas.js (23-dic): consejo al comprobar y «💡 Pista» en 3 niveles (idea, bloques, guion de ejemplo) para cada ruta de B1–B6 y P1–P4.

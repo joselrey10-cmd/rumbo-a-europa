@@ -106,11 +106,29 @@
   function modoReto() {
     const b = barra(`<span class="pc-tit"><b>Reto ${esc(reto)}</b> · ${esc(RETOS[reto])}</span>
       <button type="button" class="pc-btn sec" id="pc-comprobar">🔍 Comprobar</button>
+      <button type="button" class="pc-btn sec" id="pc-pista">💡 Pista</button>
       <button type="button" class="pc-btn" id="pc-entregar">📤 Entregar a la profe</button>`);
+    // Pistas (pinicratch-pistas.js): consejo al comprobar y 💡 en 3 niveles para la ruta que toca.
+    const PP = () => window.PinicratchPistas;
+    let nivel = 0, rutaPista = -1, ultimaNota = -1, sinAvanzar = 0;
+    const bp = b.querySelector("#pc-pista");
     b.querySelector("#pc-comprobar").onclick = () => {
       if (!vm()) return;
       const r = window.PinicratchRubricas.corregir(reto, proyecto());
-      panel(`<h3>¿Cómo va tu reto ${esc(reto)}?</h3>${informe(r)}`);
+      const hechas = r.rutas.reduce((s, x) => s + x.hechas, 0);
+      sinAvanzar = hechas <= ultimaNota ? sinAvanzar + 1 : 0; ultimaNota = Math.max(ultimaNota, hechas);
+      bp.classList.toggle("parpadea", sinAvanzar >= 1 && !!PP() && !!PP().queFalta(r));
+      panel(`<h3>¿Cómo va tu reto ${esc(reto)}?</h3>${PP() ? PP().consejo(reto, r) : ""}${informe(r)}`);
+    };
+    bp.onclick = () => {
+      if (!vm() || !PP()) return;
+      const r = window.PinicratchRubricas.corregir(reto, proyecto()), f = PP().queFalta(r);
+      const k = f ? f.ruta : 3;
+      if (k !== rutaPista) { rutaPista = k; nivel = 0; }
+      nivel = Math.min(3, nivel + 1);
+      bp.classList.remove("parpadea");
+      bp.textContent = nivel < 3 && f ? `💡 Pista (${nivel + 1}/3)` : "💡 Pista";
+      panel(PP().pista(reto, r, nivel));
     };
     b.querySelector("#pc-entregar").onclick = (e) => { if (vm()) entregar(e.currentTarget); };
     document.title = `Reto ${reto} · Pinicratch`;
@@ -219,6 +237,7 @@
   // La corrección vive en otro archivo; se carga aquí para no tocar index.html al recompilar.
   const sc = document.createElement("script");
   sc.src = "pinicratch-rubricas.js";
+  const sp = document.createElement("script"); sp.src = "pinicratch-pistas.js"; document.head.appendChild(sp);
   sc.onload = () => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar(); };
   document.head.appendChild(sc);
 })();

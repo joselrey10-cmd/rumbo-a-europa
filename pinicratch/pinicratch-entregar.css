@@ -32,3 +32,16 @@
 body.pc-facil [class*="gui_extension-button-container"] { display: none !important; }
 .pc-pasos { margin: 4px 0 8px; padding-left: 22px; font-size: 15px; line-height: 1.5; }
 .pc-pasos li { margin: 6px 0; }
+
+/* Pistas de los retos (pinicratch-pistas.js) */
+.pp-consejo { background: #fff8d6; border: 2px solid #ffcc00; border-radius: 10px; padding: 8px 10px; margin: 6px 0 10px; }
+.pp-idea { margin: 4px 0 8px; }
+.pp-tit { font-weight: bold; color: #14225a; margin: 10px 0 4px; }
+.pp-lista div, .pp-guion div { margin: 3px 0; }
+.pp-lista small { color: #666; }
+.pp-guion { background: #f6f7fb; border-radius: 10px; padding: 8px; }
+.pp-blq { display: inline-block; border-radius: 6px; padding: 3px 9px; font-weight: bold; font-size: 13px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+.pp-hueco { background: #fff; color: #b3261e; border-radius: 4px; padding: 0 4px; font-style: normal; }
+.pp-video { margin: 8px 0 0; }
+@keyframes pp-parpadeo { 0%, 100% { background: #eef1fb; } 50% { background: #ffcc00; } }
+.pc-btn.parpadea { animation: pp-parpadeo 1s ease-in-out infinite; }
