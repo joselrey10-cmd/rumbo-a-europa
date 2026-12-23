@@ -1,6 +1,7 @@
 /*
   PIENSA FÁCIL · MISIONES (13-dic, pedido del profe)
-  Pantallas adaptadas (adaptación curricular) de la ITV, Contraseñas seguras y Cartero digital,
+  Pantallas adaptadas (adaptación curricular) de la ITV, Contraseñas seguras y Cartero digital
+  (y desde el 23-dic también La Bandeja Trampa, Netiqueta y Detectives de la Red),
   parecidas a las de la versión normal pero muy sencillas: todo se pulsa, nada se escribe,
   y cada texto se puede escuchar (🔊, speechSynthesis).
 
@@ -10,6 +11,7 @@
    - test:     preguntas con 2-3 respuestas con dibujo. Si hay «vista», va rellenando un correo.
    - candado:  fabricar una contraseña fuerte con piezas (sin teclado).
    - carpetas: explorador muy sencillo: crear carpetas, cortar, copiar y pegar (botones o Ctrl+X, Ctrl+C, Ctrl+V).
+   - clasifica: tarjetas (correos, titulares) que se meten en una de dos cajas (Lo abro / Es trampa, Verdad / Mentira).
 
   Uso (piensa/facil.html):
     const M = MisionesAC.montar(slug, elemento, { leer, cambio });
@@ -75,6 +77,46 @@
       ${btnK("firma", "Firma", "Pini 🐿️", "lin")}
     </div>
     <div class="ac-mail-pie">${btnK("adjuntar", "Adjuntar", "📎", "clip")}${btnK("enviar", "Enviar", "Enviar ➤", "env")}</div>
+  </div>`;
+
+  // 23-dic: escenas de Bandeja (correo trampa), Netiqueta (videollamada) y Detectives (navegador).
+  const CORREO_TRAMPA = `<div class="ac-mail trampa" role="group" aria-label="Un correo trampa">
+    <div class="ac-mail-top">📥 Bandeja de entrada · correo nuevo</div>
+    ${btnK("de", "Quién lo envía", "<b>De:</b> premios-gratis@gana-ya.xyz", "fila")}
+    ${btnK("asunto", "Asunto", "<b>Asunto:</b> ¡¡URGENTE!! Has ganado una tablet 🎁", "fila")}
+    <div class="ac-mail-cuerpo">
+      ${btnK("saludo", "Saludo", "Hola, usuario:", "lin")}
+      ${btnK("prisa", "Prisa", "¡Corre! Solo tienes 10 minutos.", "lin")}
+      ${btnK("datos", "Pide la contraseña", "Escribe aquí tu contraseña para recibir el premio.", "lin")}
+      ${btnK("enlace", "Enlace", "👉 <u>PULSA AQUÍ</u>", "lin enlace")}
+    </div>
+    <div class="ac-mail-pie">${btnK("adjunto", "Archivo adjunto", "📎 premio.exe", "clip")}${btnK("aviso", "Avisar a un adulto", "🚩 Avisar", "env")}</div>
+  </div>`;
+
+  const VIDEOLLAMADA = `<div class="ac-call" role="group" aria-label="Una videollamada de clase">
+    <div class="ac-call-top">🎥 Videollamada · Clase de 5.º</div>
+    <div class="ac-call-caras">
+      ${btnK("profe", "Mi profe", '<span class="cara">👩‍🏫</span><span>Profe</span>', "tile")}
+      <span class="tile"><span class="cara">🦊</span><span>Zorro</span></span>
+      <span class="tile"><span class="cara">🦉</span><span>Búho</span></span>
+      <span class="tile yo"><span class="cara">🐿️</span><span>Yo</span></span>
+    </div>
+    <div class="ac-call-bar">
+      ${btnK("micro", "Micrófono", "🎤", "cb")}${btnK("camara", "Cámara", "📷", "cb")}${btnK("mano", "Levantar la mano", "✋", "cb")}${btnK("chat", "Chat", "💬", "cb")}${btnK("reaccion", "Me gusta", "👍", "cb")}${btnK("colgar", "Colgar", "📞", "cb rojo")}
+    </div>
+  </div>`;
+
+  const NAVEGADOR = `<div class="ac-nav" role="group" aria-label="Una página web en el navegador">
+    <div class="ac-nav-tabs">${btnK("pestana", "Pestaña", "🐿️ Animales de Europa", "tab")}<span class="mas" aria-hidden="true">+</span></div>
+    <div class="ac-nav-bar">
+      ${btnK("atras", "Atrás", "⬅️", "nb")}${btnK("actualizar", "Actualizar", "🔄", "nb")}
+      <span class="ac-nav-dir">${btnK("candado", "Candado", "🔒", "nb cand")}${btnK("direccion", "Dirección de la web", "https://animales-europa.es", "dir")}</span>
+      ${btnK("descargar", "Descargar (Download)", "⬇️", "nb")}
+    </div>
+    <div class="ac-nav-cuerpo">
+      ${btnK("noticia", "Contenido", "<b>🐿️ La ardilla roja</b><br>Vive en los bosques de Europa. Come piñas y nueces y guarda comida para el invierno.", "cont")}
+      ${btnK("anuncio", "Anuncio trampa", "🎁 ¡HAS GANADO UN MÓVIL!<br><u>PULSA AQUÍ</u>", "ad")}
+    </div>
   </div>`;
 
   /* ---------------- Misiones de cada parada ---------------- */
@@ -202,6 +244,125 @@
           { q: "Esta imagen tiene la licencia CC. ¿Puedo usarla?", op: [["✍️", "Sí, y escribo quién la hizo", true], ["🤫", "Sí, y digo que es mía", false]] },
           { q: "Te llega un correo de alguien que no conoces: «¡Has ganado un premio!»", op: [["🙋", "No lo abro y aviso a un adulto", true], ["👆", "Lo abro y pulso el premio", false]] }
         ] }
+    ],
+
+    /* 23-dic: 2.º trimestre */
+    bandeja: [
+      { id: "pistas", tipo: "explora", icono: "🔍", titulo: "Las pistas del correo trampa", escena: CORREO_TRAMPA,
+        intro: "Este correo es una trampa. Pulsa cada parte y escucha la pista.",
+        items: {
+          de: ["Quién lo envía", "No conozco a esta persona. ¡Es una pista de trampa!"],
+          asunto: ["El asunto", "Dice que he ganado un premio. Nadie regala tablets por correo."],
+          saludo: ["El saludo", "No dice mi nombre. Quien me conoce, escribe mi nombre."],
+          prisa: ["La prisa", "Me mete prisa para que no piense. ¡Cuidado!"],
+          datos: ["Pide mi contraseña", "Nunca escribo mi contraseña en un correo."],
+          enlace: ["El enlace", "No lo pulso. Me puede llevar a una web trampa."],
+          adjunto: ["El archivo", "No lo abro. Puede tener un virus que estropea el ordenador."],
+          aviso: ["Avisar", "Si un correo es raro, no contesto y aviso a un adulto."]
+        },
+        preguntas: [["de", "¿Dónde pone quién lo envía?"], ["datos", "¿Dónde te pide la contraseña?"], ["adjunto", "¿Qué archivo puede tener un virus?"],
+          ["enlace", "¿Qué NO debes pulsar?"], ["prisa", "¿Dónde te mete prisa?"], ["asunto", "¿Dónde dice que has ganado un premio?"], ["aviso", "¿Qué pulsas al final?"]] },
+      { id: "limpia", tipo: "clasifica", icono: "📥", titulo: "Limpio mi bandeja",
+        intro: "Mira quién te escribe. Si lo conoces, lo abres. Si es raro, es una trampa: avisas a un adulto.",
+        cajas: [["abro", "✅", "Lo abro"], ["aviso", "🚩", "Es trampa: aviso"]],
+        items: [
+          { d: "👩‍🏫", de: "Mi profe", t: "Deberes para el lunes", c: "abro", por: "Es de mi profe. Lo conozco." },
+          { d: "💰", de: "gana-dinero@xyz.top", t: "¡¡Gana 1000 euros YA!!", c: "aviso", por: "No lo conozco y me promete dinero. Es trampa." },
+          { d: "👨‍👩‍👧", de: "Mamá", t: "¿A qué hora sales del cole?", c: "abro", por: "Es de mi familia." },
+          { d: "🔑", de: "banco-seguro@abc.xyz", t: "Escribe tu contraseña o se cierra tu cuenta", c: "aviso", por: "Pide mi contraseña. Nunca la doy." },
+          { d: "📚", de: "Biblioteca del cole", t: "Ya puedes recoger tu libro", c: "abro", por: "Es de mi cole." },
+          { d: "🎮", de: "juegos-gratis@ppp.zz", t: "Descarga el juego 📎 juego.exe", c: "aviso", por: "No lo conozco y trae un archivo. Puede tener un virus." },
+          { d: "🧑‍🤝‍🧑", de: "Mi equipo de clase", t: "Mañana trabajamos en grupo", c: "abro", por: "Es de mis compañeros." },
+          { d: "❓", de: "desconocido@foto.xx", t: "Mira esta foto 📎 foto.exe", c: "aviso", por: "No sé quién es. No abro su archivo." }
+        ] },
+      { id: "protejo", tipo: "test", icono: "🛡️", titulo: "Protejo mi ordenador",
+        intro: "Los correos trampa pueden traer virus. ¿Qué hacemos? Elige la respuesta buena.",
+        preguntas: [
+          { q: "Un correo de alguien que no conoces trae un archivo.", op: [["🚫", "No lo abro y aviso a un adulto", true], ["📂", "Lo abro para ver qué es", false]] },
+          { q: "Un virus del ordenador es…", op: [["🦠", "Un programa malo que estropea el ordenador", true], ["🤧", "Un resfriado del teclado", false], ["🎮", "Un juego divertido", false]] },
+          { q: "¿Qué protege el ordenador de los virus?", op: [["🖨️", "La impresora", false], ["🛡️", "El antivirus", true]] },
+          { q: "Sale una ventana: «Descarga este juego gratis».", op: [["🙋", "No lo descargo y pregunto a mi profe", true], ["⬇️", "Lo descargo", false]] },
+          { q: "Un correo te pide tu contraseña.", op: [["⌨️", "La escribo", false], ["🤫", "Nunca la escribo y aviso", true]] }
+        ] }
+    ],
+
+    netiqueta: [
+      { id: "amable", tipo: "test", icono: "🙂", titulo: "¿Qué mensaje es amable?",
+        intro: "En internet hablamos con respeto, como en clase. Elige el mensaje amable.",
+        preguntas: [
+          { q: "Quieres pedir un lápiz por el chat.", op: [["🙂", "Hola, ¿me dejas un lápiz, por favor?", true], ["🔠", "DAME UN LÁPIZ YA", false]] },
+          { q: "Un compañero te ayuda.", op: [["😒", "Vale. Lo que sea.", false], ["🙏", "¡Gracias por ayudarme!", true]] },
+          { q: "Entras en el chat de la clase.", op: [["👋", "¡Buenos días a todos!", true], ["😶", "No saludo.", false]] },
+          { q: "Escribes en el blog sobre el dibujo de una compañera.", op: [["👎", "Es feo.", false], ["⭐", "¡Qué dibujo tan bonito! Me gustan los colores.", true]] },
+          { q: "Un compañero se equivoca.", op: [["🤝", "No pasa nada, te ayudo.", true], ["😂", "¡Ja, ja, qué mal!", false]] },
+          { q: "¿Por qué no escribimos TODO EN MAYÚSCULAS?", op: [["📢", "Porque parece que gritamos", true], ["🔤", "Porque no hay mayúsculas", false]] }
+        ] },
+      { id: "chat", tipo: "test", icono: "💬", titulo: "Escribo en el chat",
+        intro: "Vamos a escribir a Pini en el chat de la clase. Elige la parte buena cada vez.",
+        vista: "chat",
+        preguntas: [
+          { slot: "saludo", ver: "Hola, Pini 👋", q: "¿Cómo empiezo?", op: [["👋", "Hola, Pini", true], ["😠", "OYE TÚ", false]] },
+          { slot: "mensaje", ver: "¿Me explicas la tarea de hoy?", q: "¿Qué le pregunto?", op: [["📝", "¿Me explicas la tarea de hoy?", true], ["🤬", "Qué rollo de tarea", false]] },
+          { slot: "porfavor", ver: "Por favor 🙏", q: "¿Qué palabra mágica añado?", op: [["⚡", "¡Rápido!", false], ["🙏", "Por favor", true]] },
+          { slot: "gracias", ver: "¡Muchas gracias! 😊", q: "¿Cómo termino?", op: [["😊", "¡Muchas gracias!", true], ["🙄", "Y date prisa", false]] },
+          { slot: "enviar", ver: "✓ Enviado", q: "¿Qué hago antes de enviarlo?", op: [["🔠", "Lo pongo en MAYÚSCULAS", false], ["👀", "Lo leo otra vez y lo envío", true]] }
+        ] },
+      { id: "videollamada", tipo: "explora", icono: "🎥", titulo: "La videollamada de clase", escena: VIDEOLLAMADA,
+        intro: "Esta es una videollamada de clase, como en Teams. Pulsa cada botón y escucha para qué sirve.",
+        items: {
+          profe: ["Mi profe", "Escucho a mi profe con atención."],
+          micro: ["El micrófono", "Lo apago cuando no hablo. Así no se oye ruido."],
+          camara: ["La cámara", "La enciendo para que me vean mi profe y mis compañeros."],
+          mano: ["Levantar la mano", "Pido turno para hablar. Espero a que me den la palabra."],
+          chat: ["El chat", "Escribo mensajes cortos y con respeto."],
+          reaccion: ["Me gusta", "Digo «muy bien» sin interrumpir."],
+          colgar: ["Colgar", "Salgo de la llamada cuando termina. Antes digo adiós."]
+        },
+        preguntas: [["mano", "Quieres hablar. ¿Qué pulsas?"], ["micro", "No estás hablando. ¿Qué apagas?"], ["chat", "¿Dónde escribes un mensaje?"],
+          ["reaccion", "Quieres decir «muy bien» sin hablar. ¿Qué pulsas?"], ["camara", "¿Qué enciendes para que te vean?"], ["profe", "¿A quién escuchamos con atención?"],
+          ["colgar", "La clase ha terminado y has dicho adiós. ¿Qué pulsas?"]] }
+    ],
+
+    detectives: [
+      { id: "navegador", tipo: "explora", icono: "🌐", titulo: "El navegador", escena: NAVEGADOR,
+        intro: "Esta es una página web. Pulsa cada parte del navegador y escucha para qué sirve.",
+        items: {
+          pestana: ["La pestaña", "Cada página abierta tiene una pestaña. Puedo tener varias."],
+          atras: ["Atrás", "Vuelve a la página de antes."],
+          actualizar: ["Actualizar", "Vuelve a cargar la página."],
+          candado: ["El candado 🔒", "Si sale el candado y pone https, la web es más segura."],
+          direccion: ["La dirección", "Es el nombre de la web. Si es raro, ¡cuidado!"],
+          descargar: ["Descargar (Download)", "Baja un archivo al ordenador. Solo con permiso de mi profe."],
+          noticia: ["El contenido", "Es lo que quiero leer: la información."],
+          anuncio: ["Un anuncio trampa", "¡No lo pulso! Nadie regala móviles. Aviso a un adulto."]
+        },
+        preguntas: [["candado", "¿Dónde miras si la web es segura?"], ["anuncio", "¿Qué NO debes pulsar nunca?"], ["actualizar", "La página no se ve bien. ¿Qué botón la vuelve a cargar?"],
+          ["atras", "¿Qué botón te lleva a la página de antes?"], ["noticia", "¿Dónde está la información que quieres leer?"], ["descargar", "¿Qué botón significa «Download»?"],
+          ["direccion", "¿Dónde está el nombre de la web?"], ["pestana", "¿Dónde está la pestaña de la página?"]] },
+      { id: "verdad", tipo: "clasifica", icono: "🕵️", titulo: "¿Verdad o mentira?",
+        intro: "Lee cada titular como un detective. ¿Es verdad o es mentira? Si no lo sabes, pregunta a un adulto.",
+        cajas: [["verdad", "✅", "Verdad"], ["mentira", "❌", "Mentira"]],
+        fin: "Si no sé si algo es verdad, pregunto a un adulto y no lo reenvío.",
+        items: [
+          { d: "🐷", t: "¡Los cerdos vuelan por el cielo de Madrid!", c: "mentira", por: "Los cerdos no vuelan. Es mentira." },
+          { d: "🗼", t: "París es la capital de Francia.", c: "verdad", por: "Es verdad. París está en Francia." },
+          { d: "🍬", t: "Comer chuches todo el día te hace superfuerte.", c: "mentira", por: "Es mentira. Las chuches no nos hacen fuertes." },
+          { d: "❄️", t: "En invierno hace más frío que en verano.", c: "verdad", por: "Es verdad." },
+          { d: "🏫", t: "¡URGENTE! Cierran todos los colegios para siempre. ¡Pásalo!", c: "mentira", por: "Asusta y mete prisa. Es un bulo: no lo reenvío." },
+          { d: "🐿️", t: "Las ardillas viven en los bosques.", c: "verdad", por: "Es verdad." },
+          { d: "📱", t: "¡Pulsa aquí y tendrás un móvil gratis!", c: "mentira", por: "Es una trampa. Nadie regala móviles." },
+          { d: "🇪🇺", t: "En Europa hay muchos países.", c: "verdad", por: "Es verdad." }
+        ] },
+      { id: "detective", tipo: "test", icono: "🔎", titulo: "Soy detective",
+        intro: "Un buen detective piensa antes de pulsar o reenviar. Elige la respuesta buena.",
+        preguntas: [
+          { q: "Te llega: «¡Pásalo a todos! Mañana no hay cole».", op: [["🙋", "No lo reenvío y pregunto a un adulto", true], ["📤", "Lo mando a todos mis amigos", false]] },
+          { q: "¿Qué web es más segura?", op: [["⚠️", "http://c0le-gratis.xyz", false], ["🔒", "🔒 https://www.cole.es", true]] },
+          { q: "Una web sin candado te pide tu nombre y tu dirección.", op: [["🚫", "No escribo nada y aviso a un adulto", true], ["⌨️", "Lo escribo todo", false]] },
+          { q: "¿Qué icono abre internet?", op: [["🗑️", "La papelera", false], ["🌐", "El navegador", true], ["📁", "Una carpeta", false]] },
+          { q: "En una web sale «¡Has ganado un premio!».", op: [["✋", "No lo pulso", true], ["👆", "Lo pulso rápido", false]] },
+          { q: "No sé si una noticia es verdad.", op: [["🤷", "Me la creo", false], ["🙋", "Pregunto a mi profe o a mi familia", true]] }
+        ] }
     ]
   };
 
@@ -228,7 +389,7 @@
       p.innerHTML = `<p class="m-intro"><button type="button" class="mini m-oir" aria-label="Escuchar">🔊</button><span>${esc(m.intro)}</span></p><div class="m-cuerpo"></div>`;
       p.querySelector(".m-oir").onclick = () => leer(m.intro);
       const c = p.querySelector(".m-cuerpo");
-      ({ explora, test, candado, carpetas })[m.tipo](m, S(m), c);
+      ({ explora, test, candado, carpetas, clasifica })[m.tipo](m, S(m), c);
     }
     function terminar(m, s, nota) {
       const antes = s.hecho;
@@ -320,8 +481,12 @@
       s.q = s.q || 0; s.ac = s.ac || 0; s.f = s.f || 0;
       const N = m.preguntas.length;
       const vista = () => {
-        if (m.vista !== "correo") return "";
         const val = (slot) => { const i = m.preguntas.findIndex((p) => p.slot === slot); return i >= 0 && (s.fin || i < s.q) ? esc(m.preguntas[i].ver) : '<span class="hueco">…</span>'; };
+        // 23-dic: mensaje de chat que se va escribiendo (Netiqueta).
+        if (m.vista === "chat") return `<div class="ac-chat"><div class="ac-chat-top">💬 Chat de la clase · Pini 🐿️</div>
+          <div class="ac-chat-cuerpo"><div class="burbuja">${["saludo", "mensaje", "porfavor", "gracias"].map((k) => `<div class="lin">${val(k)}</div>`).join("")}</div>
+          <div class="estado">${s.fin ? "✓ Enviado" : "Escribiendo…"}</div></div></div>`;
+        if (m.vista !== "correo") return "";
         return `<div class="ac-mail mini-mail"><div class="ac-mail-top">✉️ Mi correo</div><div class="fila"><b>Para:</b> ${val("para")}</div><div class="fila"><b>Asunto:</b> ${val("asunto")}</div>
           <div class="ac-mail-cuerpo"><div class="lin">${val("saludo")}</div><div class="lin">${val("mensaje")}</div><div class="lin">${val("despedida")}</div><div class="lin">${val("firma")}</div></div>
           <div class="ac-mail-pie"><span class="clip">📎</span><span class="env">${s.fin ? "📨 ¡Enviado!" : "Enviar ➤"}</span></div></div>`;
@@ -359,6 +524,50 @@
         } else {
           s.f++; b.classList.add("nope"); b.disabled = true;
           res.textContent = "🤔 No. Prueba otra vez."; leer("No. Prueba otra vez.");
+        }
+      }));
+    }
+
+    /* ---- clasifica (23-dic): cada tarjeta a su caja (Lo abro / Es trampa, Verdad / Mentira) ---- */
+    function clasifica(m, s, c) {
+      s.q = s.q || 0; s.ac = s.ac || 0; s.f = s.f || 0; s.r = s.r || [];
+      const N = m.items.length;
+      const cajas = () => `<div class="m-cajas">${m.cajas.map(([k, d, t]) => `<div class="m-caja" data-c="${k}"><p class="m-caja-tit"><span aria-hidden="true">${d}</span> ${esc(t)}</p>
+        <div class="m-caja-dentro">${s.r.map((ci, i) => ci === k ? `<span class="m-mini" title="${esc(m.items[i].t)}">${m.items[i].d}</span>` : "").join("")}</div></div>`).join("")}</div>`;
+      if (s.fin) {
+        c.innerHTML = cajas() + `<div class="puntos" aria-label="${s.ac} de ${N} a la primera">${"⭐".repeat(s.ac)}${"☆".repeat(N - s.ac)}</div>
+          <p class="fin">¡Misión superada! ${s.ac} de ${N} a la primera.</p>${m.fin ? `<p class="m-res">💡 ${esc(m.fin)}</p>` : ""}
+          <div class="botones"><button type="button" class="m-otra">🔁 Jugar otra vez</button></div>${siguienteBtn()}`;
+        c.querySelector(".m-otra").onclick = () => { s.fin = false; s.q = 0; s.ac = 0; s.f = 0; s.r = []; cambio(); clasifica(m, s, c); };
+        engancharSig(c);
+        return;
+      }
+      const it = m.items[s.q];
+      const texto = (it.de ? "De: " + it.de + ". " : "") + it.t;
+      const todo = texto + ". " + m.cajas.map((x) => x[2]).join(", o ") + ".";
+      c.innerHTML = `<p class="m-cuenta">Tarjeta ${s.q + 1} de ${N}</p>
+        <div class="m-tarjeta">${it.de ? `<div class="m-tarjeta-de">✉️ <b>De:</b> ${esc(it.de)}</div>` : ""}
+          <div class="m-tarjeta-cuerpo"><span class="m-dib" aria-hidden="true">${it.d}</span><span>${esc(it.t)}</span></div>
+          <button type="button" class="mini m-oir2" aria-label="Escuchar">🔊</button></div>
+        <div class="m-ops">${m.cajas.map(([k, d, t]) => `<button type="button" class="m-op m-meter" data-c="${k}"><span class="m-dib" aria-hidden="true">${d}</span><span>${esc(t)}</span></button>`).join("")}</div>
+        <p class="m-res" aria-live="polite"></p>` + cajas();
+      c.querySelector(".m-oir2").onclick = () => leer(todo);
+      leer(todo);
+      const res = c.querySelector(".m-res");
+      let espera = false;
+      c.querySelectorAll(".m-meter").forEach((b) => (b.onclick = () => {
+        if (espera) return;
+        if (b.dataset.c === it.c) {
+          espera = true; if (!s.f) s.ac++;
+          b.classList.add("good"); const t = "¡Muy bien! " + (it.por || ""); res.textContent = "😊 " + t; leer(t);
+          luego(() => {
+            s.r[s.q] = it.c; s.q++; s.f = 0;
+            if (s.q >= N) { s.fin = true; terminar(m, s, notaDe(s.ac, N)); pintarTabs(); leer(`¡Misión superada! ${s.ac} de ${N} a la primera.`); }
+            cambio(); clasifica(m, s, c);
+          }, 2200);
+        } else {
+          s.f++; b.classList.add("nope"); b.disabled = true;
+          res.textContent = "🤔 No. Piénsalo otra vez."; leer("No. Piénsalo otra vez.");
         }
       }));
     }

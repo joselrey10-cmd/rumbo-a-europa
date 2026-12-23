@@ -8,7 +8,8 @@
   - Crea: un texto corto con la información ya buscada y preguntas que se responden con una o dos palabras.
   - Programa: niveles cortos solo con flechas (delante, atrás, girar y saltar), con botones grandes.
   - Robótica: robot de flechas y SPIKE Essential y SPIKE Prime con bloques de iconos, con diez retos progresivos adaptados (Prime pide 🔁 Repetir en algunos).
-  - Piensa: cada parada es una lectura de 2-3 líneas, un vídeo y un juego de «bien o mal» (piensa/facil.html).
+  - Piensa: cada parada es una lectura de 2-3 líneas, un vídeo y un juego de «bien o mal» (piensa/facil.html); ITV, Contraseñas,
+    Cartero, Bandeja, Netiqueta y Detectives tienen además misiones con voz, vídeos con pregunta tipo test y autoevaluación.
   Todos los textos tienen un botón 🔊 para escucharlos.
   Puedes cambiar cualquier texto aquí (o con «Editar textos» del panel del profe).
 */
@@ -190,7 +191,7 @@
 
   /* ---------- Piensa: lectura corta, vídeo y juego de «bien o mal» ----------
      13-dic: ITV, Contraseñas y Cartero tienen además misiones (js/piensa-facil-misiones.js),
-     todos sus vídeos con pregunta tipo test y autoevaluación con caras. */
+     todos sus vídeos con pregunta tipo test y autoevaluación con caras. 23-dic: también Bandeja, Netiqueta y Detectives. */
   // juego: [dibujo, frase, true si está bien]
   window.PIENSA_AC = {
     itv: { lectura: "El ordenador tiene pantalla, teclado y ratón. Si no se oye, subimos el sonido. Si algo falla, pedimos ayuda.", video: "egTWbikmo4A",
@@ -238,11 +239,43 @@
         "3.4.1": "Sé que si una imagen tiene CC puedo usarla y escribo quién la hizo."
       },
       juego: [["👋", "Empiezo el correo con «Hola».", true], ["😠", "Escribo palabras feas.", false], ["📎", "Mi profe me ayuda a poner el archivo.", true], ["❓", "Abro un correo de alguien que no conozco.", false]] },
+    // 23-dic (pedido del profe): Netiqueta, Detectives y Bandeja con misiones, vídeos con pregunta tipo test y autoevaluación, como las del 1.er trimestre.
     netiqueta: { lectura: "En internet hablamos con respeto. Saludamos, damos las gracias y no gritamos.", video: "SrDvQCcNwWQ",
+      videos: [
+        { id: "SrDvQCcNwWQ", t: "¿Qué es la netiqueta?", q: "¿Qué es la netiqueta?", op: [["🙂", "Normas para portarnos bien en internet", true], ["🏷️", "Una etiqueta de la ropa", false], ["⚽", "Un juego de pelota", false]] },
+        { id: "B_LB6mHnjGc", t: "La netiqueta (2)", q: "Antes de enviar un mensaje…", op: [["🔠", "Lo pongo TODO EN MAYÚSCULAS", false], ["👀", "Lo leo otra vez", true], ["😡", "Pongo palabras feas", false]] },
+        { id: "sLmwnRIZLqg", t: "Practica la netiqueta", q: "En un chat, ¿cómo trato a los demás?", op: [["😠", "Con gritos", false], ["🙈", "No les contesto nunca", false], ["🤝", "Como me gusta que me traten a mí", true]] },
+        { id: "5q1-sqTopGc", t: "Decir las cosas sin ofender", q: "Algo te ha molestado en el chat. ¿Qué haces?", op: [["🗣️", "Lo digo con calma y con respeto", true], ["🤬", "Insulto", false], ["📢", "Lo cuento a todos para reírnos", false]] }
+      ],
+      auto: {
+        "2.1.2": "Escribo con respeto: saludo y digo «por favor» y «gracias».",
+        "2.1.4": "En el chat y en la videollamada pido turno y hablo con respeto."
+      },
       juego: [["🙏", "Digo «por favor» y «gracias».", true], ["🔠", "ESCRIBO TODO EN MAYÚSCULAS PARA GRITAR.", false], ["😊", "Saludo al entrar.", true], ["🤬", "Insulto a un compañero.", false]] },
     detectives: { lectura: "En internet hay cosas de verdad y cosas de mentira. Si no lo sé, pregunto a un adulto.", video: "qMRm4UE1gOc",
+      videos: [
+        { id: "vcXSQHUmaKE", t: "El candado de la web", q: "¿Dónde miro si una web es segura?", op: [["🔒", "En el candado, al lado de la dirección", true], ["🎨", "En los colores de la web", false], ["🖱️", "En el ratón", false]] },
+        { id: "qMRm4UE1gOc", t: "Las noticias falsas", q: "No sé si una noticia es verdad. ¿Qué hago?", op: [["📤", "La envío a todos", false], ["🙋", "Pregunto a un adulto", true], ["🤷", "Me la creo", false]] },
+        { id: "SRFHgUX2sF0", t: "Reconocer noticias falsas", q: "Una noticia asusta y dice «¡Pásalo a todos!». ¿Cómo es?", op: [["✅", "Siempre es verdad", false], ["🏆", "Es un premio", false], ["🤔", "Puede ser falsa", true]] },
+        { id: "rHDTJQKW2y8", t: "Mis datos son privados", q: "¿Qué NO escribo nunca en una web?", op: [["🏠", "Mi dirección y mi teléfono", true], ["🐿️", "Que me gustan las ardillas", false], ["🌈", "Mi color favorito", false]] }
+      ],
+      auto: {
+        "1.1.4": "Conozco los botones del navegador y no pulso anuncios trampa.",
+        "2.1.3": "Si no sé si algo es verdad, pregunto a un adulto y no lo reenvío.",
+        "4.1.3": "Busco el candado 🔒 antes de escribir en una web."
+      },
       juego: [["🙋", "No sé si es verdad: pregunto a mi profe.", true], ["🦄", "Me creo todo lo que veo.", false], ["🔒", "Busco el candado en la web.", true], ["🎁", "Pulso «¡Has ganado un premio!».", false]] },
     bandeja: { lectura: "Algunos correos son trampas. Si no conozco a quien me escribe, no lo abro y aviso a un adulto.", video: "uhzV5-iFb5E",
+      videos: [
+        { id: "uhzV5-iFb5E", t: "Correos trampa", q: "¿Qué te pide un correo trampa?", op: [["🔑", "Mi contraseña o mis datos", true], ["🎂", "Que tenga un buen día", false], ["🖍️", "Un dibujo", false]] },
+        { id: "Kdn81wnb0gY", t: "Las partes del correo", q: "¿Dónde miro quién me escribe?", op: [["📎", "En el clip", false], ["👤", "Arriba, donde pone «De»", true], ["➤", "En el botón Enviar", false]] },
+        { id: "qMRm4UE1gOc", t: "Las noticias falsas", q: "Una noticia falsa…", op: [["📰", "Siempre dice la verdad", false], ["🎵", "Es una canción", false], ["🤥", "Cuenta una mentira", true]] },
+        { id: "tBObvkx_nOg", t: "Uso responsable", q: "Veo algo raro en internet. ¿Qué hago?", op: [["🙋", "Se lo cuento a un adulto", true], ["🤫", "No se lo digo a nadie", false], ["👆", "Lo pulso para ver qué pasa", false]] }
+      ],
+      auto: {
+        "4.1.4": "Abro solo los correos de personas que conozco.",
+        "4.3.3": "Si un correo es raro, no lo abro, no doy mi contraseña y aviso a un adulto."
+      },
       juego: [["🧑‍🏫", "Abro el correo de mi profe.", true], ["💰", "Abro «¡Gana dinero ya!».", false], ["📣", "Aviso a un adulto si algo es raro.", true], ["🔑", "Doy mi contraseña por correo.", false]] },
     escudo: { lectura: "Si algo de internet me hace sentir mal, se lo cuento a un adulto. No contesto.", video: "ZHQ03fSn9J0",
       juego: [["🗣️", "Me siento mal: se lo cuento a mi familia.", true], ["😡", "Contesto con insultos.", false], ["🛡️", "Ayudo a un compañero y aviso al profe.", true], ["📸", "Paso fotos de otros sin permiso.", false]] },
