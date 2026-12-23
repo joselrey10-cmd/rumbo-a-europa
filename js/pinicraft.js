@@ -421,9 +421,11 @@
               <div id="pc-blockly" class="blockly-area"></div>
             </div>
             <p class="aviso" id="pc-aviso" hidden></p>
+            <div class="rb-pista pista-prog-caja" id="pc-pista" hidden aria-live="polite"></div>
             <div class="controles">
               <button class="btn" id="pc-ejecutar">▶ Ejecutar</button>
               <button class="btn sec" id="pc-reiniciar">Reiniciar</button>
+              <button class="btn sec" id="pc-btn-pista" type="button">💡 Pista</button>
               <label class="velocidad">Velocidad <select id="pc-vel"><option value="600">Lenta</option><option value="380" selected>Normal</option><option value="160">Rápida</option></select></label>
             </div>
           </div>
@@ -434,6 +436,7 @@
     $("#pc-volver").onclick = () => { location.hash = "programa"; };
     $("#pc-ejecutar").onclick = ejecutar;
     $("#pc-reiniciar").onclick = () => { corriendo++; pintarTablero(); aviso(null); botones(false); if (ws) ws.highlightBlock(null); };
+    $("#pc-btn-pista").onclick = darPistaPC;
     $("#pc-vel").onchange = (e) => { velocidad = +e.target.value || 380; };
     return raiz;
   }
@@ -465,7 +468,7 @@
       ? "El programa principal ya está puesto (con candado). Arrastra un evento amarillo «Cuando…» y mete dentro lo que Pini tiene que hacer."
       : (nivel.eventos ? "Engancha el programa debajo de «Al empezar» y añade los eventos amarillos «Cuando…» que necesites." : "Arrastra bloques y engánchalos debajo de «Al empezar». Para borrar uno, llévalo a la papelera.");
     pintarTablero();
-    aviso(null); botones(false);
+    aviso(null); botones(false); quitarPistasPC();
     window.scrollTo(0, 0);
     iniciarBlockly();
   }
@@ -587,11 +590,168 @@
     if (r.ok) victoria(prog);
     else {
       aviso(r.motivo || "Todavía no lo has conseguido. ¡Prueba otra vez!");
+      consejoFalloPC(r);
       if (V() && !hecho(ai, ni)) V().registrar(clave(ai, ni), { nota: V().nota({ completado: false, parcial: r.parcial, intentos }), intentos, codigo: indicadorDe(ai), pantalla: "Programación", actividad: actividad(ai, ni) });
     }
   }
 
+  /* ---------- Pistas (23-dic, pedido del profe: «como en el trimestre anterior», igual que en Programa) ----------
+     Al fallar: el aviso pasa a la caja amarilla con hacia dónde mira Pini, qué tiene delante y qué bloque le puede faltar.
+     Botón «💡 Pista»: 1.ª la idea y el camino, 2.ª el programa con huecos, 3.ª el programa entero + «🎬 Ver el recorrido».
+     Desde el 2.º fallo el botón parpadea. Soluciones (comprobadas con el motor) en js/pistas-pinicraft.js. */
+  let fallosPC = 0, nivelPistaPC = 0, demoPC = 0;
+  const DIR_PC = [["la derecha", "→"], ["abajo", "↓"], ["la izquierda", "←"], ["arriba", "↑"]];
+  const VIDEOS_PC = {
+    secuencia: { url: "https://www.youtube.com/watch?v=9ImFVrOy-U4", txt: "¿Qué es un algoritmo? (Smile and Learn)" },
+    repetir: { url: "https://www.youtube.com/watch?v=fwOgu-FVP3w", txt: "¿Qué es un bucle? Repetir un número de veces (Smile and Learn)" },
+    hasta: { url: "https://www.youtube.com/watch?v=65Ed9c8ucaY", txt: "Repetir mientras se cumpla algo: el bucle WHILE (Smile and Learn)" },
+    si: { url: "https://www.youtube.com/watch?v=HJPyzX6RCFY", txt: "Los bloques «Si» y «Si… si no» (INTEF)" }
+  };
+  const ICONO = { avanzar: "↑", izq: "↺", der: "↻", romper: "⛏", colocar: "🧱", plantar: "🌱", esquilar: "✂️" };
+  function solucionPC() {
+    const s = ((window.SOLUCIONES_PC || {})[AVS[ai].id] || [])[ni];
+    if (!s) return null;
+    try { return M.simular(nivel, s).ok ? s : null; } catch (e) { return null; }
+  }
+  function queEs(c) {
+    const mar = enMar();
+    const T = { T: mar ? "un alga gigante 🌿" : "un árbol 🌲", R: "una roca 🪨", A: mar ? "una sima 🕳️" : "agua 🌊", L: mar ? "una fumarola ♨️" : "lava 🌋", W: mar ? "un animal" : "una oveja con lana 🐑", w: "una oveja ya esquilada 🐑",
+      X: mar ? "coral (no se rompe)" : "un seto o una casa (no se rompe)", C: "un cimiento", G: mar ? "el portal de burbujas" : "el portal", N: mar ? "una perla" : "una piña", E: "una estrella", Q: "una placa", S: mar ? "un hueco sin posidonia" : "un surco" };
+    return c === null ? "el borde del mapa" : T[c] || "camino libre";
+  }
+  function listaHTML(l, huecos) {
+    if (!l || !l.length) return `<ol class="pista-prog"><li><span class="pb hueco">${huecos ? "¿Qué hace aquí?" : "(nada)"}</span></li></ol>`;
+    return `<ol class="pista-prog">${l.map((b) => {
+      const candado = b.fijo ? " 🔒" : "";
+      if (b.t === "repetir") return `<li><span class="pb c-repetir">⟳ Repetir ${huecos ? "<b>¿?</b>" : b.n} veces</span>${listaHTML(b.cuerpo, huecos)}</li>`;
+      if (b.t === "hasta") return `<li><span class="pb c-hasta">⚑ Repetir hasta llegar al portal${candado}</span>${listaHTML(b.cuerpo, huecos)}</li>`;
+      if (b.t === "mientras") return `<li><span class="pb c-repetir">⟳ Repetir mientras ${esc(condTxt(b.c))}</span>${listaHTML(b.cuerpo, huecos)}</li>`;
+      if (b.t === "si" || b.t === "sisino") {
+        const dentro = (x) => huecos ? `<ol class="pista-prog"><li><span class="pb hueco">¿Qué hace aquí?</span></li></ol>` : listaHTML(x, false);
+        return `<li><span class="pb c-si">? Si ${esc(condTxt(b.c))}</span>${dentro(b.cuerpo)}${b.t === "sisino" ? `<span class="pb c-si">si no</span>${dentro(b.sino)}` : ""}</li>`;
+      }
+      const k = b.t === "girar" ? b.d : b.t;
+      return `<li><span class="pb t-${k}">${ICONO[k] || ""} ${NOMBRES[k] || k}${candado}</span></li>`;
+    }).join("")}</ol>`;
+  }
+  function progPC(sol, huecos) {
+    let h = `<p class="pista-sub"><span class="pb c-inicio">▶ Al empezar</span></p>${sol.main.length ? listaHTML(sol.main, huecos) : ""}`;
+    Object.keys(sol.eventos || {}).forEach((k) => { h += `<p class="pista-sub"><span class="pb c-ev">${esc(evTxt(k))}</span></p>${listaHTML(sol.eventos[k], huecos)}`; });
+    return h;
+  }
+  // El camino de la solución, contado con frases («Avanzar 3 veces →», «Romper el árbol»…).
+  function caminoPC(sol) {
+    const r = M.simular(nivel, sol), out = []; let dir = nivel.dir || 0;
+    r.pasos.forEach((p) => {
+      let f = null;
+      if (p.accion === "avanzar") {
+        const extra = p.recoge ? ` (${queEs(p.recoge)})` : nivel.mapa[p.y][p.x] === "G" ? " (¡portal!)" : "";
+        const u = out[out.length - 1];
+        if (u && u.t === "avanzar" && !u.extra) { u.n++; u.extra = extra; u.dir = p.dir; return; }
+        out.push({ t: "avanzar", n: 1, dir: p.dir, extra }); return;
+      }
+      if (p.accion === "girar") { const d = (p.dir - dir + 4) % 4 === 1 ? "der" : "izq"; dir = p.dir; f = `${ICONO[d]} ${NOMBRES[d]} (ahora miras hacia ${DIR_PC[p.dir][0]} ${DIR_PC[p.dir][1]})`; }
+      else if (p.accion === "romper") f = `⛏ Romper ${queEs(p.cambio[2])}`;
+      else if (p.accion === "colocar") f = `🧱 Colocar un bloque sobre ${queEs(p.cambio[2])}`;
+      else if (p.accion === "plantar") f = `🌱 Plantar en ${queEs("S")}`;
+      else if (p.accion === "esquilar") f = `✂️ Esquilar ${queEs("W")}`;
+      if (f) out.push({ f });
+      dir = p.dir;
+    });
+    return out.map((o) => o.f || `↑ Avanzar${o.n > 1 ? " " + o.n + " veces" : ""} ${DIR_PC[o.dir][1]}${o.extra}`);
+  }
+  function ideaPC() {
+    const b = nivel.bloques || [], ev = nivel.eventos || [];
+    const extra = (b.includes("plantar") ? " 🌱 Plantar se usa con Pini encima del surco." : "") + (b.includes("esquilar") ? " ✂️ Esquilar se usa con la oveja delante." : "");
+    if (ev.length) return { video: b.includes("sisino") || b.includes("si") ? "si" : null, txt: "Los eventos amarillos «Cuando…» se ponen en marcha solos cada vez que pasa eso (pisar una placa, tener agua delante…). El programa principal solo hace andar a Pini; lo especial va dentro de cada evento. Piensa: ¿qué tiene que hacer Pini cada vez que pasa?" + extra };
+    if (b.includes("mientras")) return { video: "hasta", txt: "«Repetir mientras…» repite lo de dentro mientras se cumpla la condición, sin contar pasos. Por ejemplo: mientras haya camino delante, avanza; cuando se acabe, gira." + extra };
+    if (b.includes("hasta") || b.includes("sisino")) return { video: "si", txt: "Un solo programa dentro de «⚑ Repetir hasta llegar al portal» tiene que servir para todo el camino. Dentro, pregunta con «? Si…» qué hay delante y decide qué hace Pini. Pruébalo con la velocidad Lenta." + extra };
+    if (b.includes("si")) return { video: "si", txt: "Mete un «? Si…» dentro de un Repetir: Pini lo pregunta en cada vuelta y solo hace lo de dentro cuando hace falta." + extra };
+    if (b.includes("repetir")) return { video: "repetir", txt: "Busca el trozo del camino que se repite y mételo dentro de un «⟳ Repetir». Cuenta cuántas veces se repite. Si dentro hay otro trozo que se repite, puedes poner un Repetir dentro de otro." + extra };
+    return { video: "secuencia", txt: "Un programa es una lista de órdenes en orden. Mira hacia dónde mira Pini antes de cada giro: «Girar a la derecha» es la derecha de Pini, no la tuya." + extra };
+  }
+  function videoPC(k) { const v = VIDEOS_PC[k]; return v ? `<p class="pista-video">📺 <a href="${v.url}" target="_blank" rel="noopener">Vídeo: ${v.txt}</a></p>` : ""; }
+  function cajaPC(html) {
+    const p = $("#pc-pista"); if (!p) return;
+    p.hidden = !html;
+    p.innerHTML = html ? `<button type="button" class="pista-cerrar" aria-label="Cerrar la pista">✕</button>${html}` : "";
+    const x = p.querySelector(".pista-cerrar"); if (x) x.onclick = () => cajaPC("");
+    const v = p.querySelector("#pc-ver-demo"); if (v) v.onclick = recorridoPC;
+    if (html) p.scrollTop = 0;
+    if (ws && window.Blockly) setTimeout(() => { try { window.Blockly.svgResize(ws); } catch (e) {} }, 0);
+  }
+  function consejoFalloPC(r) {
+    fallosPC++;
+    const s = r.final, [dx, dy] = M.DIRS ? M.DIRS[s.dir] : [[1, 0], [0, 1], [-1, 0], [0, -1]][s.dir];
+    const fila = s.mapa[s.y + dy], c = fila && fila[s.x + dx] !== undefined ? fila[s.x + dx] : null, b = nivel.bloques || [];
+    const av = $("#pc-aviso"), txt = av && !av.hidden ? av.textContent : ""; if (av) av.hidden = true;
+    let h = (txt ? `<p class="pista-aviso"><b>${esc(txt)}</b></p>` : "") + `<p><b>🔎 Lee esto:</b> Pini se ha quedado mirando hacia <b>${DIR_PC[s.dir][0]} ${DIR_PC[s.dir][1]}</b>. Delante tiene ${queEs(c)}.</p>`;
+    let idea = "";
+    if ((c === "T" || c === "R") && b.includes("romper")) idea = "Aquí le vendría bien «⛏ Romper».";
+    else if ((c === "A" || c === "L") && b.includes("colocar")) idea = "Aquí le vendría bien «🧱 Colocar» antes de avanzar.";
+    else if (c === "W" && b.includes("esquilar")) idea = "Aquí le vendría bien «✂️ Esquilar».";
+    else if (s.mapa[s.y][s.x] === "S" && b.includes("plantar")) idea = "Está encima de un surco sin sembrar: le falta «🌱 Plantar».";
+    else if (c === null || "TRAXLWw".indexOf(c) >= 0) idea = "Por aquí no puede seguir recto: ¿tenía que girar antes o ahora?";
+    else idea = "Delante tiene camino: le han faltado bloques para seguir.";
+    if ((nivel.eventos || []).length) idea += " ¿Lo has puesto dentro del evento «Cuando…» que toca?";
+    else if (b.includes("hasta") || b.includes("mientras")) idea += " ¿Está dentro del bucle, para que lo haga cada vez?";
+    h += `<p>${idea}</p>`;
+    if (fallosPC >= 2) h += `<p>💡 ¿Te atascas? Pulsa <b>Pista</b>${fallosPC >= 3 ? " (la 3.ª enseña el programa y el recorrido 🎬)" : ""}.</p>`;
+    cajaPC(h);
+    $("#pc-btn-pista").classList.toggle("parpadea", fallosPC >= 2);
+  }
+  function darPistaPC() {
+    nivelPistaPC = Math.min(3, nivelPistaPC + 1);
+    $("#pc-btn-pista").classList.remove("parpadea");
+    const idea = ideaPC(), sol = solucionPC();
+    let h = `<p><b>💡 Pista 1 · La idea.</b> ${idea.txt}</p>`;
+    if (sol) h += `<p>Pini empieza mirando hacia ${DIR_PC[nivel.dir || 0][0]} ${DIR_PC[nivel.dir || 0][1]}. Lo que tiene que hacer es:</p><ol>${caminoPC(sol).map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+    if (nivelPistaPC >= 2 && sol) {
+      const conHuecos = sol.main.some((b) => b.cuerpo && !b.fijo) || Object.keys(sol.eventos || {}).length;
+      h += conHuecos ? `<p><b>💡 Pista 2 · El programa con huecos.</b> Tu programa puede tener esta forma. Rellena lo que falta:</p>${progPC(sol, true)}`
+        : `<p><b>💡 Pista 2 · Así empieza el programa:</b></p>${progPC({ main: sol.main.slice(0, Math.ceil(sol.main.length / 2)) }, false)}<p><small>…y sigue tú.</small></p>`;
+    }
+    if (nivelPistaPC >= 3 && sol) {
+      const n = M.contarBloques(sol);
+      h += `<p><b>💡 Pista 3 · Un programa que funciona</b> (${n} bloque${n === 1 ? "" : "s"}${n <= nivel.reto ? ", ¡3 estrellas!" : ""}):</p>${progPC(sol, false)}<p><button type="button" class="btn sec" id="pc-ver-demo">🎬 Ver el recorrido</button></p>`;
+    }
+    h += videoPC(idea.video);
+    if (idea.video === "si" && (nivel.bloques || []).includes("hasta")) h += videoPC("hasta");
+    if (nivelPistaPC < 3) h += `<p><small>Pulsa otra vez «Pista» para más ayuda.</small></p>`;
+    cajaPC(h);
+  }
+  // Línea amarilla que recorre el tablero por el camino de la solución.
+  function recorridoPC() {
+    const t = $("#pc-tablero"), sol = solucionPC(); if (!t || !sol) return;
+    const centro = (x, y) => { const c = t.querySelector(`.pc-celda[data-xy="${x},${y}"]`); return c ? [c.offsetLeft + c.offsetWidth / 2, c.offsetTop + c.offsetHeight / 2] : [0, 0]; };
+    const s0 = M.estadoInicial(nivel), xy = [centro(s0.x, s0.y)];
+    M.simular(nivel, sol).pasos.forEach((p) => { if (p.accion === "avanzar") xy.push(centro(p.x, p.y)); });
+    let svg = $("#pc-demo");
+    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "pc-demo"; t.appendChild(svg); }
+    const g = Math.max(6, t.offsetWidth / nivel.mapa[0].length / 8);
+    svg.setAttribute("viewBox", `0 0 ${t.offsetWidth} ${t.offsetHeight}`);
+    svg.innerHTML = `<polyline fill="none" stroke="#ffd400" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round" opacity=".9" points="${xy.map((p) => p.join(",")).join(" ")}"/><circle r="${g * 1.4}" fill="#c8102e" stroke="#fff" stroke-width="${g / 2}"/>`;
+    const linea = svg.querySelector("polyline"), punta = svg.querySelector("circle");
+    let largo = 0; for (let k = 1; k < xy.length; k++) largo += Math.hypot(xy[k][0] - xy[k - 1][0], xy[k][1] - xy[k - 1][1]);
+    linea.style.strokeDasharray = largo; linea.style.strokeDashoffset = largo; svg.style.display = "";
+    const ms = Math.max(2500, xy.length * 450), t0 = performance.now(), yo = ++demoPC;
+    (function paso(ahora) {
+      if (yo !== demoPC) return;
+      const k = Math.min(1, (ahora - t0) / ms); let r = k * largo, p = xy[0];
+      linea.style.strokeDashoffset = largo - r;
+      for (let i = 1; i < xy.length; i++) { const d = Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]); if (r <= d) { const f = d ? r / d : 0; p = [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f]; break; } r -= d; p = xy[i]; }
+      punta.setAttribute("cx", p[0]); punta.setAttribute("cy", p[1]);
+      if (k < 1) requestAnimationFrame(paso); else setTimeout(() => { if (yo === demoPC) svg.style.display = "none"; }, 4000);
+    })(t0);
+  }
+  function quitarPistasPC() {
+    fallosPC = 0; nivelPistaPC = 0; demoPC++; cajaPC("");
+    const d = $("#pc-demo"); if (d) d.style.display = "none";
+    const b = $("#pc-btn-pista"); if (b) b.classList.remove("parpadea");
+  }
+
   function victoria(prog) {
+    quitarPistasPC();
     const n = M.contarBloques(prog), est = n <= nivel.reto ? 3 : n <= nivel.reto + 2 ? 2 : 1;
     apuntar(clave(ai, ni), est);
     const cod = indicadorDe(ai);

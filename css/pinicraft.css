@@ -62,3 +62,15 @@
 .pc-celda svg { display: block; }
 /* Aspecto de bloques: borde inferior más oscuro en cada casilla */
 .pc-celda { box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.18); }
+/* Pistas (23-dic, como en Programa) */
+#pinicraft .pc-juego .rb-pista { max-height: 300px; overflow: auto; }
+#pc-btn-pista.parpadea { animation: rb-parpadeo 1s ease-in-out infinite; background: #ffd400; color: #14225a; }
+@media (prefers-reduced-motion: reduce) { #pc-btn-pista.parpadea { animation: none; } }
+#pc-demo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+.pista-sub { margin: 6px 0 2px !important; }
+.pb.c-inicio { background: #14225a; }
+.pb.c-ev { background: #e09a00; }
+.pb.t-romper { background: #8d6e63; }
+.pb.t-colocar { background: #c0392b; }
+.pb.t-plantar { background: #5a9e2f; }
+.pb.t-esquilar { background: #b07a3a; }
