@@ -27,6 +27,9 @@ window.Rincones = (function () {
 
   const cursoN = () => (V().curso() === "6º" ? "6" : "5");
   const crea = () => (window.CREA || {})[V().curso()] || [];
+  // Retos ExtraTIC de Crea (voluntarios): no cuentan como pendientes ni para abrir el reto siguiente.
+  const creaExtra = () => (window.CREA_EXTRA || {})[V().curso()] || [];
+  const creaItem = (i) => (String(i)[0] === "x" ? creaExtra()[+String(i).slice(1)] : crea()[+i]);
   const destinoCrea = (a) => `Crea · ${a.sa} ${a.s} · ${a.titulo}`;
   const claveHecho = (a) => `crea-hecho-${cursoN()}-${a.sa}-${a.s}`;
   const claveAbierto = (a) => `crea-abierto-${cursoN()}-${a.sa}-${a.s}`;   // abierto a mano por el profe
@@ -176,7 +179,7 @@ window.Rincones = (function () {
         `<button type="button" class="ac-flag" data-pais="${k}" aria-pressed="${k === pais}"><span>${window.PAISES_AC[k].flag}</span>${k}</button>`).join("")}</div></div>` : "") +
       `<div class="envoltura seccion">${Object.keys(porSA).map((sa) => `
         <h2 class="sa-tit">${sa}</h2>
-        <div class="retos-r">${porSA[sa].map((i) => tarjetaCrea(lista[i], i)).join("")}</div>`).join("")}</div>`;
+        <div class="retos-r">${porSA[sa].map((i) => tarjetaCrea(lista[i], i)).join("")}${AC ? "" : creaExtra().map((x, j) => (x.sa === sa ? tarjetaCrea(x, "x" + j) : "")).join("")}</div>`).join("")}</div>`;
   }
   function paisAC() { try { const p = localStorage.getItem("rumbo-pais-ac"); return window.PAISES_AC && window.PAISES_AC[p] ? p : "Francia"; } catch (e) { return "Francia"; } }
   // Cambia {capital}, {pais}… por los datos del país elegido.
@@ -224,6 +227,12 @@ window.Rincones = (function () {
   }
   // Qué falta para abrir el reto i (o "" si está abierto).
   function bloqueoCrea(i) {
+    if (String(i)[0] === "x") {   // ExtraTIC: abierta con su SA, o aparte con CREA_EXTRATIC_ABIERTO (js/sa-abiertas.js)
+      const a = creaItem(i);
+      if (window.VISTA_TODO || hecho(a) || window.CREA_EXTRATIC_ABIERTO === true) return "";
+      if (window.CREA_EXTRATIC_ABIERTO === false) return "🔒 Reto ExtraTIC: tu profe lo abrirá más adelante.";
+      return window.SA && !window.SA.abierta(a.sa) ? esc(window.SA.aviso(a.sa)) : "";
+    }
     const lista = crea(), a = lista[i], prev = lista[i - 1];
     if (window.VISTA_TODO) return "";   // vista de alumno del profe con todo abierto (js/vista-alumno.js)
     if (window.SA && !window.SA.abierta(a.sa) && !hecho(a)) return esc(window.SA.aviso(a.sa));   // SA cerrada (js/sa-abiertas.js)
@@ -233,15 +242,60 @@ window.Rincones = (function () {
       return `Haz tu autoevaluación del reto anterior (<b>${esc(prev.titulo)}</b>). <button type="button" class="btn sec ae-crea" data-i="${i - 1}">Hacer mi autoevaluación</button>`;
     return "";
   }
+  /* ---------- Crea: introducción con lectura y preguntas (como Piensa) y ruleta de clases (23-dic) ---------- */
+  const claveIntro = (a) => `rumbo-crea-intro-${V().alumno().usuario || "anon"}-${cursoN()}-${a.sa}-${a.s}`;
+  const claveRuleta = (a) => `rumbo-crea-ruleta-${V().alumno().usuario || "anon"}-${cursoN()}-${a.sa}-${a.s}`;
+  const leerLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const ponerLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function introCrea(a) {
+    const t = a.intro, g = leerLS(claveIntro(a)) || {};
+    if (g.ok) return { ok: true };
+    return { ok: false, html: `<div class="crea-intro">
+      <h4>📖 ${esc(t.titulo)}</h4>
+      ${t.texto.map((p) => `<p>${esc(p)}</p>`).join("")}
+      ${t.datos ? `<ul class="crea-datos">${t.datos.map((d) => `<li>${esc(d.t)} <small>(${esc(d.fuente)})</small></li>`).join("")}</ul>` : ""}
+      ${t.videos ? `<ul class="crea-videos-lista">${t.videos.map((v) => `<li><a href="${esc(v.url)}" target="_blank" rel="noopener">▶️ ${esc(v.t)}</a></li>`).join("")}</ul>` : ""}
+      <p class="inds-t">Responde para abrir el reto</p>
+      ${t.preguntas.map((q, k) => `<fieldset class="crea-preg" data-k="${k}"><legend>${k + 1}. ${esc(q.p)}</legend>
+        ${q.op.map((o, n) => `<label><input type="radio" name="cp-${a.sa}-${a.s}-${k}" value="${n}"> ${esc(o)}</label>`).join("")}
+        <span class="crea-preg-ok" aria-live="polite"></span></fieldset>`).join("")}
+      <label class="crea-abierta"><b>${t.preguntas.length + 1}. ${esc(t.abierta)}</b>
+        <textarea rows="3" maxlength="600" placeholder="Escribe tu opinión con tus palabras…">${esc(g.opinion || "")}</textarea></label>
+      <div class="enviar-fila"><button type="button" class="btn crea-intro-ok">Comprobar y abrir el reto</button><span class="estado" aria-live="polite"></span></div>
+    </div>` };
+  }
+  function introResumen(a) {
+    const g = leerLS(claveIntro(a)) || {};
+    return `<details class="crea-pasos"><summary>📖 ${esc(a.intro.titulo)} (lectura)</summary>
+      ${a.intro.texto.map((p) => `<p>${esc(p)}</p>`).join("")}
+      ${a.intro.datos ? `<ul class="crea-datos">${a.intro.datos.map((d) => `<li>${esc(d.t)} <small>(${esc(d.fuente)})</small></li>`).join("")}</ul>` : ""}
+      ${g.opinion ? `<p><b>Tu opinión:</b> ${esc(g.opinion)}</p>` : ""}</details>`;
+  }
+  function ruletaHTML(a, h) {
+    const r = a.ruleta, cl = leerLS(claveRuleta(a));
+    return `<div class="crea-ruleta">
+      <p class="inds-t">🎡 ¿De qué clase son tus datos?</p>
+      <div class="ruleta-caja" aria-live="polite">${cl ? `<b class="ruleta-clase">${esc(cl)}</b>` : `<span class="ruleta-clase">?</span>`}</div>
+      ${cl ? `<p>Busca en ${esc(r.lugar)} la gráfica de <b>${esc(cl)}</b> y apunta lo que ha recogido hasta hoy de ${esc(r.materiales.join(" y "))}.</p>`
+        : h.hecho ? "" : `<button type="button" class="btn ruleta-girar">Girar la ruleta</button><p class="nota-peq">Solo se gira una vez: la clase que salga es la tuya.</p>`}
+    </div>`;
+  }
   function tarjetaCrea(a, i) {
     if (window.ADAPTADO && a.ac) return tarjetaCreaAC(a, i);
     const lista = crea(), h = V().leer()[claveHecho(a)] || {};
     const bloq = bloqueoCrea(i);
     if (bloq) {
-      return `<article class="reto-r bloqueado" data-tipo="crea" data-i="${i}">
-      <div class="reto-r-cab"><span class="ses">${a.sa} · ${a.s}</span><h3>🔒 ${esc(a.titulo)}</h3></div>
+      return `<article class="reto-r bloqueado${a.extratic ? " reto-extra" : ""}" data-tipo="crea" data-i="${i}">
+      <div class="reto-r-cab"><span class="ses">${a.extratic ? `${a.sa} · ExtraTIC (voluntario)` : `${a.sa} · ${a.s}`}</span><h3>🔒 ${esc(a.titulo)}</h3></div>
       <p>${esc(a.que)}</p>
       <p class="aviso-bloq">${bloq}</p>
+    </article>`;
+    }
+    const intro = a.intro && !h.hecho ? introCrea(a) : null;
+    if (intro && !intro.ok) {
+      return `<article class="reto-r" data-tipo="crea" data-i="${i}">
+      <div class="reto-r-cab"><span class="ses">${a.sa} · ${a.s}</span><h3>${esc(a.titulo)}</h3></div>
+      ${intro.html}
     </article>`;
     }
     const rutaGuardada = h.ruta || (V().leer()[`crea-ruta-${cursoN()}-${a.sa}-${a.s}`] || {}).ruta;
@@ -249,10 +303,12 @@ window.Rincones = (function () {
     const rutas = a.rutas.length === 1
       ? `<p class="rutas-todos"><b>Todos:</b> la misma tarea para toda la clase.</p>`
       : `<div class="rutas" role="radiogroup" aria-label="Ruta">${a.rutas.map((t, k) => `<button type="button" role="radio" class="ruta" aria-checked="${rutaGuardada === nombres[k]}" data-ruta="${nombres[k]}"><b>${nombres[k]}</b><span>${esc(t)}</span></button>`).join("")}</div>`;
-    return `<article class="reto-r" data-tipo="crea" data-i="${i}">
-      <div class="reto-r-cab"><span class="ses">${a.sa} · ${a.s}</span><h3>${esc(a.titulo)}</h3></div>
+    return `<article class="reto-r${a.extratic ? " reto-extra" : ""}" data-tipo="crea" data-i="${i}">
+      <div class="reto-r-cab"><span class="ses">${a.extratic ? `${a.sa} · ExtraTIC (voluntario)` : `${a.sa} · ${a.s}`}</span><h3>${esc(a.titulo)}</h3></div>
       <p>${esc(a.que)}</p>
+      ${a.intro ? introResumen(a) : ""}
       ${rutas}
+      ${a.ruleta ? ruletaHTML(a, h) : ""}
       ${a.como_qr ? `<details class="crea-pasos" open><summary>📱 Cómo hacer el código QR</summary><ol>${a.como_qr.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
       ${a.videos ? `<div class="crea-videos"><p class="inds-t">🎬 Vídeos que te ayudan</p><ul>${a.videos.map((v) => `<li><a href="${esc(v.url)}" target="_blank" rel="noopener">▶️ ${esc(v.t)}</a></li>`).join("")}</ul></div>` : ""}
       ${a.entrega ? `<details class="crea-pasos crea-entrega" open><summary>📤 Cómo entregarlo</summary><ol>${a.entrega.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details>` : ""}
@@ -383,7 +439,7 @@ window.Rincones = (function () {
   /* ---------- Clics ---------- */
   raiz.addEventListener("input", (e) => {
     const r = e.target.closest(".ac-resp"); if (!r) return;
-    const caja = r.closest(".reto-r"), a = crea()[+caja.dataset.i], q = a.ac.preguntas[+r.dataset.k], ok = r.parentElement.querySelector(".ac-ok");
+    const caja = r.closest(".reto-r"), a = creaItem(caja.dataset.i), q = a.ac.preguntas[+r.dataset.k], ok = r.parentElement.querySelector(".ac-ok");
     ok.textContent = r.value.trim() && respuestaOk(q, r.value) ? "✅" : "";
   });
   raiz.addEventListener("click", async (e) => {
@@ -391,9 +447,44 @@ window.Rincones = (function () {
     if (oir) { e.preventDefault(); if (window.LeerAC) window.LeerAC(oir.dataset.oir); return; }
     const dx = e.target.closest(".ac-docx");
     if (dx) {
-      const a = crea()[+dx.closest(".reto-r").dataset.i], q = a && a.ac, al = V().alumno();
+      const a = creaItem(dx.closest(".reto-r").dataset.i), q = a && a.ac, al = V().alumno();
       if (q) window.FichaDocx({ titulo: `${q.facil} · ${paisAC()}`, nombre: al.nombre, clase: al.clase, pasos: q.pasos, ficha: rellenar(q.ficha),
         preguntas: q.preguntas.map((x) => x[0]), archivo: `Ficha ${a.sa} ${a.s} ${paisAC()}${al.nombre ? " " + al.nombre : ""}`.replace(/[\\/:*?"<>|]/g, "") });
+      return;
+    }
+    const io = e.target.closest(".crea-intro-ok");
+    if (io) {
+      const caja = io.closest(".reto-r"), a = creaItem(caja.dataset.i), t = a.intro;
+      let mal = 0, sin = 0;
+      caja.querySelectorAll(".crea-preg").forEach((f) => {
+        const q = t.preguntas[+f.dataset.k], m = f.querySelector("input:checked"), ok = f.querySelector(".crea-preg-ok");
+        if (!m) { sin++; ok.textContent = ""; return; }
+        const bien = +m.value === q.ok; if (!bien) mal++;
+        ok.textContent = bien ? "✅" : "❌ Vuelve a leer el texto.";
+      });
+      const op = (caja.querySelector(".crea-abierta textarea") || {}).value || "";
+      if (sin) { estado(caja, "Responde a todas las preguntas.", "error"); return; }
+      if (mal) { estado(caja, "Alguna respuesta no es correcta. Lee otra vez los datos y prueba de nuevo.", "error"); return; }
+      if (op.trim().length < 15) { estado(caja, "Escribe tu opinión con una frase completa (al menos 15 letras).", "error"); return; }
+      ponerLS(claveIntro(a), { ok: true, opinion: op.trim() });
+      pintarCrea();
+      const nueva = raiz.querySelector(`.reto-r[data-i="${caja.dataset.i}"]`);
+      if (nueva) nueva.scrollIntoView({ block: "start" });
+      return;
+    }
+    const rg = e.target.closest(".ruleta-girar");
+    if (rg) {
+      const caja = rg.closest(".reto-r"), a = creaItem(caja.dataset.i), L = a.ruleta.clases, el = caja.querySelector(".ruleta-clase");
+      if (leerLS(claveRuleta(a))) { pintarCrea(); return; }
+      rg.disabled = true;
+      const fin = L[Math.floor(Math.random() * L.length)];
+      let n = 0; const vueltas = 18 + Math.floor(Math.random() * 8);
+      const paso = () => {
+        el.textContent = n >= vueltas ? fin : L[n % L.length];
+        if (n++ < vueltas) setTimeout(paso, 60 + n * 9);
+        else { ponerLS(claveRuleta(a), fin); setTimeout(pintarCrea, 900); }
+      };
+      paso();
       return;
     }
     const aeb = e.target.closest(".ae-crea");
@@ -462,7 +553,7 @@ window.Rincones = (function () {
     }
     const fin = e.target.closest(".terminar");
     if (fin) {
-      const caja = fin.closest(".reto-r"), a = crea()[+caja.dataset.i];
+      const caja = fin.closest(".reto-r"), a = creaItem(caja.dataset.i);
       if (faltanDatos()) { estado(caja, avisoDatos, "error"); return; }
       const rb = caja.querySelector('.ruta[aria-checked="true"]');
       let ruta = a.rutas.length === 1 ? "Todos" : rb ? rb.dataset.ruta : "", respuestas = null;
@@ -473,11 +564,17 @@ window.Rincones = (function () {
         ruta = `Adaptada · ${paisAC()} · ${bien} de ${respuestas.length} bien (${respuestas.join(", ")})`;
       }
       if (!ruta) { estado(caja, "Marca primero la ruta que has hecho.", "error"); return; }
+      if (a.ruleta && !window.ADAPTADO) {
+        const cl = leerLS(claveRuleta(a));
+        if (!cl) { estado(caja, "Gira primero la ruleta para saber de qué clase son tus datos.", "error"); return; }
+        ruta += " · Clase " + cl;
+      }
+      if (a.intro && !window.ADAPTADO) { const g = leerLS(claveIntro(a)) || {}; if (g.opinion) ruta += " · Opinión: " + g.opinion.replace(/\s+/g, " ").slice(0, 300); }
       fin.disabled = true; estado(caja, "Enviando…", "");
       V().registrar(claveHecho(a), Object.assign({ nota: "✓ Terminado", hecho: true, ruta, pantalla: "Crea", actividad: a.titulo }, respuestas ? { respuestas } : {}), true);
       await V().enviar({ destino: destinoCrea(a), ciudad: a.titulo, personaje: "Crea", programa: "Terminado · " + ruta });
       pintarCrea();
-      if (!window.ADAPTADO) { await Autoeval.asegurar(Autoeval.etapaCrea(a)); pintarCrea(); }
+      if (!window.ADAPTADO && !a.extratic) { await Autoeval.asegurar(Autoeval.etapaCrea(a)); pintarCrea(); }
       const sig = raiz.querySelector(`.reto-r[data-i="${+caja.dataset.i + 1}"]`);
       if (sig) sig.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -490,7 +587,7 @@ window.Rincones = (function () {
     if (!notas.length) { estado(caja, "Elige una nota de 0 a 5 en al menos un indicador.", "error"); return; }
     const tipo = caja.dataset.tipo, filas = [];
     if (tipo === "crea") {
-      const a = crea()[+caja.dataset.i];
+      const a = creaItem(caja.dataset.i);
       const rb = caja.querySelector('.ruta[aria-checked="true"]');
       const ruta = a.rutas.length === 1 ? "Todos" : rb ? rb.dataset.ruta : "";
       if (a.rutas.length > 1 && !ruta) { estado(caja, "Elige primero tu ruta.", "error"); return; }
@@ -565,7 +662,7 @@ window.Rincones = (function () {
       if (g.aventura) return Object.assign(g, { media: Math.round(media*10)/10, completa, ganada: completa && media >= 2.5 });
       // Crea: la insignia se gana al marcar el reto como terminado y hacer su autoevaluación.
       if (g.hechoCrea) {
-        const ca = crea().find((x) => destinoCrea(x) === g.destino);
+        const ca = crea().concat(creaExtra()).find((x) => destinoCrea(x) === g.destino);
         const auto = !ca || Autoeval.hecha(Autoeval.etapaCrea(ca).etapa);
         return Object.assign(g, { media: 5, completa, crea: true, faltaAuto: !auto, ganada: completa && auto });
       }
@@ -635,7 +732,7 @@ window.Rincones = (function () {
         });
         // Restaura también los retos de Crea terminados, aunque se haya cambiado de navegador o dispositivo.
         (j.hechos || []).forEach(h => {
-          const a = crea().find(x => destinoCrea(x) === h[0]);
+          const a = crea().concat(creaExtra()).find(x => destinoCrea(x) === h[0]);
           // «Desbloqueo del profe»: el profe le ha abierto este reto a mano desde el panel.
           if (a && /^Desbloqueo/.test(String(h[1] || ""))) { V().registrar(claveAbierto(a), { nota: "abierto", abierto: true, fecha: h[2] || "" }, true); return; }
           if (a) V().registrar(claveHecho(a), { nota: "✓ Terminado", hecho: true,

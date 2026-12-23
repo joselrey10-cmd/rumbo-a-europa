@@ -889,3 +889,20 @@ html.adaptado #texto-objetivo, html.adaptado #rb-texto-reto { font-size: 22px; }
 .modo-experto { box-shadow: 0 0 0 3px color-mix(in srgb, var(--modo) 25%, transparent); }
 #rb-lista-metas li small { display: block; font-size: 12px; color: var(--ink-soft); margin-left: 30px; }
 #rb-lista-metas li.tormenta { color: #5a4a00; background: #fff4c2; border-radius: 8px; padding: 2px 8px; font-weight: 700; }
+/* Crea: lectura con preguntas, ruleta de clases y retos ExtraTIC (23-dic) */
+.crea-intro { background: var(--paper); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.crea-intro h4 { margin: 0; font-size: 18px; }
+.crea-intro p { margin: 0; }
+.crea-datos { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.crea-datos small { color: var(--ink-soft); }
+.crea-videos-lista { list-style: none; margin: 0; padding: 0; }
+.crea-preg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; display: grid; gap: 4px; }
+.crea-preg legend { font-weight: 700; padding: 0 4px; }
+.crea-preg label { cursor: pointer; }
+.crea-preg-ok { font-size: 14px; }
+.crea-abierta { display: grid; gap: 6px; }
+.crea-abierta textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); }
+.crea-ruleta { background: var(--paper); border-radius: 12px; padding: 10px 14px; margin: 8px 0; text-align: center; }
+.ruleta-caja { font-size: 34px; margin: 6px auto; width: 140px; height: 70px; border-radius: 50%; display: grid; place-items: center; border: 4px dashed var(--accent, #f5b301); }
+.crea-ruleta .nota-peq { font-size: 13px; color: var(--ink-soft); margin: 4px 0 0; }
+.reto-extra { border-style: dashed; }

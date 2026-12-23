@@ -26,7 +26,7 @@
   window.INDICADORES_AC = {
     "5º": {
       "1.1.1": "Busca, con ayuda, la capital, el idioma y cómo se dice «hola» en la ficha de su país (la lee o la escucha con 🔊) y lo escribe en Crea.", // 1.º 1.1.1
-      "1.1.2": "Encuentra, con ayuda, el nombre o un dato de un pájaro del patio y lo escribe con una o dos palabras.", // 1.º 1.1.1-1.1.2
+      "1.1.2": "Encuentra, con ayuda, un dato de reciclaje (papel o plástico) y lo escribe con una o dos palabras o un número.", // 1.º 1.1.1-1.1.2
       "1.1.3": "Dice, con ayuda, si algo de internet es verdad o mentira y pregunta a un adulto cuando no lo sabe.", // 1.º 1.1.1
       "1.1.4": "Reconoce el icono del navegador y lo abre, y no pulsa anuncios ni premios trampa.", // 1.º 1.1.3
       "1.1.5": "Escucha con 🔊 cómo se dice «hola» en la lengua de su país, lo repite y lo escribe.", // 1.º 1.1.1
@@ -43,7 +43,7 @@
       "2.3.1": "Escribe su nombre y un dato de su país en el documento del equipo sin borrar lo de los demás.", // 1.º 3.1.1
       "2.3.2": "Dice o escribe su frase (capital y «hola») para el guion del pódcast del equipo.", // 1.º 3.1.1
       "3.1.1": "Escribe palabras o frases cortas en su ficha o en un correo siguiendo un modelo.", // 1.º 3.1.1
-      "3.1.2": "Pone, con ayuda, un dibujo y una palabra sobre el ahorro de luz o agua en su sitio del cartel.", // 1.º 3.1.1
+      "3.1.2": "Escribe, con ayuda, un número de reciclaje en una casilla de la tabla.", // 1.º 3.1.1
       "3.1.3": "Hace un cartel sencillo («Europa cuida») con una palabra y un dibujo, siguiendo un modelo.", // 1.º 3.1.2
       "3.1.4": "Graba con ayuda su frase con su voz (botón rojo ⏺️ y parar ⏹️) y la escucha.", // 1.º 3.1.1
       "3.2.1": "Pone flechas en orden para que Pini llegue a la bandera en las primeras pantallas de Programa (Madrid, Lisboa, París y Roma).", // 1.º 3.2.1
@@ -73,7 +73,7 @@
       "4.3.3": "No abre correos ni archivos de personas que no conoce y nunca da su contraseña por correo.", // 1.º 4.1.2
       "4.3.4": "Usa los dispositivos de forma responsable: se sienta bien, descansa de la pantalla y cuida el material.", // 1.º 4.2.2
       "5.1.1": "Abre la aplicación que indica el docente desde su icono.", // 1.º 5.1.3
-      "5.1.2": "Elige, con ayuda, la aplicación correcta entre dos iconos (Canva para el cartel o la web del código QR).", // 1.º 5.1.3
+      "5.1.2": "Elige, con ayuda, la aplicación correcta entre dos iconos (tabla o cartel).", // 1.º 5.1.3
       "5.1.3": "Elige con ayuda un botón o sensor de la micro:bit.", // 1.º 5.1.2
       "5.2.1": "Cuando Pini o el robot no llegan a la bandera, cambia una flecha y lo vuelve a probar hasta conseguirlo.", // 1.º 5.1.2
       "5.2.2": "Si el ordenador no funciona, avisa al docente o prueba a cerrar y volver a abrir la aplicación.", // 1.º 5.1.1
@@ -125,9 +125,9 @@
         preguntas: [["¿Qué apagamos?", "=luz|la luz"], ["¿Qué cerramos?", "=grifo|el grifo"]]
       },
       "SA2-S2": {
-        facil: "Mi cartel: un pájaro del patio", pasos: ["🐦 Elige un pájaro del patio con tu profe.", "🎨 Haz su cartel en Canva con su foto.", "📱 Pon el código QR y prueba que funciona."],
-        ficha: "🐦 En el patio del cole viven pájaros como el gorrión y el mirlo. Con un código QR 📱 vemos información del pájaro.",
-        preguntas: [["¿Qué animales hay en el patio?", "=pájaros|pajaros|pájaro|pajaro|aves|ave"], ["¿Qué código ponemos en el cartel?", "=qr|código qr|codigo qr"]]
+        facil: "Reciclamos en el cole", pasos: ["👀 Mira la ficha.", "🔊 Escucha la ficha.", "✏️ Escribe una palabra."],
+        ficha: "♻️ En el cole separamos 📄 el papel y el cartón y 🧴 los plásticos en el punto limpio. 🍎 Los restos de fruta y verdura van a la compostadora.",
+        preguntas: [["¿Qué separamos además del plástico?", "=papel|carton|el papel|el carton"], ["¿Dónde echamos los restos de fruta?", "=compostadora|la compostadora|compost"]]
       },
       "SA3-S1": {
         facil: "Mi frase del pódcast", pasos: ["👀 Mira la ficha.", "🔊 Escucha la ficha.", "✏️ Escribe una palabra."],

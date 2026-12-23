@@ -7,7 +7,7 @@
 window.INDICADORES_FAMILIAS = {
   "5º": {
     "1.1.1": "Busca información en Internet con palabras clave y copia solo lo que necesita.",
-    "1.1.2": "Busca información de un ave del patio en una web fiable y dice de dónde la saca.",
+    "1.1.2": "Encuentra datos de reciclaje y apunta de dónde los ha sacado.",
     "1.1.3": "Comprueba un dato en otra web y sabe decir cuál es más fiable.",
     "1.1.4": "Distingue en una web el contenido de la publicidad y entiende los botones del navegador.",
     "1.1.5": "Busca y comprueba expresiones sencillas en el idioma de su país.",
@@ -24,7 +24,7 @@ window.INDICADORES_FAMILIAS = {
     "2.3.1": "Trabaja en un documento compartido sin borrar lo que han hecho los demás.",
     "2.3.2": "Escribe su parte de un guion compartido y comenta la de un compañero.",
     "3.1.1": "Da formato a un documento de Word (título, viñetas, imagen) y lo guarda en PDF.",
-    "3.1.2": "Pone en su cartel datos de ahorro de energía o agua, ordenados y con su fuente.",
+    "3.1.2": "Hace una tabla y un gráfico en Excel.",
     "3.1.3": "Diseña un cartel en Canva que se lee bien.",
     "3.1.4": "Graba y edita su voz para un pódcast.",
     "3.2.1": "Programa a Pini con secuencias de pasos y giros.",
@@ -78,8 +78,8 @@ window.INDICADORES_FAMILIAS = {
     "2.2.1": "Comparte su trabajo por OneDrive o Teams y comprueba que se abre.",
     "2.2.2": "Crea un código QR que funciona.",
     "2.3.1": "Trabaja en un documento compartido sin borrar lo de los demás.",
-    "2.3.2": "Apunta su parte en una lista compartida con su equipo sin borrar la de los demás.",
-    "3.1.1": "Pone en su cartel de Canva una tabla o un gráfico con datos de ahorro.",
+    "2.3.2": "Completa con su equipo una tabla de Excel compartida.",
+    "3.1.1": "Hace en Excel una tabla y un gráfico con título.",
     "3.1.2": "Diseña un cartel en Canva que se lee bien.",
     "3.1.3": "Graba y edita su voz para un pódcast.",
     "3.1.4": "Hace con su equipo una presentación de PowerPoint cuidada.",

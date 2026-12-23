@@ -39,6 +39,8 @@ window.Profe = (function () {
   function catalogo(c, a) {
     const L = [], ac = !!(a && esAC(a));
     ((window.CREA || {})[c] || []).forEach((a) => L.push({ rincon: "crea", titulo: `${a.sa} ${a.s} · ${a.titulo}`, destino: `Crea · ${a.sa} ${a.s} · ${a.titulo}`, ciudad: a.titulo, inds: a.ind }));
+    // Retos ExtraTIC de Crea (voluntarios, 23-dic): se ven y se puntúan, pero no cuentan como pendientes ni para insignias.
+    if (!ac) ((window.CREA_EXTRA || {})[c] || []).forEach((a) => L.push({ rincon: "crea", extra: true, titulo: `${a.sa} ${a.s} · ${a.titulo}`, destino: `Crea · ${a.sa} ${a.s} · ${a.titulo}`, ciudad: a.titulo, inds: a.ind }));
     (window.PROG_NIVELES || []).forEach((n, i) => {
       if (ac && n.aventura !== 0) return;
       const cod = ((window.INDICADOR_PROGRAMACION || {})[c] || {})[n.ciudad];
@@ -181,9 +183,9 @@ window.Profe = (function () {
   function resumen(a, c) {
     const cat = catalogo(c, a), out = {};
     RINC.forEach((r) => {
-      const notas = [], total = cat.filter((x) => x.rincon === r.id).reduce((n, x) => n + indsAl(x, a).length, 0);
+      const notas = [], total = cat.filter((x) => x.rincon === r.id && !x.extra).reduce((n, x) => n + indsAl(x, a).length, 0);
       cat.filter((x) => x.rincon === r.id).forEach((x) => indsAl(x, a).forEach((cod) => { const v = a.notas[columna(x.destino, cod)]; if (v !== undefined) notas.push(v); }));
-      out[r.id] = { retos: r.id === "crea" ? cat.filter((x) => x.rincon === "crea" && a.terminados && a.terminados[x.destino.slice(0, 60)]).length : 0, nRetos: cat.filter((x) => x.rincon === r.id).length, hechas: notas.length, total, bajas: notas.filter((v) => v <= SUSP && !(r.id === "prog" && v % 1 !== 0)).length, media: notas.length ? Math.round(notas.reduce((s, v) => s + v, 0) / notas.length * 10) / 10 : null };
+      out[r.id] = { retos: r.id === "crea" ? cat.filter((x) => x.rincon === "crea" && a.terminados && a.terminados[x.destino.slice(0, 60)]).length : 0, nRetos: cat.filter((x) => x.rincon === r.id && !x.extra).length, hechas: notas.length, total, bajas: notas.filter((v) => v <= SUSP && !(r.id === "prog" && v % 1 !== 0)).length, media: notas.length ? Math.round(notas.reduce((s, v) => s + v, 0) / notas.length * 10) / 10 : null };
     });
     return out;
   }
@@ -898,6 +900,7 @@ window.Profe = (function () {
       return rs.filter(sinProfe).some((r) => (r.val || 0) >= 3 || (x.rincon === "prog" && (r.est || 0) >= 1));
     };
     catalogo(c, a).forEach((x) => {
+      if (x.extra) return;   // ExtraTIC: voluntario, sin insignia
       const o = out[x.rincon] = out[x.rincon] || { ganadas: 0, total: 0 };
       if ((x.rincon === "prog" && !x.terminable) || x.rincon === "rob") { const k = x.rincon + "|" + x.grupo; (aventuras[k] = aventuras[k] || { o, items: [] }).items.push(x); return; }
       const inds = x.inds; if (!inds.length) return;
@@ -1057,13 +1060,13 @@ window.Profe = (function () {
         <span class="p-trab-est">${ult ? `✓ Llave enviada${llave ? " · " + esc(llave) : ""} · ${fechaCorta(ult.fecha)}` : "Sin llave"}</span>
         <span class="p-trab-dat">${Object.keys(porInd).map((k) => `<span class="cod-p">${esc(k)}</span> ${porInd[k]}`).join(" · ")}</span></div></div>`;
     }).join("");
-    const nCrea = crea.filter((x) => (a.terminados || {})[x.destino.slice(0, 60)] || filas.some((r) => r.act === x.destino.slice(0, 60) && /^Terminado/.test(r.prog))).length;
+    const nCrea = crea.filter((x) => !x.extra).filter((x) => (a.terminados || {})[x.destino.slice(0, 60)] || filas.some((r) => r.act === x.destino.slice(0, 60) && /^Terminado/.test(r.prog))).length;
     const nPiensa = (window.PIENSA || []).filter((p) => filas.some((r) => r.act === `Piensa · ${p.titulo}`.slice(0, 60) && sinProfe(r))).length;
     const totIns = Object.keys(ins).reduce((s, k) => s + ins[k].total, 0), ganIns = Object.keys(ins).reduce((s, k) => s + ins[k].ganadas, 0);
     const caja = (r, valor, sub) => `<div style="--rc:${r.color}"><b>${r.nombre}</b><span>${valor}</span><small>${sub}</small></div>`;
     const ri = (id) => RINC.find((r) => r.id === id), insTxt = (id) => ins[id] ? ` · 🏅 ${ins[id].ganadas}/${ins[id].total}` : "";
     return `<div class="p-resumen">
-        ${caja(ri("crea"), `${nCrea}/${crea.length}`, "retos terminados" + insTxt("crea"))}
+        ${caja(ri("crea"), `${nCrea}/${crea.filter((x) => !x.extra).length}`, "retos terminados" + insTxt("crea"))}
         ${caja(ri("prog"), `<span data-sup-prog="${supProg}">${supProg}/${niveles.length}</span>`, "pantallas superadas" + insTxt("prog"))}
         ${caja(ri("rob"), `${supRob}/${totRob}`, "retos superados" + insTxt("rob"))}
         ${caja(ri("piensa"), `${nPiensa}/${(window.PIENSA || []).length}`, "llaves enviadas" + insTxt("piensa"))}
@@ -1098,7 +1101,7 @@ window.Profe = (function () {
     // Crea y Piensa: actividad a actividad.
     cat.filter((x) => (x.rincon === "crea" || x.rincon === "piensa" || x.terminable) && x.inds.length).forEach((x) => {
       const L = out[x.rincon];
-      if (!hechaPor(a, x)) { if (m[x.destino]) L.push(x.rincon === "crea" || x.terminable ? `Termina el reto «${x.titulo}».` : `Haz la actividad «${x.titulo}» y envía tu llave.`); return; }
+      if (!hechaPor(a, x)) { if (m[x.destino] && !x.extra) L.push(x.rincon === "crea" || x.terminable ? `Termina el reto «${x.titulo}».` : `Haz la actividad «${x.titulo}» y envía tu llave.`); return; }
       const b = indsAl(x, a).filter((cod) => nota(x, cod) !== undefined && nota(x, cod) <= SUSP);
       if (b.length) L.push(`Mejora «${x.titulo}». Tienes 2 o menos en:\n${b.map((cod) => `   - ${cod} ${corto(textoInd(c, cod, a), 110)} (${String(nota(x, cod)).replace(".", ",")})`).join("\n")}`);
     });

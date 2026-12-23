@@ -11,6 +11,9 @@
 window.SA_ABIERTAS = ["SA1"];
 // Actividades «ExtraTIC» de Piensa: abiertas todo el curso (lo pidió el profe el 24-nov). false = cerradas.
 window.EXTRATIC_ABIERTO = true;
+// Retos ExtraTIC de Crea (23-dic, p. ej. «Las aves de nuestro patio» en la SA2): sin poner nada se abren con su SA.
+// true = abiertos ya aunque su SA esté cerrada · false = cerrados aunque su SA esté abierta.
+// window.CREA_EXTRATIC_ABIERTO = true;
 /* ★ PIENSA POR TRIMESTRES (22-dic-2026, pedido del profe) ★
    Cada parada de Piensa es de un trimestre, en 5.º y 6.º (no se mira su SA ni si es ExtraTIC).
    Dentro de cada trimestre van en orden: la siguiente se abre al superar la anterior (js/piensa-orden.js).

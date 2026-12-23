@@ -53,7 +53,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S1",
    "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con algún dato o cifra de ahorro y su fuente.",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua.",
    "rutas": [
     "Cartel sencillo con letras e iconos",
     "Cartel complejo con letras, iconos, imágenes y fondos",
@@ -62,7 +62,6 @@ window.CREA = {
    "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
     "1.2.3",
-    "3.1.2",
     "3.1.3",
     "3.3.2",
     "5.1.2"
@@ -88,52 +87,109 @@ window.CREA = {
   {
    "sa": "SA2",
    "s": "S2",
-   "titulo": "Las aves de nuestro patio",
-   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Busca la información en una web fiable y compruébala en otra. Aprendes a hacer el QR en una web.",
+   "titulo": "Datos que cuidan Europa",
+   "que": "Lee los datos de Europa sobre la basura, responde y se abre el reto: la ruleta te da una clase del cole; en el punto limpio buscas su gráfica de papel/cartón y plásticos, pasas a Excel lo recogido hasta hoy, haces una gráfica y piensas cómo consumir menos.",
    "rutas": [
-    "Cartel con el nombre del ave, una foto y el QR",
-    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
-    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
+    "Tabla en Excel con lo recogido hasta hoy de papel/cartón y de plásticos de tu clase y una gráfica de columnas",
+    "Además, pon título a la gráfica y a los ejes y escribe 2 ideas para consumir menos papel y plástico",
+    "Además, compara tu clase con la de un compañero y comprueba uno de los datos de Europa en la web de Eurostat"
    ],
-   "como_qr": [
-    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
-    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
-    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
-    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
-   ],
-   "extra": "Haz otro QR que lleve a un vídeo o al canto de tu ave.",
+   "extra": "Pregunta en casa cuánto papel y plástico tiráis en una semana y compáralo con tu clase.",
+   "intro": {
+    "titulo": "Europa y su basura",
+    "texto": [
+     "Cada día tiramos papel, envases de plástico y restos de comida. Si los separamos bien, se reciclan y se fabrican cosas nuevas sin gastar tantos árboles ni petróleo. Si no, acaban en un vertedero, se queman o llegan a los ríos y al mar.",
+     "En nuestro cole separamos el papel y cartón y los plásticos en el punto limpio, y los restos de fruta y verdura van a la compostadora para hacer abono para las plantas. Mira estos datos de Europa:"
+    ],
+    "datos": [
+     {
+      "t": "En 2024 cada persona de la Unión Europea generó 517 kg de basura en casa, y solo se recicló el 48,1 %: menos de la mitad.",
+      "fuente": "Eurostat, 2026"
+     },
+     {
+      "t": "En 2023 cada persona tiró 177,8 kg de envases. Unos 4 de cada 10 kg (el 40,4 %) eran de papel y cartón.",
+      "fuente": "Eurostat, 2025"
+     },
+     {
+      "t": "En 2023 solo se recicló el 42,1 % de los envases de plástico.",
+      "fuente": "Eurostat, 2025"
+     },
+     {
+      "t": "Cada año acaban en suelos, ríos y océanos entre 19 y 23 millones de toneladas de plástico.",
+      "fuente": "ONU Medio Ambiente, citado por el Parlamento Europeo"
+     }
+    ],
+    "videos": [
+     {
+      "t": "Reducir, reutilizar y reciclar (Happy Learning)",
+      "url": "https://www.youtube.com/watch?v=cvakvfXj0KE"
+     }
+    ],
+    "preguntas": [
+     {
+      "p": "¿Cuánta basura generó en casa cada persona de la Unión Europea en 2024?",
+      "op": [
+       "51 kg",
+       "517 kg",
+       "5.170 kg"
+      ],
+      "ok": 1
+     },
+     {
+      "p": "¿Qué parte de los envases de plástico se recicló en 2023?",
+      "op": [
+       "Casi todos (más del 90 %)",
+       "Menos de la mitad (el 42,1 %)",
+       "Ninguno"
+      ],
+      "ok": 1
+     }
+    ],
+    "abierta": "¿Qué crees que podemos hacer en clase y en casa para gastar menos papel y plástico?"
+   },
+   "ruleta": {
+    "clases": [
+     "1ºA",
+     "1ºB",
+     "2ºA",
+     "2ºB",
+     "3ºA",
+     "3ºB",
+     "4ºA",
+     "4ºB",
+     "5ºA",
+     "5ºB",
+     "6ºA",
+     "6ºB"
+    ],
+    "lugar": "el punto limpio del cole",
+    "materiales": [
+     "papel/cartón",
+     "plásticos"
+    ]
+   },
    "videos": [
     {
-     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
-     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+     "t": "Gráficas en Excel para 5.º de Primaria (Profesor Ed)",
+     "url": "https://www.youtube.com/watch?v=uPUQRM8d0GE"
     },
     {
-     "t": "Crear un QR gratis en QRCode Monkey",
-     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
-    },
-    {
-     "t": "Aves comunes de la Península Ibérica y sus cantos",
-     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
-    },
-    {
-     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
-     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+     "t": "Crear una gráfica de columnas en Excel Online (Eduportia)",
+     "url": "https://www.youtube.com/watch?v=nY6SApPaCI4"
     }
    ],
    "entrega": [
     "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
-    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
-    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
-    "Mete ese PDF en la carpeta «canva».",
-    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «excel» (si ya la tienes, usa la misma).",
+    "Guarda ahí tu Excel con el nombre datos-reciclaje_nombre. Debajo de la gráfica escribe qué podemos hacer para consumir menos papel y plástico.",
+    "Envía el Excel a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ],
    "ind": [
     "1.1.2",
     "1.1.3",
     "1.2.3",
-    "2.2.2",
-    "3.1.3",
-    "3.3.2"
+    "3.1.2",
+    "5.1.2"
    ]
   },
   {
@@ -212,7 +268,7 @@ window.CREA = {
    "sa": "SA2",
    "s": "S1",
    "titulo": "Europa cuida, yo cuido",
-   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con título, información, imagen y una tabla o gráfico con datos de ahorro (y de dónde salen).",
+   "que": "Cartel individual en Canva sobre el ahorro de energía o de agua, con título, información e imagen.",
    "rutas": [
     "Cartel sencillo con letras e iconos",
     "Cartel complejo con letras, iconos, imágenes y fondos",
@@ -220,7 +276,6 @@ window.CREA = {
    ],
    "extra": "Añade a tu cartel un consejo más para ahorrar en casa y enséñaselo a tu familia.",
    "ind": [
-    "3.1.1",
     "3.1.2",
     "3.3.1",
     "3.4.1",
@@ -247,52 +302,109 @@ window.CREA = {
   {
    "sa": "SA2",
    "s": "S2",
-   "titulo": "Las aves de nuestro patio",
-   "que": "Cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Apunta tu ave y la web del QR en la lista compartida de tu tripulación. Aprendes a hacer el QR en una web.",
+   "titulo": "Datos que cuidan Europa",
+   "que": "Lee los datos de Europa sobre la basura, responde y se abre el reto: la ruleta te da una clase del cole; en el punto limpio buscas su gráfica de papel/cartón y plásticos, la pasáis al Excel compartido de la tripulación con lo recogido hasta hoy, hacéis una gráfica y pensáis cómo consumir menos.",
    "rutas": [
-    "Cartel con el nombre del ave, una foto y el QR",
-    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
-    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
+    "Pon los datos de tu clase en el Excel compartido de tu tripulación (una fila por clase) y haz una gráfica de columnas",
+    "Además, gráfica con título, ejes y colores, y 2 ideas para consumir menos papel y plástico",
+    "Además, compara las clases de tu tripulación, explica cuál recoge más y comprueba un dato de Europa en otra web fiable"
    ],
-   "como_qr": [
-    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
-    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
-    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
-    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
-   ],
-   "extra": "Haz otro QR que lleve a un vídeo o al canto de tu ave.",
+   "extra": "Pregunta en casa cuánto papel y plástico tiráis en una semana y compáralo con tu clase.",
+   "intro": {
+    "titulo": "Europa y su basura",
+    "texto": [
+     "Cada día tiramos papel, envases de plástico y restos de comida. Si los separamos bien, se reciclan y se fabrican cosas nuevas sin gastar tantos árboles ni petróleo. Si no, acaban en un vertedero, se queman o llegan a los ríos y al mar.",
+     "En nuestro cole separamos el papel y cartón y los plásticos en el punto limpio, y los restos de fruta y verdura van a la compostadora para hacer abono para las plantas. Mira estos datos de Europa:"
+    ],
+    "datos": [
+     {
+      "t": "En 2024 cada persona de la Unión Europea generó 517 kg de basura en casa, y solo se recicló el 48,1 %: menos de la mitad.",
+      "fuente": "Eurostat, 2026"
+     },
+     {
+      "t": "En 2023 cada persona tiró 177,8 kg de envases. Unos 4 de cada 10 kg (el 40,4 %) eran de papel y cartón.",
+      "fuente": "Eurostat, 2025"
+     },
+     {
+      "t": "En 2023 solo se recicló el 42,1 % de los envases de plástico.",
+      "fuente": "Eurostat, 2025"
+     },
+     {
+      "t": "Cada año acaban en suelos, ríos y océanos entre 19 y 23 millones de toneladas de plástico.",
+      "fuente": "ONU Medio Ambiente, citado por el Parlamento Europeo"
+     }
+    ],
+    "videos": [
+     {
+      "t": "Reducir, reutilizar y reciclar (Happy Learning)",
+      "url": "https://www.youtube.com/watch?v=cvakvfXj0KE"
+     }
+    ],
+    "preguntas": [
+     {
+      "p": "¿Cuánta basura generó en casa cada persona de la Unión Europea en 2024?",
+      "op": [
+       "51 kg",
+       "517 kg",
+       "5.170 kg"
+      ],
+      "ok": 1
+     },
+     {
+      "p": "¿Qué parte de los envases de plástico se recicló en 2023?",
+      "op": [
+       "Casi todos (más del 90 %)",
+       "Menos de la mitad (el 42,1 %)",
+       "Ninguno"
+      ],
+      "ok": 1
+     }
+    ],
+    "abierta": "¿Qué crees que podemos hacer en clase y en casa para gastar menos papel y plástico?"
+   },
+   "ruleta": {
+    "clases": [
+     "1ºA",
+     "1ºB",
+     "2ºA",
+     "2ºB",
+     "3ºA",
+     "3ºB",
+     "4ºA",
+     "4ºB",
+     "5ºA",
+     "5ºB",
+     "6ºA",
+     "6ºB"
+    ],
+    "lugar": "el punto limpio del cole",
+    "materiales": [
+     "papel/cartón",
+     "plásticos"
+    ]
+   },
    "videos": [
     {
-     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
-     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+     "t": "Gráficas en Excel para 5.º de Primaria (Profesor Ed)",
+     "url": "https://www.youtube.com/watch?v=uPUQRM8d0GE"
     },
     {
-     "t": "Crear un QR gratis en QRCode Monkey",
-     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
-    },
-    {
-     "t": "Aves comunes de la Península Ibérica y sus cantos",
-     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
-    },
-    {
-     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
-     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+     "t": "Crear una gráfica de columnas en Excel Online (Eduportia)",
+     "url": "https://www.youtube.com/watch?v=nY6SApPaCI4"
     }
    ],
    "entrega": [
     "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
-    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes de la sesión 1, usa la misma).",
-    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
-    "Mete ese PDF en la carpeta «canva».",
-    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «excel» (si ya la tienes, usa la misma).",
+    "Guarda ahí tu Excel con el nombre datos-reciclaje_nombre. Debajo de la gráfica escribe qué podemos hacer para consumir menos papel y plástico.",
+    "Envía el Excel a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
    ],
    "ind": [
     "1.1.2",
     "2.1.3",
-    "2.2.2",
     "2.3.2",
-    "3.1.2",
-    "3.3.1"
+    "3.1.1",
+    "4.1.2"
    ]
   },
   {
@@ -326,7 +438,112 @@ window.CREA = {
    ]
   }
  ]
-};
+}
+
+// Retos ExtraTIC de Crea (voluntarios, 23-dic): se ven al final de su SA, no cuentan como pendientes ni abren el siguiente.
+// Se abren con su SA, o aparte con window.CREA_EXTRATIC_ABIERTO = true en js/sa-abiertas.js.
+window.CREA_EXTRA = {
+ "5º": [
+  {
+   "sa": "SA2",
+   "s": "ExtraTIC",
+   "titulo": "Las aves de nuestro patio",
+   "que": "Reto voluntario: cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
+   "rutas": [
+    "Cartel con el nombre del ave, una foto y el QR",
+    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
+    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
+   ],
+   "como_qr": [
+    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
+    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
+    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
+    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
+   ],
+   "videos": [
+    {
+     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
+     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+    },
+    {
+     "t": "Crear un QR gratis en QRCode Monkey",
+     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
+    },
+    {
+     "t": "Aves comunes de la Península Ibérica y sus cantos",
+     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+   ],
+   "ind": [
+    "2.2.2",
+    "3.1.3",
+    "3.3.2"
+   ],
+   "extratic": true
+  }
+ ],
+ "6º": [
+  {
+   "sa": "SA2",
+   "s": "ExtraTIC",
+   "titulo": "Las aves de nuestro patio",
+   "que": "Reto voluntario: cartel en Canva de una de las aves que hay por el patio del cole, con un código QR que lleva a información sobre ella. Aprendes a hacer el QR en una web.",
+   "rutas": [
+    "Cartel con el nombre del ave, una foto y el QR",
+    "Además, 3 datos del ave (qué come, dónde vive, cómo es) e iconos",
+    "Cartel profesional: varias tipografías, foto con su fuente y QR personalizado con colores"
+   ],
+   "como_qr": [
+    "Busca información fiable de tu ave (por ejemplo en SEO/BirdLife o en Wikipedia) y copia la dirección de la página (la barra de arriba del navegador).",
+    "Entra en www.qrcode-monkey.com, pega la dirección en «Your URL» y pulsa «Create QR Code». No hace falta registrarse.",
+    "Pulsa «Download PNG» y sube la imagen del QR a Canva (Subidos → Subir archivos).",
+    "Pon el QR en el cartel y compruébalo con el móvil o la tablet de clase: tiene que abrir la página del ave."
+   ],
+   "videos": [
+    {
+     "t": "¿Qué es un código QR? (Once Niñas y Niños)",
+     "url": "https://www.youtube.com/watch?v=-k4OQufJBd4"
+    },
+    {
+     "t": "Crear un QR gratis en QRCode Monkey",
+     "url": "https://www.youtube.com/watch?v=KPyqyxI6s-Q"
+    },
+    {
+     "t": "Aves comunes de la Península Ibérica y sus cantos",
+     "url": "https://www.youtube.com/watch?v=NPrHBcvMFUM"
+    },
+    {
+     "t": "Cómo descargar tu diseño de Canva (GCFGlobal)",
+     "url": "https://www.youtube.com/watch?v=HZq4UqiexC0"
+    }
+   ],
+   "entrega": [
+    "Recuerda: la primera semana del cole creamos la carpeta TIAC_curso_nombre. Búscala.",
+    "Dentro de TIAC_curso_nombre crea una carpeta llamada «canva» (si ya la tienes, usa la misma).",
+    "En Canva pulsa Compartir → Descargar → Tipo de archivo «PDF estándar» → Descargar. Ponle de nombre cartel-ave_nombre.",
+    "Mete ese PDF en la carpeta «canva».",
+    "Envía el PDF a tu profe por correo electrónico de Educacyl como archivo adjunto, con asunto, saludo y despedida."
+   ],
+   "ind": [
+    "2.2.2",
+    "3.1.2",
+    "3.3.1"
+   ],
+   "extratic": true
+  }
+ ]
+};;
 
 window.PIENSA = [
  {
