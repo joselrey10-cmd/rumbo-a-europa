@@ -1,0 +1,183 @@
+// =====================================================================================================
+// BORRAR LO HECHO DEL 2.º TRIMESTRE (para que todos empiecen igual el 10 de enero) · 23-dic-2026
+// Se ejecuta UNA sola vez. No cambia la web: NO hace falta «Nueva versión».
+// -----------------------------------------------------------------------------------------------------
+// 1. Abre en script.google.com (cuenta rumboaeuropa@) el MISMO proyecto que usa la web.
+// 2. Pega TODO este archivo AL FINAL del código (no borres nada) y guarda (💾).
+// 3. En el desplegable de funciones elige  ver2T  y pulsa ▶ Ejecutar. Solo CUENTA, no toca nada.
+//    En «Registro de ejecución» verás qué se borraría y de quién.
+// 4. Elige  borrar2T  y pulsa ▶ Ejecutar. Lo primero que hace es una COPIA COMPLETA de la hoja en tu Drive
+//    («Rumbo a Europa · Resultados · copia antes de borrar el 2.º trimestre»), y después borra.
+//    Los proyectos de Pinicratch no se borran del todo: van a la papelera de Drive (30 días para recuperarlos).
+// 5. Después puedes quitar estas líneas del script (o dejarlas: no molestan).
+//
+// Qué es del 2.º trimestre:
+//   Crea SA2 (sus 2 sesiones y el ExtraTIC de las aves) · Piensa: La Bandeja Trampa, Netiqueta y Detectives de la Red
+//   (también sus Forms y la versión fácil) · Programa: PiniCraft (las 3 aventuras y PiniCraft fácil) y Scratch B3 y B4
+//   de 6.º · Robótica: SPIKE Essential experto y SPIKE Prime experto.
+//   NO se tocan: aventuras de los países, Robot/SPIKE Essential/SPIKE Prime normales, ITV, Contraseñas, Cartero,
+//   Crea SA1, Scratch B1-B2.
+// Dónde: Resultados, Comentarios, Progreso Piensa (filas) · Valoraciones y Autoevaluación (casillas) ·
+//   marcas «autoevaluación hecha» · paradas de Piensa abiertas a mano desde el panel · Pinicratch en Drive.
+//   Al final recalcula «Medias por indicador».
+// =====================================================================================================
+
+// Las notas que pusiste TÚ («Nota del profe») en Crea SA2: false = se quedan · true = también se borran.
+const BORRAR_NOTAS_PROFE_SA2 = true;
+// Lo que hay de Crea SA3 (3.er trimestre): false = se queda · true = también se borra.
+const BORRAR_CREA_SA3 = true;
+
+function ver2T() { trimestre2_(false); }
+function borrar2T() { trimestre2_(true); }
+
+const T2 = {
+  piensaTitulos: ["La Bandeja Trampa", "Netiqueta", "Detectives de la Red"],
+  piensaSlugs: ["bandeja", "netiqueta", "detectives"],
+  scratch: ["B3", "B4"]
+};
+
+// ¿Es del 2.º trimestre este texto de actividad («Crea · SA2 S1 · …», «Piensa · Netiqueta», «Programación · …»)?
+function es2T_(t) {
+  const s = String(t || "");
+  if (/^Crea · SA2\b/.test(s)) return true;
+  if (BORRAR_CREA_SA3 && /^Crea · SA3\b/.test(s)) return true;
+  if (T2.piensaTitulos.some((x) => s.indexOf("Piensa · " + x) === 0)) return true;
+  if (/^(Programación|Programa) · (PiniCraft|El viaje del héroe|Viaje acuático)/.test(s)) return true;
+  if (/^(Programación|Programa) · Scratch B[34]\b/.test(s)) return true;
+  if (/^Robótica · SPIKE (Essential|Prime) experto\b/.test(s)) return true;
+  return false;
+}
+function esParada2T_(p) {
+  const s = String(p || "").trim();
+  const base = s.replace(/^facil-/, "");
+  if (T2.piensaSlugs.indexOf(base) >= 0) return true;
+  if (/^pinicraft-/.test(s)) return true;
+  if (/^ficha-scratch-B[34]$/i.test(s)) return true;
+  return false;
+}
+function esEtapa2T_(e) {
+  const s = String(e || "");
+  if (/^crea-\d-SA2-/.test(s)) return true;
+  if (BORRAR_CREA_SA3 && /^crea-\d-SA3-/.test(s)) return true;
+  if (/^prog-pc/.test(s)) return true;
+  if (/^prog-scratch-B[34]$/.test(s)) return true;
+  if (/^piensa-(bandeja|netiqueta|detectives)$/.test(s)) return true;
+  if (/^rob-(essential2|prime2)$/.test(s)) return true;
+  return false;
+}
+
+function trimestre2_(borrar) {
+  const libro = abrirLibro();
+  const informe = [], gente = {};
+  const apunta = (nombre, usuario, que) => { const k = (nombre || "?") + " (" + (usuario || "sin usuario") + ")"; (gente[k] = gente[k] || []).push(que); };
+  if (borrar) {
+    const copia = DriveApp.getFileById(libro.getId()).makeCopy(libro.getName() + " · copia antes de borrar el 2.º trimestre " +
+      Utilities.formatDate(new Date(), "Europe/Madrid", "yyyy-MM-dd HH-mm"));
+    informe.push("COPIA DE SEGURIDAD: " + copia.getUrl());
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    // Notas del profe de Crea SA2 que se conservan (para no vaciar su casilla en Valoraciones).
+    const seQuedan = {};
+    const esProfe = (f, c) => String(f[c.indexOf("Personaje / robot")]) === "Profe" && /^Nota del profe/.test(String(f[c.indexOf("Programa")]));
+    const borrarFila = (f, c) => {
+      const act = String(f[c.indexOf("Actividad")] || "");
+      if (!es2T_(act)) return false;
+      if (!BORRAR_NOTAS_PROFE_SA2 && /^Crea · SA2\b/.test(act) && esProfe(f, c)) {
+        const cod = codigoDe(f[c.indexOf("Nº indicador")]);
+        seQuedan[minus(f[c.indexOf("Usuario Educacyl")]) + "|" + act + " · Ind. " + cod] = true;
+        return false;
+      }
+      return true;
+    };
+    // Borra filas (de abajo arriba) de una pestaña según una condición.
+    const borrarFilas = (nombreHoja, cond, etiqueta) => {
+      const h = libro.getSheetByName(nombreHoja);
+      if (!h || h.getLastRow() < 2) { informe.push(nombreHoja + ": 0 filas"); return 0; }
+      const v = h.getDataRange().getValues(), c = v[0].map(String);
+      const iN = c.indexOf("Nombre"), iU = c.indexOf("Usuario Educacyl");
+      const filas = [];
+      for (let r = 1; r < v.length; r++) if (cond(v[r], c)) { filas.push(r + 1); apunta(v[r][iN], v[r][iU], etiqueta(v[r], c)); }
+      if (borrar) filas.reverse().forEach((n) => h.deleteRow(n));
+      informe.push(nombreHoja + ": " + filas.length + " filas");
+      return filas.length;
+    };
+    borrarFilas("Resultados", borrarFila, (f, c) => String(f[c.indexOf("Actividad")]) + (esProfe(f, c) ? " (nota del profe)" : ""));
+    borrarFilas("Comentarios", (f, c) => es2T_(f[c.indexOf("Actividad e indicador")]), (f, c) => "comentario " + f[c.indexOf("Actividad e indicador")]);
+    borrarFilas("Progreso Piensa", (f, c) => esParada2T_(f[c.indexOf("Parada")]), (f, c) => "avance guardado " + f[c.indexOf("Parada")]);
+
+    // Vacía las casillas de las columnas del 2.º trimestre (menos las notas del profe que se quedan).
+    const vaciarColumnas = (nombreHoja, iNom, iUsu, respetar) => {
+      const h = libro.getSheetByName(nombreHoja);
+      if (!h || h.getLastRow() < 2) return;
+      const v = h.getDataRange().getValues(), cab = v[0].map(String);
+      const cols = cab.map((t, i) => (es2T_(t) ? i : -1)).filter((i) => i >= 0);
+      let n = 0;
+      for (let r = 1; r < v.length; r++) {
+        const u = minus(v[r][iUsu]);
+        const llenas = cols.filter((c) => v[r][c] !== "" && v[r][c] !== null && !(respetar && seQuedan[u + "|" + cab[c]]));
+        if (!llenas.length) continue;
+        n += llenas.length;
+        apunta(v[r][iNom], v[r][iUsu], nombreHoja + ": " + llenas.length + " casillas");
+        if (borrar) llenas.forEach((c) => h.getRange(r + 1, c + 1).clearContent());
+      }
+      informe.push(nombreHoja + ": " + n + " casillas en " + cols.length + " columnas");
+    };
+    vaciarColumnas("Valoraciones", 0, 1, true);
+    vaciarColumnas("Autoevaluación", 1, 2, false);
+
+    // Marcas «autoevaluación hecha» de cada alumno.
+    const props = PropertiesService.getScriptProperties();
+    const al = libro.getSheetByName("Alumnado");
+    let etapas = 0;
+    if (al && al.getLastRow() > 1) {
+      const v = al.getDataRange().getValues(), c = v[0].map(String), iU = c.indexOf("Usuario Educacyl"), iN = c.indexOf("Nombre");
+      for (let r = 1; r < v.length; r++) {
+        const usuario = String(v[r][iU] || "").trim(); if (!usuario) continue;
+        const e = etapasAutoeval(usuario);
+        const fuera = Object.keys(e).filter(esEtapa2T_);
+        if (!fuera.length) continue;
+        etapas += fuera.length; apunta(v[r][iN], usuario, "autoevaluación hecha " + fuera.join(", "));
+        if (borrar) { fuera.forEach((k) => delete e[k]); props.setProperty(claveEtapas(usuario), JSON.stringify(e)); }
+      }
+    }
+    informe.push("Marcas de autoevaluación: " + etapas);
+
+    // Paradas de Piensa abiertas a mano desde el panel («🔓 Piensa: abrir paradas»): ganan al cierre.
+    let abiertas = [];
+    try { abiertas = JSON.parse(props.getProperty("piensa_abiertas") || "[]") || []; } catch (e) {}
+    const quitar = abiertas.filter((s) => T2.piensaSlugs.indexOf(s) >= 0);
+    informe.push("Paradas abiertas a mano desde el panel: " + (abiertas.length ? abiertas.join(", ") : "ninguna") +
+      (quitar.length ? " → se cierran " + quitar.join(", ") : ""));
+    if (borrar && quitar.length) props.setProperty("piensa_abiertas", JSON.stringify(abiertas.filter((s) => quitar.indexOf(s) < 0)));
+
+    if (borrar) { SpreadsheetApp.flush(); calcularMedias(libro); }
+  } finally { lock.releaseLock(); }
+
+  // Pinicratch en Drive: entregas y borradores de Scratch B3 y B4 → papelera. Los del 3.er trimestre (P1-P4) solo se avisan.
+  try {
+    const raiz = carpetaProyectos();
+    let n = 0; const tercero = [];
+    const mirarCarpeta = (carpeta) => {
+      const it = carpeta.getFiles();
+      while (it.hasNext()) {
+        const f = it.next(), nom = f.getName();
+        const m = /^(?:borrador_)?([A-Z0-9]+)_([^_]+(?:\.[^_]+)*)(?:_|\.sb3)/.exec(nom);
+        if (!m) continue;
+        if (T2.scratch.indexOf(m[1]) >= 0) { n++; apunta("", m[2].replace(/\.sb3$/, ""), "Pinicratch " + nom); if (borrar) f.setTrashed(true); }
+        else if (/^P[1-4]$/.test(m[1])) tercero.push(nom);
+      }
+      const sub = carpeta.getFolders();
+      while (sub.hasNext()) mirarCarpeta(sub.next());
+    };
+    mirarCarpeta(raiz);
+    informe.push("Pinicratch (Scratch B3-B4) en Drive: " + n + " archivos" + (borrar && n ? " → a la papelera" : ""));
+    if (tercero.length) informe.push("OJO, hay proyectos de Pinicratch del 3.er trimestre (no se tocan): " + tercero.join(", "));
+  } catch (e) { informe.push("Pinicratch en Drive: no se pudo mirar (" + e + ")"); }
+
+  const detalle = Object.keys(gente).map((k) => "  · " + k + ": " + Array.from(new Set(gente[k])).join(" | ")).join("\n");
+  console.log((borrar ? "BORRADO" : "SOLO MIRANDO (no se ha borrado nada)") +
+    "\nNotas del profe de Crea SA2: " + (BORRAR_NOTAS_PROFE_SA2 ? "se borran" : "se quedan") +
+    " · Crea SA3: " + (BORRAR_CREA_SA3 ? "se borra" : "se queda") +
+    "\n" + informe.join("\n") + "\nAlumnado afectado:\n" + (detalle || "  nadie"));
+}
