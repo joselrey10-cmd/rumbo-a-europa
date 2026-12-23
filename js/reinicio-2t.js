@@ -16,7 +16,7 @@
   const HASTA = "2027-01-10T00:00:00+01:00";
   const MARCA = "rumbo-reinicio-2t";
   const ID = "2026-12-23";
-  const CREA_SA3 = false;   // true = borrar también lo de Crea SA3 (3.er trimestre)
+  const CREA_SA3 = true;    // true = borrar también lo de Crea SA3 (3.er trimestre)
 
   let ls;
   try { ls = window.localStorage; if (!ls) return; } catch (e) { return; }
