@@ -57,44 +57,44 @@
   const GIRO = (vol, gr) => ({ type: "pri_mover_vol", fields: { VOL: vol, CANT: gr, UNI: "gr" } });
   const EXPERTOS = AC ? {} : {
     essential2: [
-      { titulo: "Ida y vuelta a Italia", texto: "Ve de España a Italia y vuelve a España. El robot tiene que acabar parado en España. Usa un bucle: el viaje de ida y el de vuelta son iguales.", inicio: ["A5", "E"], metas: [["D5", "Italia"], ["A5", "España", { parar: true }]], exige: { essential2: ["repetir"] }, maxBloques: 4,
+      { titulo: "Ida y vuelta a Italia", sol: ["repetir [[2]] veces", "  mover ↑ durante [[45]] cm", "  mover derecha: 100 durante [[360]] grados   ← media vuelta"], texto: "Ve de España a Italia y vuelve a España. El robot tiene que acabar parado en España. Usa un bucle: el viaje de ida y el de vuelta son iguales.", inicio: ["A5", "E"], metas: [["D5", "Italia"], ["A5", "España", { parar: true }]], exige: { essential2: ["repetir"] }, maxBloques: 4,
         idea: "La ida es: avanzar 3 casillas (45 cm) y dar media vuelta (mover derecha: 100 durante 360 grados). La vuelta es exactamente lo mismo: mete esos dos bloques en un «repetir 2»." },
-      { titulo: "Tormenta en los Alpes", texto: "Hay una tormenta ⛈️ en la casilla C5: el robot no puede pasar por ella. Llega a Italia (D5) y, al llegar, enciende la luz verde.", inicio: ["A5", "E"], prohibidas: ["C5"], metas: [["D5", "Italia", { luz: "verde" }]],
+      { titulo: "Tormenta en los Alpes", sol: ["mover ↑ durante 15 cm", "mover [[izquierda]]: 100 durante 180 grados   ← sube hacia Alemania", "mover ↑ durante 15 cm", "mover [[derecha]]: 100 durante 180 grados", "mover ↑ durante [[30]] cm   ← pasa por encima de la tormenta", "mover derecha: 100 durante 180 grados", "mover ↑ durante 15 cm   ← ya estás en Italia (D5)", "fijar luz del botón a [[verde]]"], texto: "Hay una tormenta ⛈️ en la casilla C5: el robot no puede pasar por ella. Llega a Italia (D5) y, al llegar, enciende la luz verde.", inicio: ["A5", "E"], prohibidas: ["C5"], metas: [["D5", "Italia", { luz: "verde" }]],
         idea: "Rodea la tormenta por arriba (por Alemania) o por abajo (por el sur de España e Italia). Cuando el robot esté en D5, usa «fijar luz del botón a verde» (categoría Luz)." },
-      { titulo: "Solo con motores", texto: "Hoy no funcionan los bloques de Movimiento. Lleva el robot hasta Grecia usando solo los bloques de Motores (A es la rueda izquierda y B la derecha).", inicio: ["A6", "E"], metas: [["E6", "Grecia", { casilla: true }]], exige: { essential2: ["motores"] }, prohibe: ["conducir", "empezar"],
+      { titulo: "Solo con motores", sol: ["A arrancar motor [[↺]]", "B arrancar motor [[↻]]", "esperar hasta que «el sensor del tapete detecta [[Grecia]]»", "[[A+B]] parar motor"], texto: "Hoy no funcionan los bloques de Movimiento. Lleva el robot hasta Grecia usando solo los bloques de Motores (A es la rueda izquierda y B la derecha).", inicio: ["A6", "E"], metas: [["E6", "Grecia", { casilla: true }]], exige: { essential2: ["motores"] }, prohibe: ["conducir", "empezar"],
         idea: "Para ir recto, las dos ruedas tienen que girar a la vez: «A arrancar motor ↺» y «B arrancar motor ↻». Luego «esperar hasta que» el sensor del tapete detecte Grecia (o espera unos segundos) y para los dos motores." },
-      { titulo: "¿Dónde está Turquía?", texto: "El robot puede salir desde A6, B6 o C6 y no sabe desde dónde. Haz UN programa que lo pare en Turquía salga de donde salga. Pista: el sensor del tapete.", inicio: ["A6", "E"], escenarios: [{ inicio: ["A6", "E"] }, { inicio: ["B6", "E"] }, { inicio: ["C6", "E"] }], metas: [["F6", "Turquía", { parar: true }]], exige: { essential2: ["repetirHasta"] },
+      { titulo: "¿Dónde está Turquía?", sol: ["repetir hasta que «el sensor del tapete detecta [[Turquía]]»", "  mover ↑ durante [[15]] cm"], texto: "El robot puede salir desde A6, B6 o C6 y no sabe desde dónde. Haz UN programa que lo pare en Turquía salga de donde salga. Pista: el sensor del tapete.", inicio: ["A6", "E"], escenarios: [{ inicio: ["A6", "E"] }, { inicio: ["B6", "E"] }, { inicio: ["C6", "E"] }], metas: [["F6", "Turquía", { parar: true }]], exige: { essential2: ["repetirHasta"] },
         idea: "No puedes contar casillas, porque cada vez sale de un sitio. Usa «repetir hasta que» con el sensor «el sensor del tapete detecta Turquía» y, dentro, «mover ↑ durante 15 cm»." },
-      { titulo: "¿España o Francia?", texto: "El robot sale de B6, B5 o B4 mirando a la derecha. Tiene que acabar parado en una casilla de Italia. Si sale de España, Italia está justo delante; si no, tendrá que girar.", inicio: ["B6", "E"], escenarios: [{ inicio: ["B6", "E"], metas: [["C6", "Italia", { parar: true }]] }, { inicio: ["B5", "E"], metas: [["C5", "Italia", { parar: true }]] }, { inicio: ["B4", "E"], metas: [["C5", "Italia", { parar: true }]] }], metas: [["C6", "Italia", { parar: true }]], exige: { essential2: ["siSino"] },
+      { titulo: "¿España o Francia?", sol: ["si «el sensor del tapete detecta [[España]]» entonces", "  mover ↑ durante 15 cm", "si no", "  mover ↑ durante 15 cm", "  mover [[derecha]]: 100 durante 180 grados", "  mover ↑ durante [[15]] cm"], texto: "El robot sale de B6, B5 o B4 mirando a la derecha. Tiene que acabar parado en una casilla de Italia. Si sale de España, Italia está justo delante; si no, tendrá que girar.", inicio: ["B6", "E"], escenarios: [{ inicio: ["B6", "E"], metas: [["C6", "Italia", { parar: true }]] }, { inicio: ["B5", "E"], metas: [["C5", "Italia", { parar: true }]] }, { inicio: ["B4", "E"], metas: [["C5", "Italia", { parar: true }]] }], metas: [["C6", "Italia", { parar: true }]], exige: { essential2: ["siSino"] },
         idea: "Usa «si … entonces … si no». Condición: «el sensor del tapete detecta España». Si es verdad, avanza 15 cm. Si no, avanza 15 cm, gira a la derecha (mover derecha: 100 durante 180 grados) y avanza otros 15 cm." },
-      { titulo: "La escalera de mensajes", texto: "Sube en escalera de A6 a Alemania (C4) y a Estonia (E2). Cada escalón es igual: avanza, gira a la izquierda, avanza y gira a la derecha. Guárdalo en un mensaje y úsalo con «enviar».", inicio: ["A6", "E"], metas: [["C4", "Alemania"], ["E2", "Estonia"]], exige: { essential2: ["mensaje"] }, maxBloques: 3,
+      { titulo: "La escalera de mensajes", sol: ["(principal) repetir [[4]] veces", "(principal)   enviar «escalón»", "(aparte) al recibir «escalón»", "(aparte)   mover ↑ durante 15 cm", "(aparte)   mover [[izquierda]]: 100 durante 180 grados", "(aparte)   mover ↑ durante 15 cm", "(aparte)   mover [[derecha]]: 100 durante 180 grados"], texto: "Sube en escalera de A6 a Alemania (C4) y a Estonia (E2). Cada escalón es igual: avanza, gira a la izquierda, avanza y gira a la derecha. Guárdalo en un mensaje y úsalo con «enviar».", inicio: ["A6", "E"], metas: [["C4", "Alemania"], ["E2", "Estonia"]], exige: { essential2: ["mensaje"] }, maxBloques: 3,
         idea: "Pon un bloque «al recibir escalón» suelto y, debajo, los 4 bloques del escalón. En el programa principal, un «repetir 4» con «enviar escalón» dentro. ¡Solo 2 bloques!" },
-      { titulo: "Depura: rumbo a Austria", texto: "Este programa tiene DOS errores: debería llevar el robot a Italia (D6) y luego a Austria (D4), pero se sale del tapete. Pruébalo, encuentra los errores y corrígelos cambiando una cosa cada vez.", inicio: ["A6", "E"], metas: [["D6", "Italia"], ["D4", "Austria"]],
+      { titulo: "Depura: rumbo a Austria", sol: ["mover ↑ durante [[45]] cm   ← antes ponía 30: de A6 a D6 hay 3 casillas", "mover [[izquierda]]: 100 durante 180 grados   ← antes ponía derecha: para subir hay que girar a la izquierda", "mover ↑ durante 30 cm"], texto: "Este programa tiene DOS errores: debería llevar el robot a Italia (D6) y luego a Austria (D4), pero se sale del tapete. Pruébalo, encuentra los errores y corrígelos cambiando una cosa cada vez.", inicio: ["A6", "E"], metas: [["D6", "Italia"], ["D4", "Austria"]],
         inicial: [MV(30), GIRO(100, 180), MV(30)],
         idea: "Cuenta las casillas de A6 a D6: son 3 (45 cm). Y para subir hacia Austria, ¿hay que girar a la derecha o a la izquierda?" },
-      { titulo: "Gran final Essential", texto: "Tormentas en C5 y E5. Pasa por Italia (D6) encendiendo la luz verde y termina parado en Ucrania (F4) haciendo un pitido al llegar.", inicio: ["A5", "E"], prohibidas: ["C5", "E5"], metas: [["D6", "Italia", { luz: "verde" }], ["F4", "Ucrania", { pitar: true, parar: true }]],
+      { titulo: "Gran final Essential", sol: ["mover ↑ durante 15 cm", "mover [[derecha]]: 100 durante 180 grados   ← baja a B6", "mover ↑ durante 15 cm", "mover izquierda: 100 durante 180 grados", "mover ↑ durante [[30]] cm   ← C6 y D6", "fijar luz del botón a [[verde]]   ← en Italia", "mover ↑ durante 30 cm   ← E6 y F6", "mover [[izquierda]]: 100 durante 180 grados   ← mira hacia arriba", "mover ↑ durante [[30]] cm   ← F5 y F4", "hacer un sonido   ← en Ucrania"], texto: "Tormentas en C5 y E5. Pasa por Italia (D6) encendiendo la luz verde y termina parado en Ucrania (F4) haciendo un pitido al llegar.", inicio: ["A5", "E"], prohibidas: ["C5", "E5"], metas: [["D6", "Italia", { luz: "verde" }], ["F4", "Ucrania", { pitar: true, parar: true }]],
         idea: "Baja por el sur: B5, B6, C6, D6 (luz verde), E6, F6 y sube por F5 hasta F4. Al llegar, un bloque de Sonido." }
     ],
     prime2: [
-      { titulo: "Cuenta las casillas", texto: "Lleva el coche de A6 a Turquía (F6) y que acabe parado allí. Usa una variable que cuente las casillas que avanza.", inicio: ["A6", "E"], metas: [["F6", "Turquía", { parar: true }]], exige: { prime2: ["variable", "repetirHasta"] },
+      { titulo: "Cuenta las casillas", sol: ["fijar variable pasos a [[0]]", "repetir hasta que «(variable pasos) = [[5]]»", "  mover ↑ durante 15 cm", "  cambiar variable pasos en [[1]]"], texto: "Lleva el coche de A6 a Turquía (F6) y que acabe parado allí. Usa una variable que cuente las casillas que avanza.", inicio: ["A6", "E"], metas: [["F6", "Turquía", { parar: true }]], exige: { prime2: ["variable", "repetirHasta"] },
         idea: "«fijar variable pasos a 0» y luego «repetir hasta que» (variable pasos = 5) con «mover ↑ durante 15 cm» y «cambiar variable pasos en 1» dentro. El bloque «variable pasos» redondo está en Variables y la comparación en Operadores." },
-      { titulo: "Busca Rumanía", texto: "El coche sale desde A5, B5 o C5. Tiene que avanzar hasta Rumanía, girar hacia el norte y acabar parado en Ucrania (E4). Un solo programa para las tres salidas.", inicio: ["A5", "E"], escenarios: [{ inicio: ["A5", "E"] }, { inicio: ["B5", "E"] }, { inicio: ["C5", "E"] }], metas: [["E5", "Rumanía", { casilla: true }], ["E4", "Ucrania", { parar: true }]], exige: { prime2: ["repetirHasta"] },
+      { titulo: "Busca Rumanía", sol: ["repetir hasta que «el sensor del tapete detecta [[Rumanía]]»", "  mover ↑ durante 15 cm", "mover [[izquierda]]: 100 durante 180 grados", "mover ↑ durante [[15]] cm"], texto: "El coche sale desde A5, B5 o C5. Tiene que avanzar hasta Rumanía, girar hacia el norte y acabar parado en Ucrania (E4). Un solo programa para las tres salidas.", inicio: ["A5", "E"], escenarios: [{ inicio: ["A5", "E"] }, { inicio: ["B5", "E"] }, { inicio: ["C5", "E"] }], metas: [["E5", "Rumanía", { casilla: true }], ["E4", "Ucrania", { parar: true }]], exige: { prime2: ["repetirHasta"] },
         idea: "«repetir hasta que el sensor del tapete detecta Rumanía» con «mover ↑ durante 15 cm» dentro. Después, un cuarto de vuelta a la izquierda (mover izquierda: 100 durante 180 grados) y 15 cm más." },
-      { titulo: "Las ruedas delanteras", texto: "Las ruedas de atrás (A y B) se han roto. Fija C+D como motores en movimiento y lleva el coche a Francia (B5) y después al Reino Unido (B3), donde tiene que acabar parado.", inicio: ["A5", "E"], metas: [["B5", "Francia"], ["B3", "Reino Unido", { parar: true }]], exige: { prime2: ["paresCD"] },
+      { titulo: "Las ruedas delanteras", sol: ["fijar [[C+D]] como motores en movimiento", "mover ↑ durante 15 cm   ← Francia", "mover [[izquierda]]: 100 durante 180 grados", "mover ↑ durante [[30]] cm   ← Reino Unido"], texto: "Las ruedas de atrás (A y B) se han roto. Fija C+D como motores en movimiento y lleva el coche a Francia (B5) y después al Reino Unido (B3), donde tiene que acabar parado.", inicio: ["A5", "E"], metas: [["B5", "Francia"], ["B3", "Reino Unido", { parar: true }]], exige: { prime2: ["paresCD"] },
         idea: "Primero «fijar C+D como motores en movimiento» (C es la rueda delantera izquierda y D la derecha). Después: 15 cm, un cuarto de vuelta a la izquierda y 30 cm." },
-      { titulo: "¿Mar o tierra?", texto: "El coche baja por la columna A o por la B. En cada casilla, luz azul si es mar y verde si es tierra. Hazlo con 5 bloques como mucho: tendrás que usar un bucle y un «si … si no».", inicio: ["A1", "S"], escenarios: [
+      { titulo: "¿Mar o tierra?", sol: ["repetir [[4]] veces", "  mover ↑ durante 15 cm", "  si «el sensor del tapete detecta [[🌊 el mar]]» entonces", "    encender luz [[azul]]", "  si no", "    encender luz [[verde]]"], texto: "El coche baja por la columna A o por la B. En cada casilla, luz azul si es mar y verde si es tierra. Hazlo con 5 bloques como mucho: tendrás que usar un bucle y un «si … si no».", inicio: ["A1", "S"], escenarios: [
         { inicio: ["A1", "S"], metas: [["A2", "mar", { luz: "azul" }], ["A3", "mar", { luz: "azul" }], ["A4", "mar", { luz: "azul" }], ["A5", "España", { luz: "verde" }]] },
         { inicio: ["B1", "S"], metas: [["B2", "mar", { luz: "azul" }], ["B3", "Reino Unido", { luz: "verde" }], ["B4", "Francia", { luz: "verde" }], ["B5", "Francia", { luz: "verde" }]] }],
         metas: [["A2", "mar", { luz: "azul" }], ["A3", "mar", { luz: "azul" }], ["A4", "mar", { luz: "azul" }], ["A5", "España", { luz: "verde" }]], exige: { prime2: ["siSino"] }, maxBloques: 5,
         idea: "«repetir 4» y dentro: «mover ↑ durante 15 cm» y «si el sensor del tapete detecta 🌊 el mar … entonces luz azul … si no luz verde»." },
-      { titulo: "Cuadrado perfecto", texto: "Da una vuelta en cuadrado: Chequia (D4), Italia (D6), España (B6) y vuelta a Francia (B4), donde tiene que acabar parado. Solo puedes usar 3 bloques.", inicio: ["B4", "E"], metas: [["D4", "Chequia"], ["D6", "Italia"], ["B6", "España"], ["B4", "Francia", { parar: true }]], exige: { prime2: ["repetir"] }, maxBloques: 3,
+      { titulo: "Cuadrado perfecto", sol: ["repetir [[4]] veces", "  mover ↑ durante [[30]] cm", "  mover [[derecha]]: 100 durante 180 grados"], texto: "Da una vuelta en cuadrado: Chequia (D4), Italia (D6), España (B6) y vuelta a Francia (B4), donde tiene que acabar parado. Solo puedes usar 3 bloques.", inicio: ["B4", "E"], metas: [["D4", "Chequia"], ["D6", "Italia"], ["B6", "España"], ["B4", "Francia", { parar: true }]], exige: { prime2: ["repetir"] }, maxBloques: 3,
         idea: "Cada lado del cuadrado es lo mismo: avanza 2 casillas (30 cm) y gira a la derecha (mover derecha: 100 durante 180 grados). ¿Cuántos lados tiene un cuadrado?" },
-      { titulo: "Depura: el coche no arranca", texto: "Este programa debería llevar el coche a Chequia (D4) y luego a Italia (D6), pero tiene DOS errores. Pruébalo, lee lo que pasa y corrígelo cambiando una cosa cada vez.", inicio: ["B4", "E"], metas: [["D4", "Chequia"], ["D6", "Italia"]],
+      { titulo: "Depura: el coche no arranca", sol: ["fijar [[A+B]] como motores en movimiento   ← antes ponía A+C: hace falta una rueda de cada lado", "mover ↑ durante 30 cm", "mover derecha: 100 durante 180 grados", "mover ↑ durante [[30]] cm   ← antes ponía 45: de D4 a D6 hay 2 casillas"], texto: "Este programa debería llevar el coche a Chequia (D4) y luego a Italia (D6), pero tiene DOS errores. Pruébalo, lee lo que pasa y corrígelo cambiando una cosa cada vez.", inicio: ["B4", "E"], metas: [["D4", "Chequia"], ["D6", "Italia"]],
         inicial: [{ type: "pri_motores", fields: { M: "AC" } }, MV(30), GIRO(100, 180), MV(45)],
         idea: "Los motores en movimiento tienen que ser uno de cada lado (A izquierda, B derecha). Y de D4 a D6 hay 2 casillas, no 3." },
-      { titulo: "Luces del norte", texto: "Hay tormenta ⛈️ en D3. Visita Dinamarca (luz roja), Suecia (luz azul) y Finlandia (luz amarilla), por este orden, encendiendo cada luz al llegar.", inicio: ["C4", "N"], prohibidas: ["D3"], metas: [["C3", "Dinamarca", { luz: "rojo" }], ["D2", "Suecia", { luz: "azul" }], ["E1", "Finlandia", { luz: "amarillo" }]],
+      { titulo: "Luces del norte", sol: ["mover ↑ durante 15 cm", "encender luz [[rojo]]   ← Dinamarca", "mover ↑ durante 15 cm   ← Noruega (C2)", "mover [[derecha]]: 100 durante 180 grados", "mover ↑ durante 15 cm", "encender luz [[azul]]   ← Suecia", "mover [[izquierda]]: 100 durante 180 grados", "mover ↑ durante 15 cm", "mover derecha: 100 durante 180 grados", "mover ↑ durante 15 cm", "encender luz [[amarillo]]   ← Finlandia"], texto: "Hay tormenta ⛈️ en D3. Visita Dinamarca (luz roja), Suecia (luz azul) y Finlandia (luz amarilla), por este orden, encendiendo cada luz al llegar.", inicio: ["C4", "N"], prohibidas: ["D3"], metas: [["C3", "Dinamarca", { luz: "rojo" }], ["D2", "Suecia", { luz: "azul" }], ["E1", "Finlandia", { luz: "amarillo" }]],
         idea: "De Dinamarca no puedes ir a la derecha (tormenta): sube primero a C2 (Noruega) y luego gira hacia Suecia." },
-      { titulo: "Gran expedición experta", texto: "Tormentas en D6 y E4. Ve a Grecia (luz azul), sube hasta Ucrania (pitido) y termina parado en Rusia (F1). Usa al menos un bucle.", inicio: ["A6", "E"], prohibidas: ["D6", "E4"], metas: [["E6", "Grecia", { luz: "azul" }], ["F4", "Ucrania", { pitar: true }], ["F1", "Rusia", { parar: true }]], exige: { prime2: ["repetir"] },
+      { titulo: "Gran expedición experta", sol: ["mover ↑ durante 30 cm   ← C6", "mover [[izquierda]]: 100 durante 180 grados", "mover ↑ durante 15 cm   ← C5", "mover derecha: 100 durante 180 grados", "mover ↑ durante [[30]] cm   ← D5 y E5", "mover [[derecha]]: 100 durante 180 grados", "mover ↑ durante 15 cm   ← Grecia (E6)", "encender luz [[azul]]", "mover izquierda: 100 durante 180 grados", "mover ↑ durante 15 cm   ← F6", "mover izquierda: 100 durante 180 grados", "mover ↑ durante 30 cm   ← F5 y F4", "hacer un sonido   ← Ucrania", "repetir [[3]] veces   ← F3, F2 y F1", "  mover ↑ durante 15 cm"], texto: "Tormentas en D6 y E4. Ve a Grecia (luz azul), sube hasta Ucrania (pitido) y termina parado en Rusia (F1). Usa al menos un bucle.", inicio: ["A6", "E"], prohibidas: ["D6", "E4"], metas: [["E6", "Grecia", { luz: "azul" }], ["F4", "Ucrania", { pitar: true }], ["F1", "Rusia", { parar: true }]], exige: { prime2: ["repetir"] },
         idea: "Esquiva la tormenta de D6 subiendo por C5 y D5, baja a Grecia por E5 y sigue por F6 hacia el norte: F5, F4 (pitido), F3, F2 y F1." }
     ]
   };
@@ -577,8 +577,39 @@
     p.hidden = !html; p.innerHTML = html || ""; p.dataset.nivel = nivel || "";
     const v = $("#rb-ver-demo"); if (v) v.onclick = verRecorrido;
   }
+  // Retos expertos (23-dic): programa de la solución con huecos (Pista 2) o entero (Pista 3). [[x]] = lo que se tapa.
+  const escH = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function solHTML(entera) {
+    const l = (retoBase && retoBase.sol) || [];
+    if (!l.length) return "";
+    const lin = l.map((t) => escH(t).replace(/\[\[(.*?)\]\]/g, (m, x) => (entera ? `<b>${x}</b>` : `<span class="rb-hueco">___</span>`)));
+    return `<pre class="rb-sol">${escH("cuando se inicia el programa")}\n${lin.map((t) => "  " + t).join("\n")}</pre>`;
+  }
+  // Qué hacer cuando el programa no cumple una regla del reto (antes de moverse el robot).
+  const CONSEJO_REGLA = {
+    repetir: "Busca los bloques que se repiten iguales y mételos dentro de «repetir … veces» (categoría Control). El número es cuántas veces se repiten.",
+    repetirHasta: "Coge «repetir hasta que» (Control) y mete en su hueco hexagonal «el sensor del tapete detecta …» (Sensores), o la comparación que pida el reto. Dentro del bucle, un paso pequeño: «mover ↑ durante 15 cm».",
+    siSino: "Coge «si … entonces … si no» (Control), pon en la condición «el sensor del tapete detecta …» y engancha bloques en las DOS partes: lo que hace si es verdad y lo que hace si no.",
+    mensaje: "Arrastra un «al recibir» (Eventos) suelto en el área de trabajo, ponle un nombre y engancha debajo lo que se repite. En el programa principal, usa «enviar» con ese mismo nombre (dentro de un «repetir»).",
+    motores: "Usa los bloques de Motores: «A arrancar motor ↺» y «B arrancar motor ↻» hacen que el robot vaya recto; luego «esperar» y por último «parar motor».",
+    paresCD: "Pon como primer bloque «fijar C+D como motores en movimiento» (categoría Movimiento): C es la rueda delantera izquierda y D la derecha.",
+    variable: "En Variables: «fijar variable pasos a 0» al principio y «cambiar variable pasos en 1» cada vez que avance una casilla.",
+    siPais: "Usa «si el sensor del tapete detecta …» (Control) para decidir según el país en el que está el robot."
+  };
+  function consejoRegla(tipo, extra) {
+    fallos++;
+    const t = tipo === "prohibe" ? "Quita todos los bloques de Movimiento (los de «mover…» y «empezar a mover…») y usa solo los de Motores. Para ir recto, A gira ↺ y B gira ↻."
+      : tipo === "maxBloques" ? `Cuenta los bloques que cuelgan de «cuando se inicia el programa» (los de dentro de un bucle también cuentan): como mucho ${reto.maxBloques}. Lo que se repite igual va una sola vez dentro de un bucle${extra ? " o de un mensaje («al recibir» no cuenta)" : ""}.`
+      : CONSEJO_REGLA[tipo] || "";
+    let html = `<p><b>🔎 Lee esto:</b> ${t}</p>`;
+    if (retoBase && retoBase.idea) html += `<p><b>💡 Idea para este reto:</b> ${retoBase.idea}</p>`;
+    if (fallos >= 2) html += `<p>💡 ¿Te atascas? Pulsa <b>Pista</b>: te enseña el programa con huecos.</p>`;
+    cajaPista(html, "fallo");
+    const b = $("#rb-pista-btn"); if (b) b.classList.toggle("parpadea", fallos >= 2);
+  }
+  const NOM_LUZ = (c) => (LUZ_TXT && LUZ_TXT[c]) || c;
   // Tras un fallo: dónde está, hacia dónde mira y el siguiente paso concreto.
-  function consejoFallo() {
+  function consejoFallo(txt) {
     fallos++;
     const fuera = rb.x < 0 || rb.x > 600 || rb.y < 0 || rb.y > 600;
     const cel = celdaDe(Math.min(599, Math.max(0, rb.x)), Math.min(599, Math.max(0, rb.y))), dir = dirDe(rb.h);
@@ -589,11 +620,20 @@
       html = `<p><b>🔎 Lee esto:</b> el robot se ha salido por ${DIRS[dir][2]}. Recuerda que sale de <b>${reto.inicio[0]}</b> mirando hacia ${DIRS[DIR_GRADOS[reto.inicio[1]] / 90][2]}. Para llegar a ${reto.metas[0][1]} (${reto.metas[0][0]}):</p><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol>`;
     } else {
       const p = pasos(cel, dir, celdaCas(meta[0]));
-      const yaEsta = !p.lista.length;
-      html = `<p><b>🔎 Lee esto:</b> tu robot ha terminado en <b>${nomCelda(cel)}</b> mirando hacia ${DIRS[dir][2]} ${DIRS[dir][3]}. `
+      const yaEsta = !p.lista.length, op = meta[2] || {};
+      if (/^⛈️/.test(txt || "")) {
+        const ini = celdaCas(reto.inicio[0]); let c = ini, d = DIR_GRADOS[reto.inicio[1]] / 90; const ruta = [];
+        reto.metas.forEach(([cas, pais]) => { const dest = celdaCas(cas); ruta.push(`hasta ${pais === "mar" ? "el mar" : pais} (${cas}): ${tramosR(c, dest, d).map(([nd, n]) => { d = nd; return `${n} ${DIRS[nd][3]}`; }).join(" y ")}`); c = dest; });
+        html = `<p><b>🔎 Lee esto:</b> el robot ha entrado en la tormenta de <b>${nomCelda(cel)}</b>. Las casillas con ⛈️ (${reto.prohibidas.join(", ")}) no se pueden pisar: hay que rodearlas. Un camino que las esquiva, saliendo de ${reto.inicio[0]}:</p><ul>${ruta.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+      } else if (yaEsta && (op.luz || op.pitar)) {
+        html = `<p><b>🔎 Lee esto:</b> el robot está en ${meta[1]} (${meta[0]}), ¡bien! Pero ahí tienes que ${op.luz ? `encender la luz <b>${NOM_LUZ(op.luz)}</b> («fijar luz…» / «encender luz…», categoría Luz)` : "hacer un pitido (categoría Sonido)"} justo después del bloque que lo lleva hasta allí, antes de seguir moviéndote.</p>`;
+      } else html = `<p><b>🔎 Lee esto:</b> tu robot ha terminado en <b>${nomCelda(cel)}</b> mirando hacia ${DIRS[dir][2]} ${DIRS[dir][3]}. `
         + (yaEsta ? `Está en la casilla de ${meta[1]}, pero no en el centro: revisa los centímetros (una casilla son 15 cm${modo === "robot" ? "" : " y un cuarto de vuelta, 180 grados con el volante a 100"}).</p>`
-          : `Ahora le toca ir a <b>${meta[1]} (${meta[0]})</b>. Añade al final de tu programa:</p><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol>`);
+          : `Ahora le toca ir a <b>${meta[1]} (${meta[0]})</b>. ${retoBase && (retoBase.escenarios || retoBase.maxBloques) ? "Desde ahí le faltaría:" : "Añade al final de tu programa:"}</p><ol>${p.lista.map((t) => `<li>${t}</li>`).join("")}</ol>`);
     }
+    if (retoBase && retoBase.escenarios) html += `<p>⚠️ Ha fallado en la prueba que sale de <b>${reto.inicio[0]}</b>. Tu programa tiene que valer para todas las salidas (${retoBase.escenarios.map((e) => e.inicio[0]).join(", ")}): no cuentes casillas fijas, usa el sensor del tapete${retoBase.idea ? `. ${retoBase.idea}` : "."}</p>`;
+    else if (retoBase && retoBase.maxBloques) html += `<p>⚠️ Recuerda: como mucho ${retoBase.maxBloques} bloques. Lo que se repite, dentro de un bucle${(reto.exige && (reto.exige[modo] || []).indexOf("mensaje") >= 0) ? " o de un mensaje" : ""}.</p>`;
+    if (retoBase && retoBase.inicial) html += `<p>🐞 <b>Para depurar:</b> mira en qué momento el robot se aparta de la ruta. El bloque que se estaba ejecutando entonces es el que tiene el error. Cambia una sola cosa y vuelve a probar.</p>`;
     if (fallos >= 2) html += `<p>💡 ¿Te atascas? Pulsa <b>Pista</b> para ver la ruta entera${fallos >= 3 ? " o <b>🎬 Ver el recorrido</b>" : ""}.</p>`;
     cajaPista(html, "fallo");
     const b = $("#rb-pista-btn"); if (b) b.classList.toggle("parpadea", fallos >= 2);
@@ -618,8 +658,16 @@
     const varias = retoBase && retoBase.escenarios ? `<p><small>La ruta de abajo es solo para la salida ${reto.inicio[0]}: tu programa tiene que valer para todas, así que no cuentes casillas fijas.</small></p>` : "";
     const extraMeta = reto.metas.some((x) => x[2] && (x[2].luz || x[2].pitar)) ? `<p><small>Recuerda: en las paradas con 💡 enciende la luz (categoría Luz) y en las de 🔔 haz un pitido (categoría Sonido) cuando el robot ya esté en la casilla.</small></p>` : "";
     let html = idea + varias + `<p><b>💡 Pista 1 · La ruta.</b> Sales de <b>${reto.inicio[0]}</b> mirando hacia ${DIRS[DIR_GRADOS[reto.inicio[1]] / 90][2]}. Cuenta las casillas en el tapete:</p><ul>${ruta.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+    const exp = esExperto(modo) && retoBase && retoBase.sol;
+    if (exp) {
+      // Retos expertos: 2.ª = el programa con huecos; 3.ª = el programa entero + el recorrido animado (todas las salidas).
+      if (nivelPista >= 2) html += `<p><b>💡 Pista 2 · El programa con huecos.</b> Rellena cada ___ (${como})</p>${solHTML(false)}${retoBase.sol.some((t) => /^\(aparte\)/.test(t)) ? "<p><small>Lo marcado «(aparte)» va en un bloque «al recibir» suelto, fuera del programa principal.</small></p>" : ""}`;
+      if (nivelPista >= 3) html += `<p><b>💡 Pista 3 · El programa entero.</b> Compáralo con el tuyo bloque a bloque.</p>${solHTML(true)}`;
+      if (nivelPista >= 3 || fallos >= 3) html += `<p><b>🎬</b> <button type="button" class="btn sec" id="rb-ver-demo">🎬 Ver el recorrido en el tapete${retoBase.escenarios ? " (todas las salidas)" : ""}</button></p>`;
+    } else {
     if (nivelPista >= 2) html += `<p><b>💡 Pista 2 · Con tus bloques.</b> ${como}</p><ol>${bloques.join("")}</ol>`;
     if (nivelPista >= 3 || fallos >= 3) html += `<p><b>🎬 Pista 3.</b> <button type="button" class="btn sec" id="rb-ver-demo">🎬 Ver el recorrido en el tapete</button></p>`;
+    }
     const exige = (reto.exige && reto.exige[modo]) || [];
     if (exige.length) html += `<p>⚠️ Este reto pide además incluir ${exige.map((x) => NOMBRES_CARACTERISTICA[x] || x).join(" y ")}.</p>`;
     html += extraMeta;
@@ -627,11 +675,15 @@
     cajaPista(html, "pista");
   }
   // «Vídeo» del recorrido: una línea que se dibuja casilla a casilla sobre el tapete y una flecha que la recorre.
-  function verRecorrido() {
+  function verRecorrido(k) {
     const svg = $("#rb-demo"); if (!svg) return;
-    let c = celdaCas(reto.inicio[0]); const pts = [c];
-    let dv = DIR_GRADOS[reto.inicio[1]] / 90;
-    reto.metas.forEach(([cas]) => { const dest = celdaCas(cas); tramosR(c, dest, dv).forEach(([nd, n]) => { c = [c[0] + DIRS[nd][0] * n, c[1] + DIRS[nd][1] * n]; pts.push(c); dv = nd; }); });
+    // Varias salidas: se enseñan una detrás de otra.
+    const escs = (retoBase && retoBase.escenarios) || null;
+    if (typeof k !== "number") k = escs ? 0 : -1;
+    const r = escs && k >= 0 ? Object.assign({}, retoBase, escs[k]) : reto;
+    let c = celdaCas(r.inicio[0]); const pts = [c];
+    let dv = DIR_GRADOS[r.inicio[1]] / 90;
+    r.metas.forEach(([cas]) => { const dest = celdaCas(cas); tramosR(c, dest, dv).forEach(([nd, n]) => { c = [c[0] + DIRS[nd][0] * n, c[1] + DIRS[nd][1] * n]; pts.push(c); dv = nd; }); });
     const xy = pts.map((p) => [p[0] * CASILLA + CASILLA / 2, p[1] * CASILLA + CASILLA / 2]);
     const linea = svg.querySelector("polyline"), punta = svg.querySelector("circle");
     linea.setAttribute("points", xy.map((p) => p.join(",")).join(" "));
@@ -640,11 +692,13 @@
     const ms = Math.max(2500, largo * 9), t0 = performance.now(), yo = ++verRecorrido.n;
     (function paso(t) {
       if (yo !== verRecorrido.n) return;
-      const k = Math.min(1, (t - t0) / ms); let r = k * largo, p = xy[0];
-      linea.style.strokeDashoffset = largo - r;
-      for (let i = 1; i < xy.length; i++) { const s = Math.abs(xy[i][0] - xy[i - 1][0]) + Math.abs(xy[i][1] - xy[i - 1][1]); if (r <= s) { const f = s ? r / s : 0; p = [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f]; break; } r -= s; p = xy[i]; }
+      const q = Math.min(1, (t - t0) / ms); let rr = q * largo, p = xy[0];
+      linea.style.strokeDashoffset = largo - rr;
+      for (let i = 1; i < xy.length; i++) { const s = Math.abs(xy[i][0] - xy[i - 1][0]) + Math.abs(xy[i][1] - xy[i - 1][1]); if (rr <= s) { const f = s ? rr / s : 0; p = [xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * f, xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * f]; break; } rr -= s; p = xy[i]; }
       punta.setAttribute("cx", p[0]); punta.setAttribute("cy", p[1]);
-      if (k < 1) requestAnimationFrame(paso); else setTimeout(() => { if (yo === verRecorrido.n) svg.style.display = "none"; }, 4000);
+      if (q < 1) requestAnimationFrame(paso);
+      else if (escs && k + 1 < escs.length) setTimeout(() => { if (yo === verRecorrido.n) verRecorrido(k + 1); }, 1200);
+      else setTimeout(() => { if (yo === verRecorrido.n) svg.style.display = "none"; }, 4000);
     })(t0);
   }
   verRecorrido.n = 0;
@@ -988,10 +1042,10 @@
     const todo = prog.concat(...Object.keys(mensajes).map((k) => mensajes[k]));
     const exigidas = (reto.exige && reto.exige[modo]) || [];
     const faltan = exigidas.filter((tipo) => !tieneCaracteristica(todo, tipo));
-    if (faltan.length) { aviso("Para superar este reto necesitas incluir " + faltan.map((x) => NOMBRES_CARACTERISTICA[x] || x).join(" y ") + ".", "info"); return; }
+    if (faltan.length) { aviso("Para superar este reto necesitas incluir " + faltan.map((x) => NOMBRES_CARACTERISTICA[x] || x).join(" y ") + ".", "info"); if (esExperto(modo)) consejoRegla(faltan[0]); return; }
     const vetados = (reto.prohibe || []).filter((tipo) => tieneCaracteristica(todo, tipo));
-    if (vetados.length) { aviso("En este reto no se pueden usar los bloques de Movimiento («mover», «empezar a mover»): solo los de Motores.", "info"); return; }
-    if (reto.maxBloques && contarB(prog) > reto.maxBloques) { aviso(`Este reto se resuelve con ${reto.maxBloques} bloques como mucho debajo de «cuando se inicia el programa» y tu programa tiene ${contarB(prog)}. Busca lo que se repite y usa un bucle${exigidas.indexOf("mensaje") >= 0 ? " o un mensaje" : ""}.`, "info"); return; }
+    if (vetados.length) { aviso("En este reto no se pueden usar los bloques de Movimiento («mover», «empezar a mover»): solo los de Motores.", "info"); if (esExperto(modo)) consejoRegla("prohibe"); return; }
+    if (reto.maxBloques && contarB(prog) > reto.maxBloques) { aviso(`Este reto se resuelve con ${reto.maxBloques} bloques como mucho debajo de «cuando se inicia el programa» y tu programa tiene ${contarB(prog)}. Busca lo que se repite y usa un bucle${exigidas.indexOf("mensaje") >= 0 ? " o un mensaje" : ""}.`, "info"); if (esExperto(modo)) consejoRegla("maxBloques", exigidas.indexOf("mensaje") >= 0); return; }
     const escs = retoBase.escenarios || [null];
     for (let k = 0; k < escs.length; k++) {
       if (k) { ponerEscenario(k); reiniciar(); corriendo = true; botones(); aviso(`Prueba ${k + 1} de ${escs.length}: ahora sale de ${reto.inicio[0]}.`, "info"); await new Promise((r) => setTimeout(r, 900)); }
@@ -1017,7 +1071,7 @@
           corriendo = false; botones(); ws.highlightBlock(null);
           valorar(false, prog);
           aviso(pre + e.txt);
-          consejoFallo();
+          consejoFallo(e.txt);
           return;
         }
       }

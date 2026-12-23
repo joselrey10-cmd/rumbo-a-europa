@@ -906,3 +906,8 @@ html.adaptado #texto-objetivo, html.adaptado #rb-texto-reto { font-size: 22px; }
 .ruleta-caja { font-size: 34px; margin: 6px auto; width: 140px; height: 70px; border-radius: 50%; display: grid; place-items: center; border: 4px dashed var(--accent, #f5b301); }
 .crea-ruleta .nota-peq { font-size: 13px; color: var(--ink-soft); margin: 4px 0 0; }
 .reto-extra { border-style: dashed; }
+/* 23-dic: pistas de los retos expertos de SPIKE (programa con huecos / entero) */
+.rb-sol { margin: 4px 0 8px; padding: 8px 10px; background: #fffdf0; border: 1px dashed #c9a400; border-radius: 8px; font: 0.92rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; color: #2b2200; }
+.rb-sol b { color: #8a2be2; }
+.rb-hueco { display: inline-block; min-width: 2.2em; border-bottom: 2px solid #d14; color: #d14; font-weight: bold; }
+@media (prefers-color-scheme: dark) { .rb-sol { background: #2a2400; color: #fff3b0; } .rb-sol b { color: #e0b0ff; } }
