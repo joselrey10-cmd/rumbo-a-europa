@@ -21,7 +21,14 @@ window.EXTRATIC_ABIERTO = true;
      2.º trimestre:  Bandeja Trampa → Netiqueta → Detectives
      3.er trimestre: Escudo → Redes → Influencers → Uso de las TIC
    Para abrir un trimestre, añade su número:  [1] → solo el 1.º · [1, 2] → 1.º y 2.º · [1, 2, 3] → todos. */
-window.PIENSA_TRIMESTRES_ABIERTOS = [1, 2];   // 22-dic: 2.º abierto (empieza por Bandeja Trampa)
+window.PIENSA_TRIMESTRES_ABIERTOS = [1];   // 23-dic: 2.º cerrado otra vez (se abre solo el 10 de enero, ver abajo)
+// 23-dic (pedido del profe): el 2.º trimestre de Piensa (empieza por Bandeja Trampa) se abre SOLO el 10 de enero
+// de 2027 a las 00:00 (hora de Madrid), igual que los retos expertos de Robótica. Depende del reloj del ordenador.
+window.PIENSA_T2_DESDE = "2027-01-10T00:00:00+01:00";
+(function () {
+  const t = Date.parse(window.PIENSA_T2_DESDE || "");
+  if (Number.isFinite(t) && Date.now() >= t && window.PIENSA_TRIMESTRES_ABIERTOS.indexOf(2) < 0) window.PIENSA_TRIMESTRES_ABIERTOS.push(2);
+})();
 window.PIENSA_TRIMESTRE = { itv: 1, contrasenas: 1, cartero: 1, bandeja: 2, netiqueta: 2, detectives: 2, escudo: 3, redes: 3, influencers: 3, "uso-tic": 3 };
 // Paradas de Piensa cerradas aunque su trimestre esté abierto (normalmente vacío).
 window.PIENSA_CERRADAS = [];
