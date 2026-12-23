@@ -14,10 +14,12 @@
 */
 (function () {
   "use strict";
-  const AVS = window.PINICRAFT || [];
+  // Con adaptación curricular (js/adaptacion.js) se juega «PiniCraft fácil» (window.PINICRAFT_AC, 23-dic).
+  const AC = !!window.ADAPTADO && !!(window.PINICRAFT_AC || []).length;
+  const AVS = (AC ? window.PINICRAFT_AC : window.PINICRAFT) || [];
   const M = window.PiniCraftMotor;
   // El tema de la aventura («mar» en Viaje acuático) pasa a cada pantalla: cambia dibujos, textos de los bloques y avisos.
-  AVS.forEach((av) => av.niveles.forEach((n) => { if (av.tema && !n.tema) n.tema = av.tema; }));
+  [].concat(window.PINICRAFT || [], window.PINICRAFT_AC || []).forEach((av) => av.niveles.forEach((n) => { if (av.tema && !n.tema) n.tema = av.tema; }));
   let temaActual = "tierra";
   const enMar = () => temaActual === "mar";
   if (!AVS.length || !M) return;
@@ -32,7 +34,7 @@
   /* ---------- Alumno, curso y avance ---------- */
   const alumno = () => (V() ? V().alumno() : { nombre: "", usuario: "", clase: "" });
   const curso = () => (V() ? V().curso() : "5º");
-  const esQuinto = () => curso() === "5º" && !window.ADAPTADO;
+  const esQuinto = () => curso() === "5º";
   const quien = () => { const a = alumno(); return (a.usuario || a.nombre || "anonimo").toLowerCase(); };
   function leerLocal() { try { return JSON.parse(localStorage.getItem(LOCAL) || "{}") || {}; } catch (e) { return {}; } }
   function avance() { return leerLocal()[quien()] || {}; }
@@ -53,9 +55,12 @@
   }
   const aventuraAbierta = (ai) => !!window.VISTA_TODO || (!window.SA || window.SA.pinicraft(ai)) && (ai === 0 ? (!ABRIR_TRAS_PAISES || paisesHechos()) : todasHechas(ai - 1));
   const abierta = (ai, i) => !!window.VISTA_TODO || aventuraAbierta(ai) && (i === 0 || hecho(ai, i) || hecho(ai, i - 1));
-  const destino = (ai, i) => `Programación · ${AVS[ai].nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${AVS[ai].niveles[i].lugar}`.slice(0, 60);
+  const destinoAv = (av, i) => `Programación · ${av.nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${av.niveles[i].lugar}`.slice(0, 60);
+  const destino = (ai, i) => destinoAv(AVS[ai], i);
   const actividad = (ai, i) => `${AVS[ai].nombre} · ${AVS[ai].niveles[i].lugar}`;
-  const indicadorDe = (ai) => (((window.INDICADOR_PINICRAFT || {})["5º"] || {})[AVS[ai].id]) || AVS[ai].indicador;
+  // ind de la pantalla (PiniCraft fácil) o el de la aventura.
+  const indAv = (av, i) => ((av.niveles[i] || {}).ind) || (((window.INDICADOR_PINICRAFT || {})["5º"] || {})[av.id]) || av.indicador;
+  const indicadorDe = (ai, i) => indAv(AVS[ai], i == null ? -1 : i);
   // Nota máxima del indicador según la aventura superada (window.TECHO_PINICRAFT de js/indicadores.js, sobre 5).
   const fmtN = (x) => String(x).replace(".", ",");
   function techoTxt(a) {
@@ -63,20 +68,26 @@
     if (!t || window.ADAPTADO) return "";
     return `Al superar esta aventura, tu nota de PiniCraft puede llegar hasta ${fmtN(t)} de 5 (un ${fmtN(t * 2)} sobre 10).`;
   }
-  const etapa = (ai) => ({ etapa: "prog-" + AVS[ai].id, titulo: `Programa · ${AVS[ai].nombre}`, rincon: `Programa · ${AVS[ai].nombre}`.slice(0, 40), codigos: [indicadorDe(ai)] });
+  const etapa = (ai) => ({ etapa: "prog-" + AVS[ai].id, titulo: `Programa · ${AVS[ai].nombre}`, rincon: `Programa · ${AVS[ai].nombre}`.slice(0, 40), codigos: [...new Set(AVS[ai].niveles.map((_, i) => indicadorDe(ai, i)))] });
 
   // Actividades para «Mis notas», el Excel del alumno y las insignias (una por aventura).
   if (V() && V().añadirActividades) V().añadirActividades("prog", () => esQuinto() ? [].concat(...AVS.map((av, ai) => av.niveles.map((n, i) => ({
-    clave: clave(ai, i), pantalla: "Programación", actividad: actividad(ai, i), destino: destino(ai, i), ciudad: n.lugar, tipo: "fijo", ref: indicadorDe(ai)
+    clave: clave(ai, i), pantalla: "Programación", actividad: actividad(ai, i), destino: destino(ai, i), ciudad: n.lugar, tipo: "fijo", ref: indicadorDe(ai, i)
   })))) : []);
   // Para el panel del profe (js/profe.js, catalogo): las 20 pantallas como actividades de Programa de 5.º.
   const extraAnterior = window.PROG_EXTRA;
   window.PROG_EXTRA = function (c, a) {
     const L = extraAnterior ? extraAnterior(c, a) || [] : [];
     if (c !== "5º" || (a && a.adaptado === true)) return L;
-    AVS.forEach((av, ai) => av.niveles.forEach((n, i) => L.push({ rincon: "prog", titulo: `${av.nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${n.lugar}`, destino: destino(ai, i), ciudad: n.lugar, inds: [indicadorDe(ai)], grupo: av.id, nombreGrupo: av.nombre, sa: "SA" + (((window.SA_DE || {}).pinicraft || [])[ai] || 2) })));
-    return L;
+    return L.concat(itemsPanel(window.PINICRAFT || []));
   };
+  // Con adaptación curricular, el panel y las familias (js/profe.js catalogo) ven PiniCraft fácil.
+  window.PROG_EXTRA_AC = (c) => c === "5º" ? itemsPanel(window.PINICRAFT_AC || []) : [];
+  function itemsPanel(lista) {
+    const L = [];
+    lista.forEach((av, ai) => av.niveles.forEach((n, i) => L.push({ rincon: "prog", titulo: `${av.nombre.replace(/^PiniCraft: /, "")} ${i + 1}. ${n.lugar}`, destino: destinoAv(av, i), ciudad: n.lugar, inds: [indAv(av, i)], grupo: av.id, nombreGrupo: av.nombre, sa: "SA" + (((window.SA_DE || {}).pinicraft || [])[ai] || 2) })));
+    return L;
+  }
 
   /* ---------- Programas a medias: se guardan en este ordenador y en la hoja (22-dic, pedido del profe) ----------
      Cada pantalla guarda sus bloques tal como estén (aunque no estén terminados) en localStorage y, cada pocos
@@ -148,10 +159,10 @@
         if (!j || !j.ok) return;
         const notas = window.Profe.notasDe(j.cab || [], j.fila || [], curso());
         AVS.forEach((av, ai) => av.niveles.forEach((n, i) => {
-          const col = destino(ai, i) + " · Ind. " + indicadorDe(ai);
+          const col = destino(ai, i) + " · Ind. " + indicadorDe(ai, i);
           if (Number.isFinite(notas[col]) && notas[col] >= 3) {
             hoja[clave(ai, i)] = true;
-            if (V()) V().registrar(clave(ai, i), { nota: notas[col], codigo: indicadorDe(ai), pantalla: "Programación", actividad: actividad(ai, i) }, true);
+            if (V()) V().registrar(clave(ai, i), { nota: notas[col], codigo: indicadorDe(ai, i), pantalla: "Programación", actividad: actividad(ai, i) }, true);
           }
         }));
         window.dispatchEvent(new Event("pinicraft-avance"));
@@ -411,13 +422,14 @@
       </div></div>
       <div class="envoltura">
         <div class="pc-fondo" id="pc-fondo"></div>
-        <div class="objetivo"><div class="cara" id="pc-cara"></div><div class="pc-compa" id="pc-compa"></div><p><strong id="pc-objetivo"></strong><br><span class="dato" id="pc-dato"></span><span class="indicador" id="pc-ind"></span></p></div>
+        <div class="objetivo"><div class="cara" id="pc-cara"></div><div class="pc-compa" id="pc-compa"></div><p><button type="button" class="leer mini" id="pc-leer" hidden aria-label="Escuchar">🔊</button> <strong id="pc-objetivo"></strong><br><span class="dato" id="pc-dato"></span><span class="indicador" id="pc-ind"></span></p></div>
         <div class="juego con-puzle pc-juego">
           <div class="tablero-marco"><div class="pc-tablero" id="pc-tablero"></div><div class="pc-toast" id="pc-toast" hidden></div></div>
           <div class="editor">
             <div class="panel panel-puzle">
               <h3>Tu programa <small id="pc-cuenta"></small></h3>
               <p class="ayuda" id="pc-ayuda"></p>
+              <div class="pc-ac-botones" id="pc-ac-botones" hidden></div>
               <div id="pc-blockly" class="blockly-area"></div>
             </div>
             <p class="aviso" id="pc-aviso" hidden></p>
@@ -437,6 +449,7 @@
     $("#pc-ejecutar").onclick = ejecutar;
     $("#pc-reiniciar").onclick = () => { corriendo++; pintarTablero(); aviso(null); botones(false); if (ws) ws.highlightBlock(null); };
     $("#pc-btn-pista").onclick = darPistaPC;
+    $("#pc-leer").onclick = () => { if (window.LeerAC) window.LeerAC($("#pc-objetivo").textContent); };
     $("#pc-vel").onchange = (e) => { velocidad = +e.target.value || 380; };
     return raiz;
   }
@@ -458,19 +471,49 @@
     $("#pc-pais").textContent = `${nivel.pais} · ${av.nombre} · ${i + 1} de ${av.niveles.length}`;
     $("#pc-objetivo").textContent = nivel.objetivo;
     $("#pc-dato").textContent = nivel.dato;
-    const cod = indicadorDe(a), txt = (((window.INDICADORES || {})["5º"] || {})[cod]) || "";
+    const cod = indicadorDe(a, i), txt = (((window.INDICADORES || {})["5º"] || {})[cod]) || "";
     $("#pc-ind").innerHTML = `<b>Indicador ${esc(cod)}</b> ${esc(txt)}`;
     $("#pc-cara").innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">` : "";
     const compa = COMPAS[av.id];
     $("#pc-compa").innerHTML = compa ? `${compa.svg}<span>${esc(compa.nombre)}</span>` : "";
     $("#pc-fondo").innerHTML = fondoSVG(nivel.fondo) + `<span class="pc-fondo-txt">${esc(nivel.lugar)} · ${esc(nivel.pais)}</span>`;
-    $("#pc-ayuda").textContent = nivel.fijo
+    $("#pc-ayuda").textContent = AC ? "Toca los botones grandes para poner los bloques en orden (o arrástralos). Luego pulsa ▶ Ejecutar." : nivel.fijo
       ? "El programa principal ya está puesto (con candado). Arrastra un evento amarillo «Cuando…» y mete dentro lo que Pini tiene que hacer."
       : (nivel.eventos ? "Engancha el programa debajo de «Al empezar» y añade los eventos amarillos «Cuando…» que necesites." : "Arrastra bloques y engánchalos debajo de «Al empezar». Para borrar uno, llévalo a la papelera.");
     pintarTablero();
     aviso(null); botones(false); quitarPistasPC();
     window.scrollTo(0, 0);
     iniciarBlockly();
+    $("#pc-leer").hidden = !AC || !window.LeerAC;
+    botonesAC();
+  }
+  /* ---------- PiniCraft fácil: botones grandes que añaden el bloque al final del programa ---------- */
+  function botonesAC() {
+    const d = $("#pc-ac-botones"); if (!d) return;
+    d.hidden = !AC; if (!AC) { d.innerHTML = ""; return; }
+    const b = nivel.bloques || [], L = [];
+    if (b.includes("avanzar")) L.push(["pc_avanzar", null, "⬆️", "Avanzar"]);
+    if (b.includes("girar")) { L.push(["pc_girar", "izq", "↩️", "Izquierda"]); L.push(["pc_girar", "der", "↪️", "Derecha"]); }
+    if (b.includes("romper")) L.push(["pc_romper", null, "⛏", "Romper"]);
+    if (b.includes("colocar")) L.push(["pc_colocar", null, "🧱", "Colocar"]);
+    d.innerHTML = `<span class="pc-ac-txt">Toca para añadir:</span>` + L.map((x, k) => `<button type="button" class="pc-ac-btn" data-k="${k}"><span>${x[2]}</span>${x[3]}</button>`).join("") +
+      `<button type="button" class="pc-ac-btn quitar" data-quitar="1"><span>⌫</span>Quitar</button>`;
+    d.querySelectorAll("[data-k]").forEach((x) => (x.onclick = () => añadirAC(L[+x.dataset.k])));
+    d.querySelector("[data-quitar]").onclick = () => { const u = ultimoAC(); if (u && u.type !== "pc_inicio") u.dispose(true); };
+  }
+  function ultimoAC() {
+    if (!ws) return null;
+    let u = ws.getTopBlocks(false).find((x) => x.type === "pc_inicio");
+    while (u && u.getNextBlock()) u = u.getNextBlock();
+    return u;
+  }
+  function añadirAC(x) {
+    const u = ultimoAC(); if (!u) return;
+    const nb = ws.newBlock(x[0]); if (x[1]) nb.setFieldValue(x[1], "DIR");
+    nb.initSvg(); nb.render();
+    // Si lo último es un Repetir vacío, el bloque va dentro.
+    const dentro = u.type === "pc_repetir" && !u.getInputTargetBlock("HACER") ? u.getInput("HACER").connection : u.nextConnection;
+    dentro.connect(nb.previousConnection);
   }
   function iniciarBlockly() {
     const div = $("#pc-blockly");
@@ -483,7 +526,7 @@
     ws = B.inject(div, {
       toolbox: caja(nivel), media: "js/vendor/media/", renderer: "zelos", theme: tema, trashcan: true, sounds: false,
       move: { scrollbars: true, drag: true, wheel: true },
-      zoom: { controls: true, wheel: false, startScale: window.innerWidth < 600 ? 0.65 : 0.85, maxScale: 1.4, minScale: 0.5 },
+      zoom: { controls: true, wheel: false, startScale: AC ? 1 : window.innerWidth < 600 ? 0.65 : 0.85, maxScale: 1.4, minScale: 0.5 },
       grid: { spacing: 24, length: 2, colour: "#dfe6e2", snap: false }
     });
     const bloqueado = { deletable: false, movable: false, editable: false };
@@ -591,7 +634,7 @@
     else {
       aviso(r.motivo || "Todavía no lo has conseguido. ¡Prueba otra vez!");
       consejoFalloPC(r);
-      if (V() && !hecho(ai, ni)) V().registrar(clave(ai, ni), { nota: V().nota({ completado: false, parcial: r.parcial, intentos }), intentos, codigo: indicadorDe(ai), pantalla: "Programación", actividad: actividad(ai, ni) });
+      if (V() && !hecho(ai, ni)) V().registrar(clave(ai, ni), { nota: V().nota({ completado: false, parcial: r.parcial, intentos }), intentos, codigo: indicadorDe(ai, ni), pantalla: "Programación", actividad: actividad(ai, ni) });
     }
   }
 
@@ -663,6 +706,11 @@
   function ideaPC() {
     const b = nivel.bloques || [], ev = nivel.eventos || [];
     const extra = (b.includes("plantar") ? " 🌱 Plantar se usa con Pini encima del surco." : "") + (b.includes("esquilar") ? " ✂️ Esquilar se usa con la oveja delante." : "");
+    if (AC) {
+      const sol = solucionPC();
+      if (sol && sol.main.some((x) => x.t === "repetir")) return { video: "repetir", txt: "Mete ⬆️ Avanzar dentro de 🔁 Repetir y pon cuántas veces. Así usas menos bloques." };
+      return { video: "secuencia", txt: "Pon los bloques en orden, uno detrás de otro. Mira hacia dónde mira Pini antes de girar. Si hay algo delante (un árbol, un alga, agua o una sima), usa ⛏ Romper o 🧱 Colocar antes de avanzar." };
+    }
     if (ev.length) return { video: b.includes("sisino") || b.includes("si") ? "si" : null, txt: "Los eventos amarillos «Cuando…» se ponen en marcha solos cada vez que pasa eso (pisar una placa, tener agua delante…). El programa principal solo hace andar a Pini; lo especial va dentro de cada evento. Piensa: ¿qué tiene que hacer Pini cada vez que pasa?" + extra };
     if (b.includes("mientras")) return { video: "hasta", txt: "«Repetir mientras…» repite lo de dentro mientras se cumpla la condición, sin contar pasos. Por ejemplo: mientras haya camino delante, avanza; cuando se acabe, gira." + extra };
     if (b.includes("hasta") || b.includes("sisino")) return { video: "si", txt: "Un solo programa dentro de «⚑ Repetir hasta llegar al portal» tiene que servir para todo el camino. Dentro, pregunta con «? Si…» qué hay delante y decide qué hace Pini. Pruébalo con la velocidad Lenta." + extra };
@@ -674,7 +722,8 @@
   function cajaPC(html) {
     const p = $("#pc-pista"); if (!p) return;
     p.hidden = !html;
-    p.innerHTML = html ? `<button type="button" class="pista-cerrar" aria-label="Cerrar la pista">✕</button>${html}` : "";
+    p.innerHTML = html ? `<button type="button" class="pista-cerrar" aria-label="Cerrar la pista">✕</button>${AC && window.LeerAC ? `<button type="button" class="leer mini pc-pista-leer" aria-label="Escuchar">🔊</button>` : ""}${html}` : "";
+    const l = p.querySelector(".pc-pista-leer"); if (l) l.onclick = () => window.LeerAC([...p.querySelectorAll("p, li")].map((e) => e.textContent).join(". "));
     const x = p.querySelector(".pista-cerrar"); if (x) x.onclick = () => cajaPC("");
     const v = p.querySelector("#pc-ver-demo"); if (v) v.onclick = recorridoPC;
     if (html) p.scrollTop = 0;
@@ -754,7 +803,7 @@
     quitarPistasPC();
     const n = M.contarBloques(prog), est = n <= nivel.reto ? 3 : n <= nivel.reto + 2 ? 2 : 1;
     apuntar(clave(ai, ni), est);
-    const cod = indicadorDe(ai);
+    const cod = indicadorDe(ai, ni);
     const nota = V() ? V().nota({ completado: true, parcial: false, intentos, bloques: n, reto: nivel.reto }) : null;
     const reg = V() ? V().registrar(clave(ai, ni), { nota, intentos, bloques: n, codigo: cod, pantalla: "Programación", actividad: actividad(ai, ni) }) : null;
     if (V()) V().enviar({ destino: destino(ai, ni), ciudad: nivel.lugar, estrellas: est, bloques: n, intentos, personaje: personaje().nombre,
@@ -811,13 +860,14 @@
   function pintarSeccion() {
     const s = seccion(); if (!s) return;
     const c = curso();
-    s.hidden = !!window.ADAPTADO;
+    s.hidden = !!window.ADAPTADO && (c !== "5º" || !AC);
     $("#pc-sec-tit", s).textContent = c === "6º" ? "Retos Scratch · Agencia EuroRuta" : "PiniCraft";
     $("#pc-sec-intro", s).textContent = c === "6º"
       ? "Seis retos de Scratch: cada uno con su ruta sencilla, intermedia y avanzada. Haz el proyecto en Pinicratch (o en scratch.mit.edu), guárdalo en OneDrive y márcalo aquí como terminado."
       : "Tres aventuras de bloques por los paisajes, monumentos y mares de Europa. Completa cada pantalla para abrir la siguiente. Aventurero llega hasta el aprobado, El viaje del héroe hasta el notable y Viaje acuático hasta el sobresaliente.";
     const L = $("#pc-sec-lista", s);
-    if (c !== "5º" || window.ADAPTADO) { L.innerHTML = ""; return; }
+    if (AC) $("#pc-sec-intro", s).textContent = "Programa a Pini con flechas por el bosque, los monumentos y el fondo del mar. Completa cada pantalla para abrir la siguiente.";
+    if (c !== "5º" || (window.ADAPTADO && !AC)) { L.innerHTML = ""; return; }
     L.innerHTML = AVS.map((av, a) => {
       const hechas = av.niveles.filter((_, i) => hecho(a, i)).length, abiertaAv = aventuraAbierta(a);
       const tarjetas = av.niveles.map((n, i) => {
@@ -826,7 +876,7 @@
           <span class="num">Pantalla ${i + 1} de ${av.niveles.length}</span>
           <span class="pc-mini">${fondoSVG(n.fondo)}</span>
           <strong>${esc(n.lugar)}</strong><span class="pais">${esc(n.pais)}</span>
-          <span class="ind-mini">Ind. ${esc(indicadorDe(a))}</span>
+          <span class="ind-mini">Ind. ${esc(indicadorDe(a, i))}</span>
           <span class="estrellas">${!ok ? "Bloqueado" : est ? "<b>" + "★".repeat(est) + "</b>" + "★".repeat(3 - est) : hecho(a, i) ? "<b>✓ Hecha</b>" : "★★★"}</span>
         </button>`;
       }).join("");

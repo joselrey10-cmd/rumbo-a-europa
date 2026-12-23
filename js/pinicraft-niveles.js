@@ -273,3 +273,41 @@ window.PINICRAFT = [
     ]
   }
 ];
+
+// PINICRAFT FÁCIL (23-dic-2026): para el alumnado con adaptación curricular de 5.º (window.ADAPTADO, js/adaptacion.js).
+// Una sola aventura de 10 pantallas cortas que recorre las tres: bosque (Aventurero), estrellas y puentes (El viaje
+// del héroe) y fondo del mar (Viaje acuático). Bloques: Avanzar, Girar, Romper, Colocar y, al final, Repetir.
+// Textos cortos de nivel de 1.º (se pueden escuchar con 🔊). ind = indicador de cada pantalla (mismos códigos que 5.º,
+// con el texto fácil de INDICADORES_AC). Sin tope de nota. Se abre con la SA2, como el PiniCraft normal.
+// Cada pantalla está comprobada con el motor (la solución corta está en js/pistas-pinicraft.js, «pcf»).
+window.PINICRAFT_AC = [
+  {
+    id: "pcf",
+    nombre: "PiniCraft fácil",
+    resumen: "Diez pantallas cortas por el bosque, los monumentos y el fondo del mar. Usa las flechas para llegar al portal.",
+    indicador: "3.2.4",
+    fin: "¡Has terminado PiniCraft fácil!",
+    niveles: [
+      { lugar: "Bosque de Irati", pais: "España", fondo: "irati", suelo: "hierba", ind: "3.2.4", dir: 0, bloques: ["avanzar"], reto: 4,
+        mapa: ["XXXXX", "P...G", "XXXXX"], objetivo: "Pulsa ⬆️ Avanzar 4 veces y llega al portal.", dato: "Irati es un bosque muy grande de Navarra." },
+      { lugar: "Selva Negra", pais: "Alemania", fondo: "selvanegra", suelo: "hierba", ind: "3.2.4", dir: 0, bloques: ["avanzar"], reto: 3,
+        mapa: ["XXXX", "PNNG", "XXXX"], objetivo: "Recoge las 2 piñas 🌰 y llega al portal.", dato: "La Selva Negra tiene muchos árboles." },
+      { lugar: "Alpes", pais: "Suiza", fondo: "alpes", suelo: "nieve", ind: "3.2.4", dir: 0, bloques: ["avanzar", "girar"], reto: 4,
+        mapa: ["P.X", "X.X", "XGX"], objetivo: "Avanza, gira a la derecha ↪️ y baja hasta el portal.", dato: "En los Alpes hay montañas con nieve." },
+      { lugar: "Tierras Altas", pais: "Escocia (Reino Unido)", fondo: "highlands", suelo: "hierba", ind: "3.2.4", dir: 0, bloques: ["avanzar", "girar"], reto: 5,
+        mapa: ["XXG", "XX.", "PN."], objetivo: "Recoge la piña 🌰, gira a la izquierda ↩️ y sube al portal.", dato: "En Escocia hay castillos y lagos." },
+      { lugar: "Toscana", pais: "Italia", fondo: "toscana", suelo: "hierba", ind: "3.2.5", dir: 0, bloques: ["avanzar", "girar", "romper"], reto: 4,
+        mapa: ["XXXX", "P.TG", "XXXX"], objetivo: "¡Un árbol! Ponte delante y usa ⛏ Romper.", dato: "En la Toscana hay campos y colinas." },
+      { lugar: "Venecia", pais: "Italia", fondo: "venecia", suelo: "adoquin", ind: "3.2.5", dir: 0, bloques: ["avanzar", "girar", "colocar"], reto: 5,
+        mapa: ["XXXXX", "P.AEG", "XXXXX"], objetivo: "¡Agua! Usa 🧱 Colocar para hacer un puente. Coge la estrella ⭐.", dato: "Venecia tiene canales en vez de calles." },
+      { lugar: "Atenas", pais: "Grecia", fondo: "atenas", suelo: "arena", ind: "3.2.5", dir: 0, bloques: ["avanzar", "girar", "romper", "colocar"], reto: 6,
+        mapa: ["PTE", "XX.", "XXG"], objetivo: "Rompe el árbol ⛏, coge la estrella ⭐, gira ↪️ y llega al portal.", dato: "En Atenas está el Partenón, un templo muy antiguo." },
+      { lugar: "Cabo de Gata", pais: "España", fondo: "cabogata", suelo: "mar", tema: "mar", ind: "3.2.4", dir: 0, bloques: ["avanzar", "repetir"], reto: 2,
+        mapa: ["XXXXXXX", "P.....G", "XXXXXXX"], objetivo: "Bajo el mar: mete ⬆️ Avanzar dentro de 🔁 Repetir 6 veces.", dato: "En Cabo de Gata el mar es muy limpio." },
+      { lugar: "Islas Azores", pais: "Portugal", fondo: "azores", suelo: "mar", tema: "mar", ind: "3.2.4", dir: 0, bloques: ["avanzar", "girar", "repetir"], reto: 5,
+        mapa: ["PNN", "XXN", "XXG"], objetivo: "Recoge las 3 perlas 🦪, gira ↪️ y llega al portal de burbujas.", dato: "Las Azores son islas en medio del océano." },
+      { lugar: "Estrecho de Gibraltar", pais: "España", fondo: "gibraltar", suelo: "mar", tema: "mar", ind: "3.2.5", dir: 0, bloques: ["avanzar", "girar", "romper", "colocar", "repetir"], reto: 7,
+        mapa: ["XXXXXX", "P.T.AG", "XXXXXX"], objetivo: "Reto final: rompe el alga ⛏, tapa la sima 🧱 y llega al portal.", dato: "Desde Gibraltar se ve África." }
+    ]
+  }
+];

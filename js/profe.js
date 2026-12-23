@@ -49,6 +49,8 @@ window.Profe = (function () {
     // Programa del 2.º trimestre: PiniCraft (5.º, js/pinicraft.js) y retos Scratch (6.º, js/scratch-retos.js).
     // Traen grupo de texto ("pc1", "pc2", "scratch") y nombreGrupo; los de Scratch son «terminables» como Crea.
     if (!ac && typeof window.PROG_EXTRA === "function") (window.PROG_EXTRA(c, a) || []).forEach((x) => L.push(x));
+    // Con adaptación: PiniCraft fácil (5.º, 23-dic).
+    if (ac && typeof window.PROG_EXTRA_AC === "function") (window.PROG_EXTRA_AC(c, a) || []).forEach((x) => L.push(x));
     const R = window.Robotica || {};
     Object.keys(R.MODOS || {}).filter((k) => !ac || k === "robot" || k === "essential" || k === "prime").forEach((k) => ((ac && window.RETOS_ROB_AC) || (R.retosDe ? R.retosDe(k) : R.RETOS) || []).forEach((r, i) => {
       const cod = (((window.INDICADOR_ROBOTICA || {})[c] || {})[k] || [])[i];

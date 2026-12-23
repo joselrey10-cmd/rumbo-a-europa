@@ -46,6 +46,19 @@
       { main: [h(sn("camino", [A], [R, C]))] },                       // Volcán Kolumbo
       { main: [h(A)], eventos: { placa: [D, si("roca", I, I)] } },    // Islas Lofoten
       { main: [h(mi("camino", A), D)], eventos: { arbol: [R], agua: [C] } } // Estrecho de Gibraltar
+    ],
+    // PiniCraft fácil (adaptación curricular)
+    pcf: [
+      { main: [A, A, A, A] },                                         // Bosque de Irati
+      { main: [A, A, A] },                                            // Selva Negra
+      { main: [A, D, A, A] },                                         // Alpes
+      { main: [A, A, I, A, A] },                                      // Tierras Altas
+      { main: [A, R, A, A] },                                         // Toscana
+      { main: [A, C, A, A, A] },                                      // Venecia
+      { main: [R, A, A, D, A, A] },                                   // Atenas
+      { main: [rep(6, A)] },                                          // Cabo de Gata
+      { main: [A, A, D, A, A] },                                      // Islas Azores
+      { main: [A, R, A, A, C, A, A] }                                 // Estrecho de Gibraltar
     ]
   };
 })();
