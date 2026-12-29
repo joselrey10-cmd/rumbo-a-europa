@@ -151,6 +151,7 @@ h1,h2,h3{font-weight:700}
 .vid.evalfinal h3{font-size:1.35rem}
 .vid.evalfinal a.go{background:var(--hi,#ffd23f);color:var(--hi-ink,#2b2200);font-size:1.05rem;padding:10px 20px}
 .vid.evalfinal.seen{border-color:var(--ok)}
+.evalbox{display:grid;margin:18px 0}.evalbox:empty{display:none}
 .vid .resp{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9rem}
 .vid .resp textarea{font:inherit;font-weight:400;font-size:.95rem;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--paper);color:var(--ink);resize:vertical}
 .vid.casi{border-color:var(--hi,#ffd23f)}
@@ -294,6 +295,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
       <p>Responde a las ocho preguntas. Al final verás tu diploma y el informe para tu profe.</p></div>
     <div class="quiz" id="quiz"></div>
     <div class="diploma" id="diploma" hidden></div>
+    <div class="evalbox" id="evalfinal"></div>
     <div id="informe"></div>
   </section>
 
@@ -425,8 +427,13 @@ function evWire(v,i){
 (function(){const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
  const lab={video:'Vídeo',game:'Juego',lumio:'Lumio',tarea:'⭐ Tarea obligatoria con evaluación',evaluacion:'🏁 EVALUACIÓN FINAL · obligatoria',clase:'Clase Lumio'},btn={video:PLAY+' Ver vídeo',game:'🎮 Jugar',lumio:'📒 Abrir en Lumio',tarea:'📒 Abrir la tarea',evaluacion:'📝 Hacer la evaluación',clase:'🏫 Entrar en la clase'},ckl={game:'He jugado',tarea:'He hecho la tarea y la evaluación',evaluacion:'He hecho la evaluación final',clase:'He entrado en la clase'};
  document.querySelector('#vids').innerHTML=VIDS.map((v,i)=>`<div class="vid ${v.kind==='tarea'?'tarea':v.kind==='evaluacion'?'tarea evalfinal':''}" id="v-${i}"><span class="src">${v.src}</span><span class="kindtag">${lab[v.kind]}</span><h3>${v.t}</h3><a class="go" href="${v.url}" target="_blank" rel="noopener">${btn[v.kind]}</a><p class="q"><b>Piensa:</b> ${v.q}</p>${v.ev?`<label class="ck" for="ck-${i}"><input type="checkbox" id="ck-${i}">${ckl[v.kind]||'Lo he visto'}</label><label class="resp" for="rs-${i}">Tu respuesta<textarea id="rs-${i}" rows="3" placeholder="Escribe aquí tu respuesta…"></textarea></label><div class="cbar"><button type="button" class="btn primary" id="rb-${i}">Comprobar respuesta</button></div><div class="rfb" id="rf-${i}" aria-live="polite"></div>`:`<label class="ck" for="ck-${i}"><input type="checkbox" id="ck-${i}">${ckl[v.kind]||'Lo he visto'}</label>`}</div>`).join('');
+ VIDS.forEach((v,i)=>{if(v.kind==='evaluacion'){const c=document.querySelector('#v-'+i),h=document.querySelector('#evalfinal');if(c&&h){h.appendChild(c);const ck=c.querySelector('input[type=checkbox]');if(ck)ck.addEventListener('change',()=>setTimeout(()=>{typeof renderInforme==='function'&&renderInforme()},0))}}});/* 29-dic: la evaluación final va en el bloque de examen e informe */
  VIDS.forEach((v,i)=>{if(v.ev)return evWire(v,i);document.querySelector('#ck-'+i).addEventListener('change',e=>{seenV[i]=e.target.checked;document.querySelector('#v-'+i).classList.toggle('seen',e.target.checked);if(typeof onVidChange==='function')onVidChange()})});})();
-function vidRow(label){const L=VIDS.map((v,i)=>[v,i]).filter(x=>x[0].kind!=='clase');const n=L.filter(x=>seenV[x[1]]).length;return {name:label,ok:n,max:L.length,done:n===L.length,fails:L.filter(x=>!seenV[x[1]]).map(([v])=>(v.kind==='evaluacion'?'Evaluación final sin hacer: ':v.kind==='tarea'?'Tarea Lumio sin hacer: ':v.ev?(!document.querySelector('#ck-'+VIDS.indexOf(v))||!document.querySelector('#ck-'+VIDS.indexOf(v)).checked?'Sin marcar «Lo he visto»: ':respV[VIDS.indexOf(v)]&&respV[VIDS.indexOf(v)].t?'Respuesta por mejorar: ':'Sin responder: '):'Sin marcar: ')+v.t)}}
+function vidRow(label){const L=VIDS.map((v,i)=>[v,i]).filter(x=>x[0].kind!=='clase'&&x[0].kind!=='evaluacion');const n=L.filter(x=>seenV[x[1]]).length;return {name:label,ok:n,max:L.length,done:n===L.length,fails:L.filter(x=>!seenV[x[1]]).map(([v])=>(v.kind==='evaluacion'?'Evaluación final sin hacer: ':v.kind==='tarea'?'Tarea Lumio sin hacer: ':v.ev?(!document.querySelector('#ck-'+VIDS.indexOf(v))||!document.querySelector('#ck-'+VIDS.indexOf(v)).checked?'Sin marcar «Lo he visto»: ':respV[VIDS.indexOf(v)]&&respV[VIDS.indexOf(v)].t?'Respuesta por mejorar: ':'Sin responder: '):'Sin marcar: ')+v.t)}}
+const HAY_EVAL=VIDS.some(v=>v.kind==='evaluacion');
+function evalRow(){const L=VIDS.map((v,i)=>[v,i]).filter(x=>x[0].kind==='evaluacion');const n=L.filter(x=>seenV[x[1]]).length;return {name:'Evaluación final (obligatoria)',ok:n,max:L.length,done:n===L.length,fails:L.filter(x=>!seenV[x[1]]).map(([v])=>'Evaluación final sin hacer: '+v.t)}}
+if(HAY_EVAL){const _ir=informeRows;informeRows=function(){const r=_ir();r.push(evalRow());return r}}
+
 
 function onVidChange(){}
 
@@ -510,7 +517,7 @@ function appendVal(){
   const cols=(c!=='6'?tab(5,VAL_CFG.i5,v.s5):'')+(c!=='5'?tab(6,VAL_CFG.i6,v.s6):'');
   const div=document.createElement('div');div.className='valora';
   div.innerHTML=`<h3>Valoración de los indicadores de logro</h3><p style="font-size:.88rem;color:var(--muted)">Escala de 0 a 5: 0 = no realizado; 5 = realizado con éxito. Es una estimación automática a partir de las misiones relacionadas; tu profe la revisará.${c?'':' Escribe tu curso en la ficha para ver solo el tuyo.'}</p><div class="cols">${cols}</div>
-   <div class="llave">${done?`<b>🔑 ¡Has conseguido la llave de esta web!</b><code>${key}</code><span style="font-size:.88rem">Ya está guardada: vuelve al rincón Piensa de Rumbo a Europa y envía tus notas.</span><a href="../#piensa" style="align-self:flex-start;font-weight:700;color:var(--accent)">Volver al rincón Piensa · Pasaporte TIC ↗</a>`:`<b>🔒 Llave todavía cerrada</b><span style="font-size:.88rem">Termina todas las misiones${VAL_CFG.exam!=null?' y el examen final':''} (los vídeos no son obligatorios) para conseguir la llave de la siguiente parada.</span>`}</div>`;
+   <div class="llave">${done?`<b>🔑 ¡Has conseguido la llave de esta web!</b><code>${key}</code><span style="font-size:.88rem">Ya está guardada: vuelve al rincón Piensa de Rumbo a Europa y envía tus notas.</span><a href="../#piensa" style="align-self:flex-start;font-weight:700;color:var(--accent)">Volver al rincón Piensa · Pasaporte TIC ↗</a>`:`<b>🔒 Llave todavía cerrada</b><span style="font-size:.88rem">Termina todas las misiones${VAL_CFG.exam!=null?', el examen final':''}${typeof HAY_EVAL!=='undefined'&&HAY_EVAL?' y la evaluación final (márcala al terminarla)':''} (los vídeos no son obligatorios) para conseguir la llave de la siguiente parada.</span>`}</div>`;
   const cb=host.querySelector('#copybox');
   if(cb){host.insertBefore(div,cb.previousElementSibling&&cb.previousElementSibling.tagName==='H3'?cb.previousElementSibling:cb);
     let t=cb.textContent.replace(/\nVALORACIÓN DE INDICADORES[\s\S]*$/,'');
