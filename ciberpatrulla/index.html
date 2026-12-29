@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ciberpatrulla Pini · Rumbo a Europa</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=DM+Mono&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="../css/estilo.css">
+<link rel="stylesheet" href="ciber.css">
+</head>
+<body>
+<header class="portada cp-portada">
+  <div class="envoltura">
+    <div class="cp-top">
+      <a class="cp-volver" href="../index.html">← Rumbo a Europa</a>
+      <span class="cp-alumno" id="cp-alumno"></span>
+    </div>
+    <div class="portada-grid">
+      <div>
+        <span class="etiqueta cp-eti">Rincón Piensa · Ciberseguridad</span>
+        <h1>Ciberpatrulla <span>Pini</span></h1>
+        <p class="sub">Viaja por Europa con Pini y sus amigos del plan lector. En cada ciudad te espera una misión para navegar seguro: contraseñas, mensajes trampa, webs falsas, datos personales, ciberacoso y bulos.</p>
+      </div>
+      <div class="cp-equipo" id="cp-equipo" aria-label="La Ciberpatrulla"></div>
+    </div>
+  </div>
+</header>
+
+<main class="envoltura" id="cp-app">
+  <section id="v-curso" class="seccion" hidden>
+    <span class="etiqueta">Antes de empezar</span>
+    <h2>¿En qué curso estás?</h2>
+    <p class="intro">No has entrado en Rumbo a Europa con tus datos, así que el juego no sabe tu curso. Tus resultados se quedan solo en este ordenador.</p>
+    <div class="cp-fila">
+      <button class="btn" data-curso="5">5.º de Primaria</button>
+      <button class="btn" data-curso="6">6.º de Primaria</button>
+    </div>
+  </section>
+
+  <section id="v-niveles" class="seccion" hidden>
+    <span class="etiqueta">Elige tu misión</span>
+    <h2>Tres niveles, tres rutas por Europa</h2>
+    <p class="intro" id="cp-intro-niveles"></p>
+    <div class="cp-niveles" id="cp-niveles"></div>
+    <div class="cp-fila"><button class="btn sec" id="btn-informe">📋 Mis notas de la Ciberpatrulla</button></div>
+  </section>
+
+  <section id="v-ruta" class="seccion" hidden>
+    <button class="cp-atras" data-ir="niveles">← Niveles</button>
+    <span class="etiqueta" id="ruta-eti"></span>
+    <h2 id="ruta-tit"></h2>
+    <p class="intro" id="ruta-intro"></p>
+    <ol class="cp-ruta" id="cp-ruta"></ol>
+    <div class="cp-estaciones" id="cp-estaciones"></div>
+  </section>
+
+  <section id="v-estacion" class="seccion" hidden>
+    <button class="cp-atras" id="est-atras">← Ruta</button>
+    <div class="cp-est-cab">
+      <img id="est-foto" alt="">
+      <div>
+        <span class="etiqueta" id="est-eti"></span>
+        <h2 id="est-tit"></h2>
+        <div class="cp-bocadillo" id="est-bocadillo"></div>
+      </div>
+    </div>
+    <div class="cp-progreso"><div id="est-barra"></div></div>
+    <div class="cp-zona" id="cp-zona" aria-live="polite"></div>
+  </section>
+
+  <section id="v-informe" class="seccion" hidden>
+    <button class="cp-atras" data-ir="niveles">← Niveles</button>
+    <span class="etiqueta">Informe</span>
+    <h2>Mis notas de la Ciberpatrulla</h2>
+    <p class="intro">Cada indicador se calcula con tus aciertos. El nivel fácil llega hasta 2,5; el medio, hasta 4; el difícil, hasta 5. Vale tu mejor nivel.</p>
+    <div class="cp-tabla-env"><table class="cp-tabla" id="cp-tabla"></table></div>
+    <div class="cp-fila" id="cp-envio"></div>
+  </section>
+</main>
+
+<script src="../js/personajes.js"></script>
+<script src="../js/indicadores.js"></script>
+<script src="datos.js"></script>
+<script src="ciber.js"></script>
+</body>
+</html>
