@@ -9,7 +9,7 @@ Personajes: Pini (mascota del cole) y Caramelo, Cartonio, Max y Frijolito (plan 
 
 ## Niveles y notas
 3 niveles × 6 estaciones (contraseñas, mensajes trampa, webs, datos personales, ciberacoso, bulos).
-Cada pregunta se contesta una vez; los fallos cuentan.
+Cada pregunta se contesta una vez; los fallos cuentan. En «ordena» vale cualquier orden razonable: solo cuentan los pasos buenos elegidos y las reglas `antes` (p. ej. guardar pruebas antes de bloquear).
 Nota del indicador en un nivel = aciertos ÷ preguntas de ese indicador × techo
 (fácil 2,5 · medio 4 · difícil 5). Vale el mejor nivel. El medio se abre al acabar el fácil
 con media ≥ 2,5 sobre 5 (y el difícil igual con el medio): `NIVELES_EN_ORDEN` y `MEDIA_MINIMA`.

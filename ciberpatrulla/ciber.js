@@ -280,7 +280,7 @@
   function ordena(it, z, c) {
     const todos = barajar(it.pasos.concat(it.trampas || [])), sec = [];
     z.innerHTML = preg(it.txt) + `<div class="cp-orden"><div><h3>Pasos (pulsa para añadir)</h3><div id="o-sueltos"></div></div>
-      <div><h3>Tu protocolo (${it.pasos.length} pasos)</h3><ol id="o-sec"></ol></div></div>
+      <div><h3>Lo que haría (${it.pasos.length} pasos)</h3><ol id="o-sec"></ol></div></div>
       <div class="cp-acc"><button class="btn" disabled>Comprobar</button></div>`;
     const comp = z.querySelector(".cp-acc .btn");
     function pinta() {
@@ -292,11 +292,21 @@
     }
     pinta();
     comp.onclick = () => {
+      // Cuenta cada paso bueno elegido; si rompe una regla «antes», el paso que va tarde no cuenta.
+      const pos = (k) => sec.indexOf(it.pasos[k]), tarde = new Set();
+      (it.antes || []).forEach(([a, b]) => { if (pos(a) >= 0 && pos(b) >= 0 && pos(a) > pos(b)) tarde.add(b); });
       let n = 0;
-      $("#o-sec", z).querySelectorAll("button").forEach((b, k) => { const bien = sec[k] === it.pasos[k]; b.classList.add(bien ? "bien" : "mal"); b.disabled = true; apuntar(c, bien); if (bien) n++; });
+      it.pasos.forEach((p, k) => { const bien = pos(k) >= 0 && !tarde.has(k); apuntar(c, bien); if (bien) n++; });
+      $("#o-sec", z).querySelectorAll("button").forEach((b, i) => {
+        const k = it.pasos.indexOf(sec[i]); b.classList.add(k >= 0 && !tarde.has(k) ? "bien" : "mal"); b.disabled = true;
+        if (k < 0) b.insertAdjacentHTML("beforeend", " <small>← esto NO se hace</small>");
+        else if (tarde.has(k)) b.insertAdjacentHTML("beforeend", " <small>← va demasiado tarde</small>");
+      });
       $("#o-sueltos", z).querySelectorAll("button").forEach((b) => (b.disabled = true));
       comp.parentNode.remove();
-      feedback(z, n === it.pasos.length, `${n} de ${it.pasos.length} en su sitio. Orden correcto: ${it.pasos.map((p, k) => k + 1 + ". " + p).join(" · ")}. ${it.exp || ""}`);
+      // Si hay reglas de orden, las explica it.exp (datos.js).
+      feedback(z, n === it.pasos.length, `${n} de ${it.pasos.length} pasos bien. Pasos buenos: ${it.pasos.join(" · ")}.` +
+        ((it.antes || []).length ? "" : " Pueden ir en cualquier orden.") + ` ${it.exp || ""}`);
     };
   }
 

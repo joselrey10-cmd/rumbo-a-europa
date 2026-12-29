@@ -17,7 +17,7 @@
     clasifica → fichas que van a una de dos cajas (c = 0 o 1)
     mensaje   → correo, SMS o chat: ¿fiable o trampa? (en medio y difícil, además, marcar las pistas)
     web       → barra del navegador: ¿entro o salgo?
-    ordena    → pasos en orden (con pasos trampa que no van)
+    ordena    → elegir los pasos buenos (no los trampa); antes: [[a, b]] = el paso a tiene que ir antes que el b (lo demás, en cualquier orden)
     clave     → construir una contraseña con fichas (cada regla cumplida es un acierto)
     perfil    → ajustes de privacidad de un perfil (on = cómo debe quedar)
 */
@@ -128,9 +128,9 @@ window.CIBER_NIVELES = [
           { t: "elige", txt: "En el chat de clase alguien escribe algo feo sobre un compañero. ¿Qué haces?",
             ops: ["Lo reenvío para que lo vean más", "No lo difundo y se lo cuento a un adulto", "Escribo algo peor"], ok: 1,
             exp: "Reenviar también hace daño. Lo mejor: no difundirlo, apoyar al compañero y avisar a un adulto." },
-          { t: "ordena", txt: "Alguien te manda mensajes que te molestan. Pon los pasos en orden (hay uno que NO se hace).",
+          { t: "ordena", txt: "Alguien te manda mensajes que te molestan. Elige los 3 pasos que harías (hay uno que NO se hace).",
             pasos: ["No contesto", "Hago una captura para guardar la prueba", "Se lo cuento a un adulto de confianza"],
-            trampas: ["Lo borro todo y me lo callo"],
+            trampas: ["Lo borro todo y me lo callo"], antes: [],
             exp: "Parar, guardar la prueba y pedir ayuda. Callárselo no lo soluciona." },
           { t: "elige", txt: "¿Puedes subir a internet una foto de tu amiga sin preguntarle?", i6: "4.2.1",
             ops: ["Sí, si sale guapa", "No: primero le pido permiso", "Sí, si la subo de noche"], ok: 1,
@@ -235,10 +235,10 @@ window.CIBER_NIVELES = [
       { id: "patio", ciudad: "Berlín", nombre: "El patio digital", guia: "caramelo", i5: "4.2.3", i6: "4.2.2",
         intro: "Cuando alguien lo pasa mal en la red, la Ciberpatrulla sabe qué hacer.",
         items: [
-          { t: "ordena", txt: "Te están acosando por un chat. Pon los pasos en orden (sobran dos que NO se hacen).",
+          { t: "ordena", txt: "Te están acosando por un chat. Elige los 4 pasos que harías y ponlos en el orden en que los harías (sobran dos que NO se hacen).",
             pasos: ["Paro: no contesto", "Guardo pruebas (capturas)", "Bloqueo y denuncio en la aplicación", "Se lo cuento a un adulto de confianza"],
-            trampas: ["Contesto con insultos", "Reenvío el mensaje a la clase"],
-            exp: "Parar, guardar pruebas, bloquear y denunciar, y pedir ayuda a un adulto." },
+            trampas: ["Contesto con insultos", "Reenvío el mensaje a la clase"], antes: [[1, 2]],
+            exp: "Lo importante: guardar las pruebas ANTES de bloquear, porque al bloquear puedes perder los mensajes. Contárselo a un adulto vale en cualquier momento." },
           { t: "elige", txt: "Alguien ha creado un perfil con tu nombre y tu foto y escribe cosas feas. ¿Cómo se llama esto?",
             ops: ["Suplantación de identidad", "Una broma sin importancia", "Netiqueta"], ok: 0,
             exp: "Hacerse pasar por otra persona es suplantación. Se denuncia y se cuenta a un adulto." },
@@ -361,10 +361,10 @@ window.CIBER_NIVELES = [
       { id: "patio", ciudad: "Helsinki", nombre: "El patio digital", guia: "caramelo", i5: "4.2.3", i6: "4.2.2",
         intro: "Último entrenamiento de convivencia. Aquí ya sabes mucho: ¡demuéstralo!",
         items: [
-          { t: "ordena", txt: "Protocolo de la Ciberpatrulla ante el ciberacoso. Ponlo en orden (sobran dos).",
+          { t: "ordena", txt: "Protocolo de la Ciberpatrulla ante el ciberacoso. Elige los 5 pasos y ponlos en el orden en que los harías (sobran dos).",
             pasos: ["Paro y no contesto", "Guardo pruebas (capturas con la fecha)", "Bloqueo a quien me acosa", "Lo denuncio en la red social", "Se lo cuento a un adulto de confianza"],
-            trampas: ["Le respondo para que pare", "Publico su foto para vengarme"],
-            exp: "Parar, guardar pruebas, bloquear, denunciar y pedir ayuda. Vengarse empeora las cosas." },
+            trampas: ["Le respondo para que pare", "Publico su foto para vengarme"], antes: [[1, 2], [1, 3]],
+            exp: "Lo importante: guardar las pruebas ANTES de bloquear y de denunciar, porque luego puedes perder los mensajes. Lo demás puede ir en otro orden. Vengarse empeora las cosas." },
           { t: "elige", txt: "Alguien entra en tu cuenta y escribe a tus amigos como si fueras tú. ¿Qué haces primero?",
             ops: ["Nada, ya se cansará", "Cambio la contraseña, aviso a un adulto y digo a mis contactos que no era yo", "Hago lo mismo con su cuenta"], ok: 1,
             exp: "Recuperar la cuenta, pedir ayuda y avisar a los contactos frena la suplantación." },
