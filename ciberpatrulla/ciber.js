@@ -72,8 +72,10 @@
     const out = {}, det = {};
     NIV.forEach((niv) => {
       if (!hechas(niv)) return;
-      const n = notasNivel(niv), techo = CFG.TECHO[niv.id];
-      Object.keys(n).forEach((c) => {
+      const n = notasNivel(niv), techo = CFG.TECHO[niv.id], vistos = {};
+      // Solo los indicadores de las estaciones ya hechas (los que no ha empezado no salen con un 0).
+      niv.estaciones.forEach((e) => { if (resultado(niv, e)) Object.keys(totales(niv, e)).forEach((c) => (vistos[c] = 1)); });
+      Object.keys(n).filter((c) => vistos[c]).forEach((c) => {
         const v = n[c] * techo / 5;
         det[c] = det[c] || {}; det[c][niv.id] = v;
         if (out[c] == null || v > out[c]) out[c] = v;
@@ -461,6 +463,10 @@
       } catch (e) { ok = false; }
     }
     p.enviado = prev; guardarPerfil(p); enviando = false;
+    // Apuntado en este ordenador para «Mis notas» de Rumbo a Europa (js/rincones.js, clave ciber-<curso>|<indicador>).
+    const v = leer("rumbo-valoraciones-v1", {});
+    Object.keys(prev).forEach((c) => { v[`ciber-${curso()}|${c}`] = { nota: Math.round(prev[c] * 100) / 100, codigo: c, pantalla: "Piensa", actividad: "Ciberpatrulla Pini", intentos: 0, fecha: new Date().toISOString() }; });
+    poner("rumbo-valoraciones-v1", v);
     msg(ok ? "✓ Notas enviadas a tu profe." : "No se han podido enviar todas. Inténtalo más tarde.");
   }
 

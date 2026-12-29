@@ -97,6 +97,7 @@ window.Familias = (function () {
     if (x.rincon === "prog") return x.cerrado ? "no" : x.sa ? (S.abierta(x.sa) ? "si" : "no") : Number.isInteger(x.idx) ? (S.programa(x.grupo) ? "si" : "no") : "si";
     if (x.rincon === "rob") return S.robotica(x.grupo, x.n - 1) ? "si" : "no";
     if (x.rincon === "piensa") {
+      if (x.slug === "ciberpatrulla") return "extra";   // juego voluntario (29-dic)
       const p = (window.PIENSA || []).find((q) => q.titulo === x.titulo) || {}, ses = (c === "6º" ? p.sa6 : p.sa5) || "";
       if (S.piensaTrimestre2 && S.piensaTrimestre2(p.slug)) return "no";
       if (S.trimestrePiensa && S.trimestrePiensa(p.slug)) return "si";   // 22-dic: por trimestre, no por SA ni ExtraTIC

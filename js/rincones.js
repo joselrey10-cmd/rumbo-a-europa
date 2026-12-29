@@ -46,7 +46,10 @@ window.Rincones = (function () {
     })));
     V().definirActividades("piensa", () => [].concat(...(window.PIENSA || []).map((p) => indPiensa(p).map(([cod]) => ({
       clave: clavePiensa(p, cod), pantalla: "Piensa", actividad: p.titulo, destino: destinoPiensa(p), ciudad: p.titulo, tipo: "fijo", ref: cod
-    })))));
+    }))).concat(typeof window.CIBER_INDICADORES === "function" && !window.ADAPTADO ? window.CIBER_INDICADORES(cursoN()).map((cod) => ({
+      // 29-dic: juego Ciberpatrulla Pini (la nota la manda el propio juego).
+      clave: `ciber-${cursoN()}|${cod}`, pantalla: "Piensa", actividad: "Ciberpatrulla Pini", destino: "Piensa · Ciberpatrulla Pini", ciudad: "Ciberpatrulla Pini", tipo: "fijo", ref: cod
+    })) : [])));
   }
 
   /* ---------- Piezas comunes ---------- */

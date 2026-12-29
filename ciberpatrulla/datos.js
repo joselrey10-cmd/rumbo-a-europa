@@ -25,7 +25,7 @@ window.CIBER_CONFIG = {
   TECHO: { facil: 2.5, medio: 4, dificil: 5 },
   NIVELES_EN_ORDEN: true,     // el medio se abre al terminar el fácil con media ≥ MEDIA_MINIMA (sobre 5); el difícil, igual con el medio
   MEDIA_MINIMA: 2.5,
-  ENVIO: false,               // true = manda las notas a la hoja del profe (cuando el juego esté dentro de la app)
+  ENVIO: true,                // manda las notas a la hoja del profe (false = solo se ven en este ordenador)
   DESTINO: "Piensa · Ciberpatrulla Pini"
 };
 
@@ -396,3 +396,13 @@ window.CIBER_NIVELES = [
     ]
   }
 ];
+
+// Indicadores que evalúa el juego en un curso ("5", "6", "5º" o "6º"), en orden. Lo usan el panel del profe, Mis notas y familias.
+window.CIBER_INDICADORES = function (curso) {
+  const k = /6/.test(String(curso)) ? "i6" : "i5", out = [];
+  const add = (c) => { if (c && out.indexOf(c) < 0) out.push(c); };
+  window.CIBER_NIVELES.forEach((n) => n.estaciones.forEach((e) => e.items.forEach((it) => {
+    add(it[k] || e[k]); (it.fichas || []).forEach((f) => add(f[k] || it[k] || e[k]));
+  })));
+  return out.sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+};
