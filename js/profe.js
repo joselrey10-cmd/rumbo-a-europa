@@ -56,7 +56,7 @@ window.Profe = (function () {
       const cod = (((window.INDICADOR_ROBOTICA || {})[c] || {})[k] || [])[i];
       L.push({ rincon: "rob", titulo: `${R.MODOS[k].nombre} · ${r.titulo}`, destino: `Robótica · ${R.MODOS[k].nombre} · reto ${i + 1}`, ciudad: r.titulo, inds: cod ? [cod] : [], grupo: k, n: i + 1, reto: r.titulo });
     }));
-    (window.PIENSA || []).forEach((p) => L.push({ rincon: "piensa", titulo: p.titulo, destino: `Piensa · ${p.titulo}`, ciudad: p.titulo, inds: (c === "6º" ? p.i6 : p.i5).map((x) => x[0]) }));
+    (window.PIENSA || []).forEach((p) => L.push({ rincon: "piensa", titulo: p.titulo, destino: `Piensa · ${p.titulo}`, ciudad: p.titulo, slug: p.slug, inds: (c === "6º" ? p.i6 : p.i5).map((x) => x[0]) }));
     return L;
   }
 
@@ -1084,13 +1084,28 @@ window.Profe = (function () {
   }
 
   /* ---------- Avisos al alumno: lo que le falta por hacer y lo que tiene con 2 o menos ----------
-     Una actividad cuenta como «mandada» si alguien del grupo ya la ha hecho (tiene nota o ha terminado el reto de Crea),
-     para no avisar de lo que todavía no se ha trabajado en clase. En Programa se mira la aventura entera
-     y en Robótica la modalidad entera: si alguien la ha empezado, al alumno le falta lo que no tenga superado. */
+     29-dic (pedido del profe): el aviso va POR TRIMESTRE y solo de los trimestres que ESE alumno ya ha empezado
+     (tiene alguna nota, un reto terminado o una pantalla superada de ese trimestre). Así no se le avisa de lo del
+     2.º trimestre mientras no haya empezado nada de él, ni de lo del 1.º si no lo empezó.
+     Dentro de un trimestre empezado, una actividad cuenta como «mandada» si alguien del grupo ya la ha hecho, para no
+     avisar de lo que todavía no se ha trabajado en clase. Programa: por aventura (si alguien la ha empezado, le falta
+     lo que no tenga superado). Robótica: solo las modalidades que ÉL ha empezado (son independientes, vale la mejor). */
   function hechaPor(a, x) {
     if ((x.rincon === "crea" || x.terminable) && (a.terminados || {})[x.destino.slice(0, 60)]) return true;
     return indsAl(x, a).some((cod) => a.notas[columna(x.destino, cod)] !== undefined);
   }
+  // Trimestre de cada actividad (SA1 = 1.º, SA2 = 2.º, SA3 = 3.º; Piensa por PIENSA_TRIMESTRE; retos expertos de Robótica = 2.º).
+  function trimDe(x) {
+    const S = window.SA || {}, n = (v) => (S.num ? S.num(v) : 0) || 0;
+    if (x.rincon === "piensa") return (S.trimestrePiensa && S.trimestrePiensa(x.slug)) || 1;
+    if (x.rincon === "crea") return n(x.titulo) || 1;
+    if (x.rincon === "rob") return /2$/.test(String(x.grupo)) ? 2 : (S.saRobotica ? S.saRobotica(x.grupo, x.n - 1) : 1) || 1;
+    if (x.grupo === "pinicratch5") return 3;
+    if (x.sa) return n(x.sa) || 1;
+    if (typeof x.grupo === "number") return +(((window.SA_DE || {}).programa || [])[x.grupo] || 1);
+    return 1;
+  }
+  const ORD_T = { 1: "1.er trimestre", 2: "2.º trimestre", 3: "3.er trimestre" };
   function mandadas(lista) {
     const m = {};
     lista.forEach((b) => catalogo(cursoDe(b.clase), b).forEach((x) => { if (hechaPor(b, x)) m[x.destino] = 1; }));
@@ -1098,22 +1113,27 @@ window.Profe = (function () {
   }
   const corto = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; };
   function pendientes(a, m) {
-    const c = cursoDe(a.clase), cat = catalogo(c, a), out = { crea: [], prog: [], rob: [], piensa: [] };
+    const c = cursoDe(a.clase), cat = catalogo(c, a), out = { crea: [], prog: [], rob: [], piensa: [], porT: {} };
     const nota = (x, cod) => a.notas[columna(x.destino, cod)];
+    const empezada = (x) => hechaPor(a, x) || ((x.rincon === "prog" || x.rincon === "rob") && !x.terminable && superadaSrv(a, x));
+    // Trimestres que el alumno ya ha empezado.
+    const trims = {};
+    cat.forEach((x) => { if (empezada(x)) trims[trimDe(x)] = 1; });
+    const lista = (t, r) => { const T = out.porT[t] = out.porT[t] || { crea: [], prog: [], rob: [], piensa: [] }; return { push: (s) => { T[r].push(s); out[r].push(s); } }; };
     // Crea y Piensa: actividad a actividad.
-    cat.filter((x) => (x.rincon === "crea" || x.rincon === "piensa" || x.terminable) && x.inds.length).forEach((x) => {
-      const L = out[x.rincon];
-      if (!hechaPor(a, x)) { if (m[x.destino] && !x.extra) L.push(x.rincon === "crea" || x.terminable ? `Termina el reto «${x.titulo}».` : `Haz la actividad «${x.titulo}» y envía tu llave.`); return; }
+    cat.filter((x) => (x.rincon === "crea" || x.rincon === "piensa" || x.terminable) && x.inds.length && trims[trimDe(x)]).forEach((x) => {
+      const L = lista(trimDe(x), x.rincon);
+      if (!hechaPor(a, x)) { if (m[x.destino] && !x.extra && !x.cerrado) L.push(x.rincon === "crea" || x.terminable ? `Termina el reto «${x.titulo}».` : `Haz la actividad «${x.titulo}» y envía tu llave.`); return; }
       const b = indsAl(x, a).filter((cod) => nota(x, cod) !== undefined && nota(x, cod) <= SUSP);
       if (b.length) L.push(`Mejora «${x.titulo}». Tienes 2 o menos en:\n${b.map((cod) => `   - ${cod} ${corto(textoInd(c, cod, a), 110)} (${String(nota(x, cod)).replace(".", ",")})`).join("\n")}`);
     });
-    // Programa (por aventura) y Robótica (por modalidad).
+    // Programa (por aventura) y Robótica (por modalidad), dentro de cada trimestre.
     [["prog", "pantalla", "pantallas"], ["rob", "reto", "retos"]].forEach(([rinc, uno, varios]) => {
       const por = {};
-      cat.filter((x) => x.rincon === rinc && !x.terminable).forEach((x) => (por[x.grupo] = por[x.grupo] || []).push(x));
-      Object.keys(por).forEach((k) => {
-        const items = por[k];
-        if (!items.some((x) => m[x.destino])) return;   // nadie del grupo la ha empezado
+      cat.filter((x) => x.rincon === rinc && !x.terminable && trims[trimDe(x)]).forEach((x) => { const k = trimDe(x) + "|" + x.grupo; (por[k] = por[k] || []).push(x); });
+      Object.keys(por).forEach((kk) => {
+        const items = por[kk], t = +kk.split("|")[0], k = items[0].grupo;
+        if (rinc === "rob" ? !items.some(empezada) : !items.some((x) => m[x.destino] || empezada(x))) return;   // modalidad que él no ha empezado / aventura que nadie ha empezado
         const sin = [], mal = [];
         items.forEach((x) => {
           const cod = x.inds[0]; if (!cod) return;
@@ -1126,9 +1146,9 @@ window.Profe = (function () {
         const nom = rinc === "prog" ? `Aventura «${items[0].nombreGrupo || ((window.AVENTURAS || [])[k] || {}).nombre || "Aventura " + (+k + 1)}»` : `${(((window.Robotica || {}).MODOS || {})[k] || {}).nombre || k}`;
         const ver = (x) => rinc === "prog" ? x.titulo : `${x.n}. ${x.reto}`;
         const partes = [];
-        if (mal.length) partes.push(`empezaste y no superaste ${mal.length === 1 ? "la " + uno : "estas " + varios}: ${mal.map(ver).join(", ")}`);
+        if (mal.length) partes.push(`empezaste y no superaste ${mal.length === 1 ? (rinc === "prog" ? "la " : "el ") + uno : (rinc === "prog" ? "estas " : "estos ") + varios}: ${mal.map(ver).join(", ")}`);
         if (sin.length) partes.push(`te ${sin.length === 1 ? "falta 1 " + uno : "faltan " + sin.length + " " + varios}: ${sin.map(ver).join(", ")}`);
-        out[rinc].push(`${nom}: ${partes.join("; ")}.`);
+        lista(t, rinc).push(`${nom}: ${partes.join("; ")}.`);
       });
     });
     out.n = out.crea.length + out.prog.length + out.rob.length + out.piensa.length;
@@ -1137,8 +1157,14 @@ window.Profe = (function () {
   function textoAviso(a, p) {
     const nom = a.nom || String(a.nombre || "").split(/\s+/)[0] || "";
     const tit = { crea: "🎨 CREA", prog: "💻 PROGRAMA", rob: "🤖 ROBÓTICA", piensa: "🧠 PIENSA" };
-    return `Hola, ${nom}:\n\nEsto es lo que te queda pendiente en los Rincones TIC de Rumbo a Europa:\n\n` +
-      ["crea", "prog", "rob", "piensa"].filter((r) => p[r].length).map((r) => `${tit[r]}\n${p[r].map((t) => "• " + t).join("\n")}`).join("\n\n") +
+    // Un apartado por rincón y trimestre («💻 PROGRAMA · 1.er trimestre»): el script de la hoja sigue reconociendo
+    // el apartado por su comienzo y lo rehace solo cuando el alumno lo termina.
+    const bloques = [];
+    Object.keys(p.porT).sort().forEach((t) => ["crea", "prog", "rob", "piensa"].forEach((r) => {
+      const L = p.porT[t][r]; if (L.length) bloques.push(`${tit[r]} · ${ORD_T[t] || t + ".º trimestre"}\n${L.map((s) => "• " + s).join("\n")}`);
+    }));
+    return `Hola, ${nom}:\n\nEsto es lo que te queda pendiente en los Rincones TIC de Rumbo a Europa, de lo que ya has empezado en cada trimestre:\n\n` +
+      bloques.join("\n\n") +
       `\n\n¡Ánimo! En cuanto lo hagas, tu profe lo verá en el panel.`;
   }
   const conTexto = (a, m) => { const p = pendientes(a, m); return { a, n: p.n, texto: p.n ? textoAviso(a, p) : "" }; };
