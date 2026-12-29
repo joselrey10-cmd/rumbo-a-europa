@@ -1181,7 +1181,7 @@ window.Profe = (function () {
     const uno = lista.length === 1, vacio = !lista.length || (uno && !lista[0].n);
     d.innerHTML = `<form method="dialog" class="p-aviso-f">
       <h2>📣 ${uno ? "Aviso para " + esc(verNombre(lista[0].a)) : `Aviso a ${lista.length} alumnos de ${esc(grupo)}`}</h2>
-      ${vacio ? `<p class="intro">${uno ? "No tiene nada pendiente ni notas de 2 o menos en lo que ya ha empezado su grupo." : "Nadie tiene nada pendiente."} Puedes escribirle igualmente:</p>` : uno ? `<p class="intro">Puedes cambiar el texto antes de enviarlo.</p>` : `<p class="intro">Cada alumno recibe solo lo suyo. Pulsa un nombre para ver su mensaje.</p>`}
+      ${vacio ? `<p class="intro">${uno ? "No tiene nada pendiente ni notas de 2 o menos en los trimestres que ya ha empezado." : "Nadie tiene nada pendiente."} Puedes escribirle igualmente:</p>` : uno ? `<p class="intro">Puedes cambiar el texto antes de enviarlo.</p>` : `<p class="intro">Cada alumno recibe solo lo suyo. Pulsa un nombre para ver su mensaje.</p>`}
       ${uno || vacio ? `<textarea id="p-aviso-txt" rows="14" maxlength="4000">${esc(uno ? lista[0].texto : "")}</textarea>`
         : `<div class="p-aviso-lista">${lista.map((x) => `<details><summary>${esc(verNombre(x.a))} · ${x.n} ${x.n === 1 ? "aviso" : "avisos"}</summary><pre>${esc(x.texto)}</pre></details>`).join("")}</div>`}
       <label class="p-ac"><input type="checkbox" id="p-aviso-correo" checked> Mandarlo también por correo a su cuenta de Educacyl (usuario@educa.jcyl.es)</label>
