@@ -154,3 +154,20 @@
 .cp-compacta .cp-portada h1 span { display: inline; }
 .cp-compacta .cp-portada .portada-grid { margin-top: 4px; display: block; }
 .cp-compacta .cp-portada .envoltura { padding-block: 12px 14px; }
+
+/* ---------- Adaptación curricular (con dibujos y voz) ---------- */
+.cp-estrellas { font-size: 48px; margin: 6px 0; }
+body.cp-ac .cp-preg { font-size: 24px; line-height: 1.3; }
+body.cp-ac .cp-voz { font-size: 28px; min-width: 52px; min-height: 52px; }
+body.cp-ac .cp-ops { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+body.cp-ac .cp-op { font-size: 24px; padding: 20px 16px; text-align: center; min-height: 90px; border-radius: 18px; }
+body.cp-ac .cp-dos .cp-op { font-size: 26px; }
+body.cp-ac .cp-ficha { gap: 10px; }
+body.cp-ac .cp-ficha span { font-size: 22px; }
+body.cp-ac .cp-ficha .cajas button { font-size: 20px; padding: 14px 16px; }
+body.cp-ac .cp-msg .txt, body.cp-ac .cp-nav .pag { font-size: 22px; }
+body.cp-ac .cp-msg .cab { font-size: 18px; }
+body.cp-ac .cp-fb { font-size: 22px; }
+body.cp-ac .cp-acc .btn { font-size: 22px; padding: 14px 26px; }
+body.cp-ac .cp-bocadillo { font-size: 20px; }
+body.cp-ac .cp-estacion b { font-size: 24px; }

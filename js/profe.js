@@ -57,8 +57,11 @@ window.Profe = (function () {
       L.push({ rincon: "rob", titulo: `${R.MODOS[k].nombre} · ${r.titulo}`, destino: `Robótica · ${R.MODOS[k].nombre} · reto ${i + 1}`, ciudad: r.titulo, inds: cod ? [cod] : [], grupo: k, n: i + 1, reto: r.titulo });
     }));
     (window.PIENSA || []).forEach((p) => L.push({ rincon: "piensa", titulo: p.titulo, destino: `Piensa · ${p.titulo}`, ciudad: p.titulo, slug: p.slug, inds: (c === "6º" ? p.i6 : p.i5).map((x) => x[0]) }));
-    // 29-dic: juego Ciberpatrulla Pini (ciberpatrulla/). Voluntario: se ve y se puntúa, pero no cuenta como pendiente ni para insignias.
-    if (!ac && typeof window.CIBER_INDICADORES === "function") L.push({ rincon: "piensa", extra: true, titulo: "Ciberpatrulla Pini", destino: "Piensa · Ciberpatrulla Pini", ciudad: "Ciberpatrulla Pini", slug: "ciberpatrulla", inds: window.CIBER_INDICADORES(c) });
+    // 29-dic: juego Ciberpatrulla Pini (ciberpatrulla/), una parte por parada de Piensa (también con adaptación, con dibujos).
+    // Voluntario: se ve y se puntúa, pero no cuenta como pendiente ni para insignias.
+    if (typeof window.CIBER_INDICADORES === "function") (window.CIBER_PARADAS || []).forEach((p) => L.push({ rincon: "piensa", extra: true,
+      titulo: `Ciberpatrulla · ${p.titulo}`, destino: window.CIBER_DESTINO(p), ciudad: `Ciberpatrulla · ${p.titulo}`, slug: "ciberpatrulla-" + p.slug,
+      inds: window.CIBER_INDICADORES(ac ? "5" : c, p.slug, ac) }));
     return L;
   }
 

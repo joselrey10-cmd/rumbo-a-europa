@@ -1,61 +1,96 @@
 /*
-  CIBERPATRULLA PINI · MOTOR DEL JUEGO
-  ------------------------------------
-  El contenido está en datos.js. Aquí: pantallas, corrección y notas por indicador.
+  CIBERPATRULLA PINI · MOTOR DEL JUEGO (por paradas de Piensa, 29-dic)
+  -------------------------------------------------------------------
+  El contenido está en datos.js y misiones-extra.js. Aquí: pantallas, corrección y notas por indicador.
+  · ?parada=<slug> abre solo la parte de esa parada (Contraseñas, Bandeja, Detectives, Escudo, Redes).
+    Sin parámetro: selector de paradas (vista previa del profe). ?ac=1: vista previa de la versión con dibujos.
+  · Adaptación curricular (sesión con «adaptado» o ?ac=1): un nivel «Con dibujos», con voz automática, botones grandes, sin techo.
   · Alumno y curso: los de Rumbo a Europa (localStorage «rumbo-a-europa-v1»); si no hay, se pide el curso.
-  · Progreso: localStorage «rumbo-ciber-v1» (por alumno). Vale el mejor intento de cada estación.
-  · Nota del indicador en un nivel = aciertos ÷ preguntas de ese indicador en el nivel (las no hechas cuentan 0) × techo.
-    Nota final = la mejor de los tres niveles.
-  · window.CiberPatrulla.notas() devuelve { "4.1.1": nota, … } para integrarlo en la app.
+  · Progreso: localStorage «rumbo-ciber-v1» (por alumno) → res[curso][parada][nivel][misión]. Vale el mejor intento de cada misión.
+  · Nota del indicador en un nivel = aciertos ÷ preguntas de ese indicador en las misiones del nivel × techo (solo
+    indicadores de misiones hechas; dentro de ellos, las misiones no hechas cuentan 0). Nota final = el mejor nivel.
+  · Hoja: destino «Piensa · Ciberpatrulla · SA<trimestre> <parada>» (CIBER_DESTINO): cada parada va a su trimestre.
 */
 (function () {
   "use strict";
-  const CFG = window.CIBER_CONFIG, NIV = window.CIBER_NIVELES, GUIAS = window.CIBER_GUIAS;
+  const CFG = window.CIBER_CONFIG, GUIAS = window.CIBER_GUIAS, INFO = window.CIBER_NIVEL_INFO;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } };
   const poner = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const barajar = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const coma = (n) => (Math.round(n * 100) / 100).toString().replace(".", ",");
+  const Q = new URLSearchParams(location.search);
 
   const CLAVE = "rumbo-ciber-v1";
+  const sesion = leer("rumbo-sesion-alumno", null);
+  const AC = !!(sesion && sesion.adaptado) || Q.get("ac") === "1";
+  if (AC) document.body.classList.add("cp-ac");
+  let P = window.CIBER_PARADA(Q.get("parada") || "");   // parada actual
+  let NIV = [];                                          // niveles de la parada: { id, nombre, titulo, color, estaciones }
+
   const alumno = () => (leer("rumbo-a-europa-v1", {}).alumno || {});
   const quien = () => { const a = alumno(); return a.usuario || a.nombre || "invitado"; };
   function datos() { const t = leer(CLAVE, {}); t[quien()] = t[quien()] || { res: {} }; return t; }
-  function perfil() { return datos()[quien()]; }
+  function perfil() { return migrar(datos()[quien()]); }
   function guardarPerfil(p) { const t = datos(); t[quien()] = p; poner(CLAVE, t); }
   function curso() {
+    if (AC) return "5";                    // la versión con dibujos es la de 5.º
     const a = alumno();
     if (a.clase) return /6/.test(String(a.clase)) ? "6" : "5";
     return perfil().curso || "";
   }
+  // Lo jugado con la versión de un solo juego (res[curso][nivel][estación]) pasa a su parada.
+  const VIEJAS = { clave: "contrasenas", buzon: "bandeja", web: "detectives", bulos: "detectives", datos: "redes", patio: "redes" };
+  function migrar(p) {
+    Object.keys(p.res || {}).forEach((cu) => {
+      const r = p.res[cu];
+      ["facil", "medio", "dificil"].forEach((n) => {
+        if (!r[n]) return;
+        Object.keys(r[n]).forEach((e) => {
+          const s = VIEJAS[e]; if (!s) return;
+          r[s] = r[s] || {}; r[s][n] = r[s][n] || {};
+          if (!r[s][n][e]) r[s][n][e] = r[n][e];
+        });
+        delete r[n];
+      });
+    });
+    if (p.enviado && !p.enviadoPor) { p.enviadoViejo = p.enviado; delete p.enviado; }
+    return p;
+  }
+
+  function prepararParada() {
+    NIV = AC ? [Object.assign({ id: "ac" }, INFO.ac, { estaciones: P.ac })]
+      : ["facil", "medio", "dificil"].map((id) => Object.assign({ id }, INFO[id], { estaciones: P.niveles[id] }));
+  }
 
   /* ---------- Unidades que puntúan (una por pregunta, ficha, regla, paso o ajuste) ---------- */
-  const cod = (o, est) => (curso() === "6" ? (o.i6 || est.i6) : (o.i5 || est.i5));
+  const cod = (o, est) => (curso() === "6" ? (o.i6 || est.i6 || P.i6) : (o.i5 || est.i5 || P.i5));
   function unidades(niv, est, it) {
     const c = cod(it, est), n = (k) => Array.from({ length: k }, () => c);
     switch (it.t) {
       case "clasifica": return it.fichas.map((f) => cod(Object.assign({}, it, f), est));
-      case "mensaje": return it.trampa && niv.id !== "facil" ? n(2) : n(1);
+      case "mensaje": return it.trampa && conPistas(niv) ? n(2) : n(1);
       case "ordena": return n(it.pasos.length);
       case "clave": return n(reglasDe(it).length);
       case "perfil": return n(it.ajustes.length);
       default: return n(1);
     }
   }
+  const conPistas = (niv) => niv.id === "medio" || niv.id === "dificil";
   function totales(niv, est) {        // { cod: nº de unidades }
     const t = {};
     est.items.forEach((it) => unidades(niv, est, it).forEach((c) => (t[c] = (t[c] || 0) + 1)));
     return t;
   }
-  const resultado = (niv, est) => ((perfil().res[curso()] || {})[niv.id] || {})[est.id] || null;
+  const resultado = (niv, est) => ((((perfil().res[curso()] || {})[P.slug] || {})[niv.id] || {})[est.id]) || null;
 
-  // Nota sobre 5 (sin techo) de cada indicador en un nivel, y la media del nivel.
+  // Nota sobre 5 (sin techo) de cada indicador en un nivel.
   function notasNivel(niv) {
     const tot = {}, ok = {};
     niv.estaciones.forEach((est) => {
       const t = totales(niv, est), r = resultado(niv, est);
-      Object.keys(t).forEach((c) => { tot[c] = (tot[c] || 0) + t[c]; ok[c] = (ok[c] || 0) + ((r && r.ok[c]) || 0); });
+      Object.keys(t).forEach((c) => { tot[c] = (tot[c] || 0) + t[c]; ok[c] = (ok[c] || 0) + Math.min(t[c], (r && r.ok[c]) || 0); });
     });
     const out = {}; Object.keys(tot).forEach((c) => (out[c] = 5 * ok[c] / tot[c]));
     return out;
@@ -67,13 +102,12 @@
     const ant = NIV[i - 1];
     return hechas(ant) === ant.estaciones.length && mediaNivel(ant) >= CFG.MEDIA_MINIMA && abierto(i - 1);
   }
-  // Nota final de cada indicador (mejor nivel con su techo).
+  // Nota final de cada indicador de la parada (mejor nivel con su techo).
   function notas() {
     const out = {}, det = {};
     NIV.forEach((niv) => {
       if (!hechas(niv)) return;
       const n = notasNivel(niv), techo = CFG.TECHO[niv.id], vistos = {};
-      // Solo los indicadores de las estaciones ya hechas (los que no ha empezado no salen con un 0).
       niv.estaciones.forEach((e) => { if (resultado(niv, e)) Object.keys(totales(niv, e)).forEach((c) => (vistos[c] = 1)); });
       Object.keys(n).filter((c) => vistos[c]).forEach((c) => {
         const v = n[c] * techo / 5;
@@ -84,9 +118,22 @@
     return { notas: out, detalle: det };
   }
 
+  /* ---------- Voz ---------- */
+  const sinEmojis = (t) => String(t || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s+/g, " ").trim();
+  function hablar(t) {
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sinEmojis(t)); u.lang = "es-ES"; u.rate = AC ? 0.85 : 0.95; speechSynthesis.speak(u); } catch (e) {}
+  }
+  // Con adaptación, se lee sola la pregunta (y sus opciones).
+  function leerAuto(txt, ops) {
+    if (!AC) return;
+    const t = sinEmojis(txt) + (ops && ops.length ? ". " + ops.map(sinEmojis).join(". ¿O... ") : "");
+    setTimeout(() => hablar(t), 150);
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-voz]"); if (b) { e.stopPropagation(); hablar(b.dataset.voz); } }, true);
+
   /* ---------- Pantallas ---------- */
-  const VISTAS = ["curso", "niveles", "ruta", "estacion", "informe"];
-  function ver(v) { VISTAS.forEach((x) => ($("#v-" + x).hidden = x !== v)); document.body.classList.toggle("cp-compacta", v !== "niveles" && v !== "curso"); window.scrollTo(0, 0); }
+  const VISTAS = ["paradas", "curso", "niveles", "ruta", "estacion", "informe"];
+  function ver(v) { VISTAS.forEach((x) => ($("#v-" + x).hidden = x !== v)); document.body.classList.toggle("cp-compacta", !["niveles", "curso", "paradas"].includes(v)); window.scrollTo(0, 0); }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ir]"); if (b) { e.preventDefault(); if (b.dataset.ir === "niveles") pintarNiveles(); }
   });
@@ -95,16 +142,42 @@
     $("#cp-equipo").innerHTML = Object.values(GUIAS).map((g) =>
       `<div class="cp-miembro"><img src="${esc(g.foto)}" alt=""><b>${esc(g.nombre)}</b>${esc(g.rol)}</div>`).join("");
     const a = alumno(), c = curso();
-    $("#cp-alumno").innerHTML = (a.nombre ? "👤 " + esc(a.nombre) + " · " : "") + (c ? c + ".º" : "") +
-      (!a.clase && c ? ' · <button class="cp-atras" style="display:inline;color:#ffcc00;margin:0" id="cambiar-curso">cambiar curso</button>' : "");
+    $("#cp-alumno").innerHTML = (a.nombre ? "👤 " + esc(a.nombre) + " · " : "") + (c ? c + ".º" : "") + (AC ? " · con dibujos" : "") +
+      (!a.clase && c && !AC ? ' · <button class="cp-atras" style="display:inline;color:#ffcc00;margin:0" id="cambiar-curso">cambiar curso</button>' : "");
     const cc = $("#cambiar-curso"); if (cc) cc.onclick = () => ver("curso");
+    if (!P) {
+      $(".cp-eti").textContent = "Rincón Piensa · Ciberseguridad";
+      const v = $(".cp-volver"); v.href = "../index.html"; v.textContent = "← Rumbo a Europa";
+    } else {
+      $(".cp-eti").textContent = `Piensa · ${P.titulo} · ${P.trimestre}.º trimestre`;
+      $("#cp-sub").textContent = AC ? "Juega con Pini y sus amigos. Escucha 🔊 y pulsa los dibujos." : `${P.intro} Tres niveles con cinco misiones cada uno.`;
+      const v = $(".cp-volver"); v.href = `../piensa/${AC ? "facil.html?p=" + P.slug : P.slug + ".html"}`; v.textContent = `← ${P.titulo}`;
+    }
   }
 
+  function pintarParadas() {
+    P = null; cabecera();
+    $("#cp-paradas").innerHTML = window.CIBER_PARADAS.map((p) => {
+      const n = AC ? p.ac.length : 15;
+      return `<button class="cp-estacion" data-parada="${esc(p.slug)}"><img src="../img/pini.png" alt="">
+        <div><small>${p.trimestre}.º trimestre</small><b>${esc(p.titulo)}</b><small>${n} misiones${AC ? " con dibujos" : " · fácil, medio y difícil"}</small></div></button>`;
+    }).join("");
+    ver("paradas");
+  }
+  $("#cp-paradas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-parada]"); if (!b) return;
+    P = window.CIBER_PARADA(b.dataset.parada); prepararParada(); $("#btn-paradas").hidden = false; pintarNiveles();
+  });
+  $("#btn-paradas").onclick = pintarParadas;
+
   function pintarNiveles() {
+    if (!P) return pintarParadas();
     cabecera();
     if (!curso()) { ver("curso"); return; }
-    $("#cp-intro-niveles").textContent = CFG.NIVELES_EN_ORDEN
-      ? `Empieza por el fácil. El siguiente se abre al conseguir los 6 sellos con ${coma(CFG.MEDIA_MINIMA)} de media o más.`
+    $("#niv-tit").textContent = AC ? `${P.titulo}: misiones con dibujos` : `${P.titulo}: tres niveles`;
+    const n0 = NIV[0].estaciones.length;
+    $("#cp-intro-niveles").textContent = AC ? "Pulsa el nivel y elige una misión. Escucha con 🔊."
+      : CFG.NIVELES_EN_ORDEN ? `Empieza por el fácil. El siguiente se abre al conseguir los ${n0} sellos con ${coma(CFG.MEDIA_MINIMA)} de media o más.`
       : "Elige el nivel que quieras.";
     $("#cp-niveles").innerHTML = NIV.map((niv, i) => {
       const ab = abierto(i), h = hechas(niv), tot = niv.estaciones.length;
@@ -113,19 +186,19 @@
       return `<button class="cp-nivel ${ab ? "" : "cerrado"}" style="--c:${niv.color}" data-nivel="${i}" ${ab ? "" : 'aria-disabled="true"'}>
         <div class="banda"><b>${ab ? "" : "🔒 "}${esc(niv.nombre)}</b>${esc(niv.titulo)}</div>
         <div class="cuerpo">
-          <span class="techo">Nota hasta ${coma(CFG.TECHO[niv.id])} · ${esc(niv.ruta)}</span>
-          <span>${esc(niv.intro)}</span>
+          ${AC ? "" : `<span class="techo">Nota hasta ${coma(CFG.TECHO[niv.id])}</span>`}
           <span class="ciudades">${niv.estaciones.map((e) => esc(e.ciudad)).join(" → ")}</span>
           <div class="cp-sellos">${sellos}</div>
-          <span><b>${h}/${tot}</b> sellos · nota media: <b>${media}</b></span>
+          <span><b>${h}/${tot}</b> sellos${AC ? "" : ` · nota media: <b>${media}</b>`}</span>
         </div></button>`;
     }).join("");
     ver("niveles");
+    if (AC && NIV.length === 1) leerAuto(`${P.titulo}. Pulsa el nivel para empezar.`);
   }
   $("#cp-niveles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-nivel]"); if (!b) return;
     const i = +b.dataset.nivel;
-    if (!abierto(i)) { alerta(b, `Para abrir este nivel, consigue los 6 sellos del nivel anterior con ${coma(CFG.MEDIA_MINIMA)} de media o más.`); return; }
+    if (!abierto(i)) { alerta(b, `Para abrir este nivel, consigue los ${NIV[i - 1].estaciones.length} sellos del nivel anterior con ${coma(CFG.MEDIA_MINIMA)} de media o más.`); return; }
     pintarRuta(i);
   });
   function alerta(el, txt) {
@@ -140,9 +213,9 @@
   function pintarRuta(i) {
     nivelActual = i; const niv = NIV[i];
     $("#v-ruta").style.setProperty("--c", niv.color);
-    $("#ruta-eti").textContent = `Nivel ${niv.nombre} · nota hasta ${coma(CFG.TECHO[niv.id])}`;
-    $("#ruta-tit").textContent = niv.ruta + ": " + niv.titulo;
-    $("#ruta-intro").textContent = niv.intro;
+    $("#ruta-eti").textContent = AC ? P.titulo : `${P.titulo} · nivel ${niv.nombre} · nota hasta ${coma(CFG.TECHO[niv.id])}`;
+    $("#ruta-tit").textContent = niv.titulo;
+    $("#ruta-intro").textContent = AC ? "Elige una misión." : "Cinco misiones por Europa. Puedes hacerlas en el orden que quieras y repetirlas para mejorar.";
     $("#cp-ruta").innerHTML = niv.estaciones.map((e, k) => `<li class="${resultado(niv, e) ? "si" : ""}"><span>${resultado(niv, e) ? "✓" : k + 1}</span>${esc(e.ciudad)}</li>`).join("");
     $("#cp-estaciones").innerHTML = niv.estaciones.map((e, k) => {
       const g = GUIAS[e.guia] || GUIAS.pini, r = resultado(niv, e);
@@ -156,33 +229,31 @@
   $("#cp-estaciones").addEventListener("click", (e) => { const b = e.target.closest("[data-est]"); if (b) empezar(nivelActual, +b.dataset.est); });
   $("#est-atras").onclick = () => pintarRuta(nivelActual);
 
-  /* ---------- Estación ---------- */
+  /* ---------- Misión ---------- */
   let J = null;   // partida en curso
   function empezar(i, k) {
     const niv = NIV[i], est = niv.estaciones[k], g = GUIAS[est.guia] || GUIAS.pini;
     J = { niv, est, k, paso: 0, ok: {}, aciertos: 0, total: 0 };
     $("#est-foto").src = g.foto; $("#est-foto").alt = g.nombre;
-    $("#est-eti").textContent = `${niv.nombre} · ${est.ciudad} · con ${g.nombre}`;
+    $("#est-eti").textContent = `${AC ? "" : niv.nombre + " · "}${est.ciudad} · con ${g.nombre}`;
     $("#est-tit").textContent = est.nombre;
     $("#est-bocadillo").innerHTML = `${esc(est.intro)} <button class="cp-voz" title="Escuchar" data-voz="${esc(est.intro)}">🔊</button>`;
     ver("estacion"); pregunta();
-  }
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-voz]"); if (b) hablar(b.dataset.voz); });
-  function hablar(t) {
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+    if (AC) { const t = est.intro; setTimeout(() => hablar(t), 100); }
   }
   function apuntar(c, bien) { J.total++; if (bien) { J.aciertos++; J.ok[c] = (J.ok[c] || 0) + 1; } }
   function barra() { $("#est-barra").style.width = (100 * J.paso / J.est.items.length) + "%"; }
-  const preg = (txt) => `<p class="cp-preg"><button class="cp-voz" title="Escuchar" data-voz="${esc(txt)}">🔊</button><span>${esc(txt)}</span></p>`;
+  const preg = (txt, extra) => `<p class="cp-preg"><button class="cp-voz" title="Escuchar" data-voz="${esc(extra || txt)}">🔊</button><span>${esc(txt)}</span></p>`;
   function feedback(zona, bien, exp, extra) {
     const d = document.createElement("div");
     d.className = "cp-fb " + (bien === true ? "bien" : bien === false ? "mal" : "");
     d.innerHTML = (bien === true ? "✅ ¡Bien! " : bien === false ? "❌ ¡Uy! " : "") + esc(exp || "") + (extra || "");
     zona.appendChild(d);
     const acc = document.createElement("div"); acc.className = "cp-acc";
-    acc.innerHTML = `<button class="btn">${J.paso + 1 < J.est.items.length ? "Siguiente →" : "Terminar la estación"}</button>`;
+    acc.innerHTML = `<button class="btn">${J.paso + 1 < J.est.items.length ? "Siguiente →" : "Terminar la misión"}</button>`;
     acc.querySelector("button").onclick = () => { J.paso++; pregunta(); };
     zona.appendChild(acc); acc.querySelector("button").focus();
+    if (AC) hablar((bien === true ? "¡Bien! " : bien === false ? "¡Uy! " : "") + (exp || ""));
   }
   function pregunta() {
     barra();
@@ -196,6 +267,7 @@
   function elige(it, z, c) {
     const orden = barajar(it.ops.map((_, i) => i));
     z.innerHTML = preg(it.txt) + `<div class="cp-ops">${orden.map((i) => `<button class="cp-op" data-i="${i}">${esc(it.ops[i])}</button>`).join("")}</div>`;
+    leerAuto(it.txt, orden.map((i) => it.ops[i]));
     z.querySelectorAll(".cp-op").forEach((b) => (b.onclick = () => {
       const i = +b.dataset.i, bien = i === it.ok;
       z.querySelectorAll(".cp-op").forEach((x) => { x.disabled = true; if (+x.dataset.i === it.ok) x.classList.add("bien"); });
@@ -206,20 +278,21 @@
 
   function clasifica(it, z) {
     const fichas = barajar(it.fichas.map((f, i) => Object.assign({ i }, f))), elec = {};
-    z.innerHTML = preg(it.txt) + fichas.map((f) => `<div class="cp-ficha" data-f="${f.i}"><span>${esc(f.x)}</span>
+    z.innerHTML = preg(it.txt) + fichas.map((f) => `<div class="cp-ficha" data-f="${f.i}">${AC ? `<button class="cp-voz" title="Escuchar" data-voz="${esc(f.x)}">🔊</button>` : ""}<span>${esc(f.x)}</span>
       <div class="cajas">${it.cajas.map((cj, k) => `<button data-c="${k}">${esc(cj)}</button>`).join("")}</div></div>`).join("") +
       `<div class="cp-acc"><button class="btn" disabled>Comprobar</button></div>`;
     const comp = z.querySelector(".cp-acc .btn");
-    z.querySelectorAll(".cp-ficha").forEach((fd) => fd.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    leerAuto(it.txt);
+    z.querySelectorAll(".cp-ficha").forEach((fd) => fd.querySelectorAll(".cajas button").forEach((b) => (b.onclick = () => {
       elec[fd.dataset.f] = +b.dataset.c;
-      fd.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      fd.querySelectorAll(".cajas button").forEach((x) => x.classList.toggle("on", x === b));
       comp.disabled = Object.keys(elec).length < it.fichas.length;
     })));
     comp.onclick = () => {
       let n = 0;
       it.fichas.forEach((f, i) => {
         const bien = elec[i] === f.c, fd = z.querySelector(`[data-f="${i}"]`);
-        fd.classList.add(bien ? "bien" : "mal"); fd.querySelectorAll("button").forEach((x) => (x.disabled = true));
+        fd.classList.add(bien ? "bien" : "mal"); fd.querySelectorAll(".cajas button").forEach((x) => (x.disabled = true));
         if (!bien) fd.querySelector("span").insertAdjacentHTML("beforeend", ` <small>→ ${esc(it.cajas[f.c])}</small>`);
         apuntar(cod(Object.assign({}, it, f), J.est), bien); if (bien) n++;
       });
@@ -229,13 +302,14 @@
   }
 
   function mensaje(it, z, c) {
-    const conPistas = J.niv.id !== "facil";
+    const conPistas = J.niv.id === "medio" || J.niv.id === "dificil";
     const cab = it.tipo === "correo"
       ? `<div class="cab">De: <b>${esc(it.de)}</b><br>Asunto: <strong>${esc(it.asunto)}</strong></div>`
       : `<div class="cab">${it.tipo === "sms" ? "💬 SMS de" : "🗨️ Chat con"} <b>${esc(it.de)}</b></div>`;
     z.innerHTML = preg(conPistas ? "¿Es un mensaje fiable o una trampa? Si es trampa, después marca sus pistas." : "¿Es un mensaje fiable o una trampa?") +
       `<div class="cp-msg ${it.tipo}">${cab}<div class="txt">${esc(it.cuerpo)}</div>${it.adjunto ? `<span class="adj">📎 ${esc(it.adjunto)}</span>` : ""}</div>
-      <div class="cp-dos"><button class="cp-op" data-v="0">✅ Es fiable</button><button class="cp-op" data-v="1">⚠️ Es una trampa</button></div>`;
+      <div class="cp-dos"><button class="cp-op" data-v="0">${AC ? "👍 Lo abro" : "✅ Es fiable"}</button><button class="cp-op" data-v="1">${AC ? "🚫 Es una trampa" : "⚠️ Es una trampa"}</button></div>`;
+    leerAuto(`Te escribe ${it.de}. Dice: ${it.cuerpo}. ¿Lo abres, o es una trampa?`);
     z.querySelectorAll(".cp-dos .cp-op").forEach((b) => (b.onclick = () => {
       const dice = b.dataset.v === "1", bien = dice === !!it.trampa;
       z.querySelectorAll(".cp-dos .cp-op").forEach((x) => (x.disabled = true));
@@ -243,7 +317,7 @@
       apuntar(c, bien);
       if (it.trampa && conPistas && bien) return pistas(it, z, c);
       if (it.trampa && conPistas) apuntar(c, false);      // la de pistas se pierde también
-      feedback(z, bien, it.exp, it.trampa ? `<br><small>Pistas: ${it.pistas.map((p) => esc(window.CIBER_PISTAS[p])).join(" · ")}</small>` : "");
+      feedback(z, bien, it.exp, it.trampa && (it.pistas || []).length ? `<br><small>Pistas: ${it.pistas.map((p) => esc(window.CIBER_PISTAS[p])).join(" · ")}</small>` : "");
     }));
   }
   function pistas(it, z, c) {
@@ -271,7 +345,8 @@
       `<div class="cp-nav"><div class="barra"><span class="puntos"><i></i><i></i><i></i></span>
         <span class="url">${it.candado ? "🔒" : "⚠️ No es seguro ·"} ${esc(it.url)}</span></div>
         <div class="pag"><b>${esc(it.titulo)}</b>${esc(it.texto)}</div></div>
-      <div class="cp-dos"><button class="cp-op" data-v="1">👍 Es fiable, entro</button><button class="cp-op" data-v="0">🚪 Es una trampa, salgo</button></div>`;
+      <div class="cp-dos"><button class="cp-op" data-v="1">${AC ? "👍 Entro" : "👍 Es fiable, entro"}</button><button class="cp-op" data-v="0">${AC ? "🚪 Salgo" : "🚪 Es una trampa, salgo"}</button></div>`;
+    leerAuto(`La web dice: ${it.titulo}. ${it.candado ? "Tiene candado." : "No tiene candado."} ¿Entras o sales?`);
     z.querySelectorAll(".cp-dos .cp-op").forEach((b) => (b.onclick = () => {
       const bien = (b.dataset.v === "1") === !!it.entrar;
       z.querySelectorAll(".cp-dos .cp-op").forEach((x) => (x.disabled = true));
@@ -394,43 +469,53 @@
     };
   }
 
+
   function final() {
     barra();
     const { niv, est } = J, p = perfil(), cu = curso();
-    p.res[cu] = p.res[cu] || {}; p.res[cu][niv.id] = p.res[cu][niv.id] || {};
-    const antes = p.res[cu][niv.id][est.id];
+    p.res[cu] = p.res[cu] || {}; p.res[cu][P.slug] = p.res[cu][P.slug] || {}; p.res[cu][P.slug][niv.id] = p.res[cu][P.slug][niv.id] || {};
+    const R = p.res[cu][P.slug][niv.id], antes = R[est.id];
     const mejor = !antes || J.aciertos > antes.aciertos;
-    if (mejor) p.res[cu][niv.id][est.id] = { ok: J.ok, aciertos: J.aciertos, total: J.total, fecha: new Date().toISOString() };
+    if (mejor) R[est.id] = { ok: J.ok, aciertos: J.aciertos, total: J.total, fecha: new Date().toISOString() };
     guardarPerfil(p);
-    const nota = 5 * J.aciertos / J.total * CFG.TECHO[niv.id] / 5;
+    const nota = J.aciertos / J.total * CFG.TECHO[niv.id];
     const sig = niv.estaciones[J.k + 1];
+    const estrellas = AC ? "⭐".repeat(Math.max(1, Math.round(3 * J.aciertos / J.total))) : "";
     $("#cp-zona").innerHTML = `<div class="cp-final">
       <div class="sello-grande">${esc(est.ciudad)}<small>Ciberpatrulla · ${esc(niv.nombre)}</small></div>
-      <p style="font-size:20px"><b>${J.aciertos} de ${J.total}</b> aciertos · nota de esta estación: <b>${coma(nota)}</b> (máximo ${coma(CFG.TECHO[niv.id])})</p>
+      ${AC ? `<p class="cp-estrellas">${estrellas}</p><p style="font-size:24px"><b>${J.aciertos} de ${J.total}</b> ✅</p>`
+        : `<p style="font-size:20px"><b>${J.aciertos} de ${J.total}</b> aciertos · nota de esta misión: <b>${coma(nota)}</b> (máximo ${coma(CFG.TECHO[niv.id])})</p>`}
       <p>${mejor ? (antes ? "¡Has mejorado tu marca!" : "¡Sello conseguido!") : `Tu mejor marca sigue siendo ${antes.aciertos} de ${antes.total}.`}
-      ${J.aciertos < J.total ? " Puedes repetir la estación para mejorar." : ""}</p>
+      ${J.aciertos < J.total ? " Puedes repetir la misión para mejorar." : ""}</p>
       <div class="cp-acc" style="justify-content:center">
         <button class="btn sec" id="f-rep">↺ Repetir</button>
-        <button class="btn sec" id="f-ruta">Volver a la ruta</button>
+        <button class="btn sec" id="f-ruta">${AC ? "🗺️ Misiones" : "Volver a la ruta"}</button>
         ${sig ? `<button class="btn" id="f-sig">Siguiente: ${esc(sig.ciudad)} →</button>` : `<button class="btn" id="f-inf">Ver mis notas</button>`}
       </div></div>`;
     $("#f-rep").onclick = () => empezar(nivelActual, J.k);
     $("#f-ruta").onclick = () => pintarRuta(nivelActual);
     if (sig) $("#f-sig").onclick = () => empezar(nivelActual, J.k + 1); else $("#f-inf").onclick = pintarInforme;
-    hablar(`${J.aciertos} de ${J.total} aciertos.`);
+    hablar(AC ? `¡Muy bien! ${J.aciertos} de ${J.total}.` : `${J.aciertos} de ${J.total} aciertos.`);
     enviar(true);
   }
 
   /* ---------- Informe y envío ---------- */
+  function textosInd() {
+    const cu = curso() + "º";
+    if (AC) return ((window.INDICADORES_AC || {})["5º"]) || {};
+    return (window.INDICADORES || {})[cu] || {};
+  }
   function pintarInforme() {
     cabecera();
-    const cu = curso(), IND = (window.INDICADORES || {})[cu + "º"] || {}, { notas: N, detalle: D } = notas();
-    const cods = [];
-    NIV.forEach((niv) => niv.estaciones.forEach((est) => Object.keys(totales(niv, est)).forEach((c) => { if (!cods.includes(c)) cods.push(c); })));
-    cods.sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+    const IND = textosInd(), { notas: N, detalle: D } = notas();
+    const cods = window.CIBER_INDICADORES(curso(), P.slug, AC);
     const celda = (c, n) => `<td class="n">${D[c] && D[c][n] != null ? coma(D[c][n]) : "–"}</td>`;
-    $("#cp-tabla").innerHTML = `<tr><th>Indicador</th><th>Qué se evalúa</th><th>Fácil<br>(hasta 2,5)</th><th>Medio<br>(hasta 4)</th><th>Difícil<br>(hasta 5)</th><th>Nota</th></tr>` +
-      cods.map((c) => `<tr><td class="n">${esc(c)}</td><td>${esc((IND[c] || "").replace(/^[^:]*:\s*/, ""))}</td>${celda(c, "facil")}${celda(c, "medio")}${celda(c, "dificil")}<td class="n fin">${N[c] != null ? coma(N[c]) : "–"}</td></tr>`).join("");
+    $("#inf-tit").textContent = `Mis notas · ${P.titulo}`;
+    $("#inf-intro").textContent = AC ? "Cada indicador se calcula con tus aciertos, sobre 5." :
+      "Cada indicador se calcula con tus aciertos. El nivel fácil llega hasta 2,5; el medio, hasta 4; el difícil, hasta 5. Vale tu mejor nivel.";
+    $("#cp-tabla").innerHTML = (AC ? `<tr><th>Indicador</th><th>Qué se evalúa</th><th>Nota</th></tr>`
+      : `<tr><th>Indicador</th><th>Qué se evalúa</th><th>Fácil<br>(hasta 2,5)</th><th>Medio<br>(hasta 4)</th><th>Difícil<br>(hasta 5)</th><th>Nota</th></tr>`) +
+      cods.map((c) => `<tr><td class="n">${esc(c)}</td><td>${esc((IND[c] || "").replace(/^[^:]*:\s*/, ""))}</td>${AC ? "" : celda(c, "facil") + celda(c, "medio") + celda(c, "dificil")}<td class="n fin">${N[c] != null ? coma(N[c]) : "–"}</td></tr>`).join("");
     $("#cp-envio").innerHTML = CFG.ENVIO ? `<button class="btn" id="btn-enviar">📤 Enviar mis notas a mi profe</button><span id="env-est"></span>` : "";
     const be = $("#btn-enviar"); if (be) be.onclick = () => enviar(false);
     ver("informe");
@@ -439,14 +524,17 @@
   // Igual que piensa-envio.js: una fila por indicador en la pestaña Resultados de la hoja del profe.
   let enviando = false;
   async function enviar(solo) {
-    if (!CFG.ENVIO || enviando) return;
+    if (!CFG.ENVIO || enviando || !P) return;
     const R = window.REGISTRO || {}, a = alumno(), s = leer("rumbo-sesion-alumno", null), est = $("#env-est");
     const msg = (t) => { if (est) est.textContent = " " + t; };
     if (!R.url || !a.clase) { if (!solo) msg("Entra primero en Rumbo a Europa con tus datos."); return; }
+    if (AC && !(s && s.adaptado)) { if (!solo) msg("Vista previa: no se envía."); return; }
     const requiere = (() => { try { return localStorage.getItem("rumbo-sesion-requiere") !== "no"; } catch (e) { return true; } })();
     if (requiere && !(s && s.token)) { if (!solo) msg("Entra en Rumbo a Europa con tu contraseña y vuelve aquí."); return; }
-    const { notas: N, detalle: D } = notas(), p = perfil(), prev = p.enviado || {};
-    const cambios = Object.keys(N).filter((c) => Math.round(N[c] * 100) !== Math.round((prev[c] || -1) * 100));
+    const { notas: N, detalle: D } = notas(), p = perfil();
+    p.enviadoPor = p.enviadoPor || {};
+    const prev = p.enviadoPor[P.slug] = p.enviadoPor[P.slug] || {};
+    const cambios = Object.keys(N).filter((c) => Math.round(N[c] * 100) !== Math.round((prev[c] == null ? -1 : prev[c]) * 100));
     if (!cambios.length) { if (!solo) msg("Ya estaban enviadas."); return; }
     enviando = true; msg("Enviando…");
     const ses = s ? { token: s.token, usuario: s.usuario, nombre: s.nombre, clase: s.clase } : {};
@@ -454,7 +542,7 @@
     for (const c of cambios) {
       const mejor = Object.keys(D[c]).reduce((x, y) => (D[c][y] > D[c][x] ? y : x));
       const fila = Object.assign({ fecha: new Date().toISOString(), nombre: a.nombre || "", usuario: a.usuario || "", clase: a.clase || "",
-        destino: CFG.DESTINO, ciudad: "Ciberpatrulla · " + (NIV.find((n) => n.id === mejor) || {}).nombre, estrellas: "", bloques: "", intentos: "",
+        destino: window.CIBER_DESTINO(P), ciudad: "Ciberpatrulla · " + (NIV.find((n) => n.id === mejor) || {}).nombre, estrellas: "", bloques: "", intentos: "",
         personaje: "Piensa", programa: "Ciberpatrulla", indicador: c, valoracion: Math.round(N[c] * 100) / 100 }, ses);
       try {
         const r = await fetch(R.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(fila) });
@@ -462,14 +550,14 @@
         if (t === "ok") prev[c] = N[c]; else ok = false;
       } catch (e) { ok = false; }
     }
-    p.enviado = prev; guardarPerfil(p); enviando = false;
-    // Apuntado en este ordenador para «Mis notas» de Rumbo a Europa (js/rincones.js, clave ciber-<curso>|<indicador>).
+    guardarPerfil(p); enviando = false;
+    // Apuntado en este ordenador para «Mis notas» de Rumbo a Europa (js/rincones.js, clave ciber-<curso>-<parada>|<indicador>).
     const v = leer("rumbo-valoraciones-v1", {});
-    Object.keys(prev).forEach((c) => { v[`ciber-${curso()}|${c}`] = { nota: Math.round(prev[c] * 100) / 100, codigo: c, pantalla: "Piensa", actividad: "Ciberpatrulla Pini", intentos: 0, fecha: new Date().toISOString() }; });
+    Object.keys(prev).forEach((c) => { v[`ciber-${curso()}-${P.slug}|${c}`] = { nota: Math.round(prev[c] * 100) / 100, codigo: c, pantalla: "Piensa", actividad: `Ciberpatrulla · ${P.titulo}`, intentos: 0, fecha: new Date().toISOString() }; });
     poner("rumbo-valoraciones-v1", v);
     msg(ok ? "✓ Notas enviadas a tu profe." : "No se han podido enviar todas. Inténtalo más tarde.");
   }
 
-  window.CiberPatrulla = { notas: () => notas().notas, detalle: () => notas().detalle };
-  pintarNiveles();
+  window.CiberPatrulla = { notas: () => (P ? notas().notas : {}), detalle: () => (P ? notas().detalle : {}), parada: () => P && P.slug };
+  if (P) { prepararParada(); pintarNiveles(); } else pintarParadas();
 })();

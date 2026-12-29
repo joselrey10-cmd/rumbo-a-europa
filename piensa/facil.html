@@ -49,6 +49,7 @@
   .caras button { font-size: 18px; padding: 8px 12px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; min-width: 92px; }
   .caras button span { font-size: 36px; line-height: 1.1; }
   .caras button[aria-pressed="true"] { background: var(--navy); color: #fff; outline: 4px solid var(--gold); }
+  a.boton-ciber { display: inline-block; font: 800 30px/1 "Nunito", system-ui, sans-serif; text-decoration: none; border-radius: 999px; border: 3px solid var(--navy); background: var(--navy); color: #fff; padding: 16px 32px; }
 </style>
 <link rel="stylesheet" href="../css/piensa-facil.css">
 </head>
@@ -60,6 +61,7 @@
   <section class="caja" id="caja-video"><h2>🎬 Vemos el vídeo</h2><div class="video" id="video"></div></section>
   <section class="caja" id="caja-videos" hidden><h2>🎬 Vemos los vídeos y respondemos</h2><p style="margin:0 0 10px" id="videos-ayuda">Mira cada vídeo con tu profe. Debajo, escribe tu respuesta y pulsa <b>«Comprobar»</b>.</p><div id="videos"></div></section>
   <section class="caja" id="juego"><h2>🎮 ¿Está bien o mal?</h2><div id="carta"></div></section>
+  <section class="caja" id="caja-ciber" hidden><h2>🛡️ Juego: Ciberpatrulla Pini</h2><p style="margin:0 0 12px;font-size:22px">Juega con Pini y sus amigos. Escucha 🔊 y pulsa los dibujos.</p><div class="botones"><a class="boton-ciber" id="ir-ciber" href="#" target="_blank" rel="noopener">🎮 Jugar</a></div></section>
   <section class="caja" id="caja-auto" hidden><h2>🪞 Mi autoevaluación</h2><div id="auto"></div></section>
   <section class="caja" id="caja-llave" hidden><h2>🔑 Mi llave</h2><div id="llave"></div></section>
 </main>
@@ -287,5 +289,14 @@
 <script src="../js/piensa-videos.js"></script>
 <script src="../js/piensa-progreso.js"></script>
 <link rel="stylesheet" href="../css/textos.css">
+<script>
+// 29-dic: Ciberpatrulla Pini con dibujos y voz en las paradas que tienen juego (ciberpatrulla/datos.js, nivel «ac»).
+(function () {
+  const slug = new URLSearchParams(location.search).get("p") || "";
+  if (["contrasenas", "bandeja", "detectives", "escudo", "redes"].indexOf(slug) < 0) return;
+  document.getElementById("ir-ciber").href = "../ciberpatrulla/index.html?parada=" + slug + "&ac=1";
+  document.getElementById("caja-ciber").hidden = false;
+})();
+</script>
 </body>
 </html>
